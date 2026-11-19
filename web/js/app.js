@@ -314,6 +314,18 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
 }
 
 function updateAlertSummary(data) {
+  // Data feed notice for rate limits or API key advisory
+  const noticeBox = document.getElementById("live-feed-notice");
+  const noticeText = document.getElementById("live-feed-notice-text");
+  const feedStatus = data.open_meteo_status;
+  if (noticeBox && noticeText && feedStatus && (feedStatus.flood === "stale_cache" || feedStatus.rain === "stale_cache" || feedStatus.error)) {
+    noticeBox.style.display = "block";
+    const ageMin = feedStatus.flood_cache_age_min ? ` (last cached ${feedStatus.flood_cache_age_min} min ago)` : "";
+    noticeText.innerHTML = `Open-Meteo public free-tier rate limit active${ageMin}. Displaying verified last cached GloFAS observations. <strong>No API key is required to evaluate JalSanket!</strong> You can also switch to <strong>Replay Hindcast</strong> mode to test historical flood peaks with full ML predictions.`;
+  } else if (noticeBox) {
+    noticeBox.style.display = "none";
+  }
+
   const alert = data.alert || {};
   const level = alert.level || "NORMAL";
   const badge = document.getElementById("asb-level-badge");

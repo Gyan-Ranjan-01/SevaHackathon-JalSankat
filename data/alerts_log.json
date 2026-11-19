@@ -1,6 +1,68 @@
 [
   {
     "success": true,
+    "message_id": "MOCK-B289C058",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-11-19T15:09:58.345953+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      }
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-4F252885",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-11-19T15:09:23.399576+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      }
+    }
+  },
+  {
+    "success": true,
     "message_id": "MOCK-50C0A586",
     "provider": "MockProvider (Simulated)",
     "timestamp": "2026-11-19T15:01:11.364133+00:00",
