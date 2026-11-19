@@ -1,0 +1,124 @@
+[
+  {
+    "id": "darakeswar_arambagh",
+    "name": "Darakeswar at Arambagh",
+    "river": "Darakeswar",
+    "basin": "Rupnarayan-Darakeswar Basin",
+    "district": "Hooghly",
+    "state": "West Bengal",
+    "approx_lat": 22.88,
+    "approx_lon": 87.78,
+    "snapped_lat": 22.775,
+    "snapped_lon": 87.875,
+    "queried_lat": 22.78,
+    "queried_lon": 87.88,
+    "grid_search_mean_q": 182.1,
+    "grid_search_max_q": 431.51,
+    "flagged": false,
+    "flag_reason": null,
+    "villages": [
+      "Arambagh",
+      "Goghat",
+      "Khanakul",
+      "Pursurah"
+    ],
+    "thresholds": {
+      "watch": 906.45,
+      "warning": 1750.65,
+      "danger": 2845.72,
+      "rising_fast_24h": 136.0,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    }
+  },
+  {
+    "id": "damodar_udaynarayanpur",
+    "name": "Damodar near Udaynarayanpur",
+    "river": "Damodar",
+    "basin": "Lower Damodar Basin",
+    "district": "Howrah",
+    "state": "West Bengal",
+    "approx_lat": 22.65,
+    "approx_lon": 87.95,
+    "snapped_lat": 22.725,
+    "snapped_lon": 87.875,
+    "queried_lat": 22.7,
+    "queried_lon": 87.85,
+    "grid_search_mean_q": 182.24,
+    "grid_search_max_q": 438.54,
+    "flagged": false,
+    "flag_reason": null,
+    "villages": [
+      "Udaynarayanpur",
+      "Amta"
+    ],
+    "thresholds": {
+      "watch": 903.9,
+      "warning": 1744.49,
+      "danger": 2834.87,
+      "rising_fast_24h": 135.6,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    }
+  },
+  {
+    "id": "kosi_kursela",
+    "name": "Kosi near Kursela",
+    "river": "Kosi",
+    "basin": "Kosi Basin",
+    "district": "Katihar",
+    "state": "Bihar",
+    "approx_lat": 25.5,
+    "approx_lon": 87.2,
+    "snapped_lat": 25.475,
+    "snapped_lon": 87.275,
+    "queried_lat": 25.45,
+    "queried_lon": 87.25,
+    "grid_search_mean_q": 25686.0,
+    "grid_search_max_q": 39083.09,
+    "flagged": false,
+    "flag_reason": null,
+    "villages": [
+      "Kursela",
+      "Baltara"
+    ],
+    "thresholds": {
+      "watch": 39227.75,
+      "warning": 57285.05,
+      "danger": 90635.31,
+      "rising_fast_24h": 5884.2,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    }
+  },
+  {
+    "id": "gandak_hajipur",
+    "name": "Gandak at Hajipur",
+    "river": "Gandak",
+    "basin": "Gandak Basin",
+    "district": "Vaishali",
+    "state": "Bihar",
+    "approx_lat": 25.69,
+    "approx_lon": 85.21,
+    "snapped_lat": 25.625,
+    "snapped_lon": 85.125,
+    "queried_lat": 25.64,
+    "queried_lon": 85.11,
+    "grid_search_mean_q": 19600.77,
+    "grid_search_max_q": 29852.82,
+    "flagged": false,
+    "flag_reason": null,
+    "villages": [
+      "Hajipur",
+      "Sonepur"
+    ],
+    "thresholds": {
+      "watch": 30102.88,
+      "warning": 46018.22,
+      "danger": 72920.54,
+      "rising_fast_24h": 4515.4,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    }
+  }
+]

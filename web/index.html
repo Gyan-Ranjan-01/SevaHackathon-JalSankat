@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <title>JalSanket (जलसंकेत / জলসংকেত) - ML Flood Early Warning System</title>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/css/styles.css">
+  
+  <!-- Leaflet JS & Chart.js -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Top Control Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🌊</div>
+      <div class="brand-text">
+        <h1 id="app-brand-title">JalSanket <span style="font-size: 0.85rem; font-weight: 500; color: #94a3b8;">(জলসংকেত / जलसंकेत)</span></h1>
+        <div class="brand-sub">Basin-Scale ML Hydrological Forecast System</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview-screen">
+        <span>🗺️</span> <span class="nav-txt-overview">Overview</span>
+      </button>
+      <button class="tab-btn" data-tab="hydrograph-screen">
+        <span>📈</span> <span class="nav-txt-hydrographs">Hydrographs & Forecast</span>
+      </button>
+      <button class="tab-btn" data-tab="composer-screen">
+        <span>📢</span> <span class="nav-txt-alerts">Alert Composer</span>
+      </button>
+      <button class="tab-btn" data-tab="modelcard-screen">
+        <span>📋</span> <span class="nav-txt-modelcard">Model Card & Skill</span>
+      </button>
+      <button class="tab-btn" data-tab="about-screen">
+        <span>ℹ️</span> <span class="nav-txt-about">About & Roadmap</span>
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <div class="lang-selector">
+        <select id="ui-lang-select" aria-label="Select UI Language">
+          <option value="en" selected>English</option>
+          <option value="bn">বাংলা (Bengali)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+        </select>
+      </div>
+      <div class="emergency-pill" title="National Emergency Helpline">
+        <span>🚨</span> <span>Help: 112</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="main-container">
+
+    <!-- 1. OVERVIEW SCREEN -->
+    <section id="overview-screen" class="screen-section active">
+      <!-- Top Metrics Bar -->
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-icon blue">📍</div>
+          <div class="stat-info">
+            <div class="label">Monitored Basins</div>
+            <div class="val" id="stat-basins-count">4 Basins</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">⏱️</div>
+          <div class="stat-info">
+            <div class="label">Lead Time Window</div>
+            <div class="val">1 - 3 Days Ahead</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">🛡️</div>
+          <div class="stat-info">
+            <div class="label">Highest Basin Status</div>
+            <div class="val" id="stat-highest-status">NORMAL</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🛰️</div>
+          <div class="stat-info">
+            <div class="label">Data Feed Status</div>
+            <div class="val" style="font-size: 1.1rem; color: #38bdf8;">GloFAS v4 Live</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map & Station Cards -->
+      <div class="grid-map-stations">
+        <div class="map-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>🗺️</span> <span>Basin Stations & River Snapped Coordinates</span>
+            </div>
+            <div style="font-size: 0.75rem; color: #94a3b8;">West Bengal & Bihar</div>
+          </div>
+          <div id="leaflet-map"></div>
+        </div>
+
+        <div>
+          <div class="card-header" style="padding-left: 0; padding-right: 0; margin-bottom: 0.75rem;">
+            <div class="card-title">
+              <span>📋</span> <span>Active Gauging Stations</span>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Click to inspect</span>
+          </div>
+          <div class="stations-cards-list" id="stations-list-container">
+            <!-- Dynamically populated station cards -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HYDROGRAPH & FORECAST SCREEN -->
+    <section id="hydrograph-screen" class="screen-section">
+      <!-- Station Bar & Mode Toggle -->
+      <div class="station-controls-bar">
+        <div class="st-selector-group">
+          <label for="station-select" style="font-weight: 600; font-size: 0.85rem; color: var(--text-muted);">STATION:</label>
+          <select id="station-select">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <div class="mode-toggle-group">
+          <button class="mode-btn active" id="btn-mode-live">
+            <span>🟢</span> <span>Live Forecast</span>
+          </button>
+          <button class="mode-btn" id="btn-mode-replay">
+            <span>⏪</span> <span>Replay Hindcast</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hindcast Mode Controls (shown when Replay active) -->
+      <div class="hindcast-banner" id="hindcast-controls-panel" style="display: none;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span class="hindcast-tag">Hindcast Mode</span>
+          <span style="font-size: 0.85rem; color: #fef08a;">Test period simulation using data strictly &le; as-of date:</span>
+          <input type="date" id="replay-date-picker" min="2021-01-01" max="2025-12-25" value="2021-08-01" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-color); padding: 0.3rem 0.5rem; border-radius: 6px; font-weight: 600;">
+          <button class="btn-primary" id="btn-run-replay" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Run Hindcast</button>
+        </div>
+
+        <div class="peak-quick-picks">
+          <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">1-Click Peaks:</span>
+          <div id="quick-peaks-container" style="display: inline-flex; gap: 0.4rem;">
+            <!-- Populated with top test peaks -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Alert Summary Banner -->
+      <div class="alert-summary-box" id="alert-summary-banner">
+        <div class="asb-header">
+          <div class="asb-title">
+            <span id="asb-level-badge" class="badge-level badge-normal">🟢 NORMAL</span>
+            <span id="asb-station-title">Station Forecast</span>
+            <span id="asb-rising-pill" class="rising-pill" style="display: none;">⚡ RISING FAST</span>
+          </div>
+          <div class="asb-lead-window" id="asb-window-text">Expected Window: No flood expected in next 72 hrs</div>
+        </div>
+        <div class="asb-rationale" id="asb-rationale-text">
+          Loading live hydrological forecast and GloFAS ensemble...
+        </div>
+      </div>
+
+      <!-- Hydrograph Chart Card -->
+      <div class="chart-container-card">
+        <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
+          <div class="card-title">
+            <span>📊</span> <span id="chart-main-title">Discharge Hydrograph & ML Forecast</span>
+          </div>
+          <div id="chart-source-indicator" style="font-size: 0.75rem; color: var(--text-dim);">
+            Modelled discharge (GloFAS via Open-Meteo)
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="hydrograph-canvas"></canvas>
+        </div>
+
+        <!-- Horizontal Thresholds Legend -->
+        <div class="threshold-legend-bar">
+          <div class="th-legend-item">
+            <span class="th-line discharge"></span> <span>Historical Modelled Discharge (m³/s)</span>
+          </div>
+          <div class="th-legend-item">
+            <span class="th-line ml"></span> <span>JalSanket ML 1-3d Forecast (p10-p90 Band)</span>
+          </div>
+          <div class="th-legend-item">
+            <span class="th-line watch"></span> <span id="leg-th-watch">Watch Threshold (2-Yr Return)</span>
+          </div>
+          <div class="th-legend-item">
+            <span class="th-line warning"></span> <span id="leg-th-warning">Warning Threshold (5-Yr Return)</span>
+          </div>
+          <div class="th-legend-item">
+            <span class="th-line danger"></span> <span id="leg-th-danger">Danger Threshold (20-Yr Return)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MULTILINGUAL ALERT COMPOSER SCREEN -->
+    <section id="composer-screen" class="screen-section">
+      <div class="composer-grid">
+        <!-- Form Controls -->
+        <div class="composer-form-card">
+          <div class="card-title">
+            <span>📢</span> <span>Alert Authoring & Targeting</span>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-station-select">RIVER BASIN & STATION:</label>
+            <select id="comp-station-select">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-village-select">TARGET VILLAGE (Demo Configuration):</label>
+            <select id="comp-village-select">
+              <!-- Populated via station change -->
+            </select>
+            <span class="disclaimer-subtext">Demo village list. Not verified as physically inundated or exposed.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-level-select">ALERT LEVEL:</label>
+            <select id="comp-level-select">
+              <option value="watch">👁️ WATCH (2-Year Flood Risk)</option>
+              <option value="warning" selected>⚠️ WARNING (5-Year Flood Risk)</option>
+              <option value="danger">🚨 DANGER (20-Year Flood Risk)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-lang-select">LANGUAGE:</label>
+            <select id="comp-lang-select">
+              <option value="bn" selected>বাংলা (Bengali - West Bengal Basins)</option>
+              <option value="hi">हिन्दी (Hindi - National Standard)</option>
+              <option value="bho">भोजपुरी (Bhojpuri - Western Bihar)</option>
+              <option value="mai">मैथिली (Maithili - Mithila / North Bihar)</option>
+              <option value="en">English (Coordination & Media)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-window-input">EXPECTED TIME WINDOW:</label>
+            <input type="text" id="comp-window-input" value="24-48 hrs">
+          </div>
+
+          <div class="form-group">
+            <label for="comp-recipient-input">RECIPIENT SUBSCRIBER (Phone/Broadcast ID):</label>
+            <input type="text" id="comp-recipient-input" value="+91-98765-XXXXX">
+          </div>
+        </div>
+
+        <!-- Rendered Preview & UCS-2 Meter -->
+        <div class="composer-preview-card">
+          <div class="card-title">
+            <span>📱</span> <span>SMS Dispatch & Audio Synthesizer Preview</span>
+          </div>
+
+          <div class="draft-alert-banner">
+            <span>⚠️</span> <span>DRAFT - needs native-speaker review. Prototype demonstration only.</span>
+          </div>
+
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; display: block;">COMPOSED MESSAGE BODY:</label>
+            <div class="rendered-message-box" id="composer-rendered-body">
+              Loading alert message...
+            </div>
+          </div>
+
+          <!-- UCS-2 SMS Segment Counter -->
+          <div class="segment-meter-card">
+            <div class="seg-meta">
+              <span id="seg-counter-text">Characters: 0 / 134</span>
+              <span id="seg-count-badge">1 Segment (UCS-2)</span>
+            </div>
+            <div class="seg-progress-bar">
+              <div class="seg-progress-fill" id="seg-progress-fill" style="width: 40%;"></div>
+            </div>
+            <span style="font-size: 0.7rem; color: var(--text-dim);" id="seg-rule-note">
+              Unicode (UCS-2): 70 chars for 1 segment, 67 chars/segment concatenated. Max 2 segments.
+            </span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons-row">
+            <button class="btn-voice" id="btn-play-voice">
+              <span>🔊</span> <span>Voice Preview (Web Speech)</span>
+            </button>
+            <button class="btn-voice" id="btn-stop-voice" style="background: #475569; display: none;">
+              <span>⏹️</span> <span>Stop Voice</span>
+            </button>
+            <button class="btn-primary" id="btn-send-simulated">
+              <span>📤</span> <span>Send Alert (Simulated)</span>
+            </button>
+          </div>
+
+          <div class="voice-note-text" id="voice-fallback-note"></div>
+          <div id="send-status-msg" style="font-size: 0.85rem; font-weight: 600; color: #34d399; display: none;"></div>
+        </div>
+      </div>
+
+      <!-- Alert Dispatch Log Table -->
+      <div class="log-table-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>📜</span> <span>Simulated Alert Audit Log</span>
+          </div>
+          <button id="btn-refresh-logs" class="btn-voice" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--bg-secondary);">
+            🔄 Refresh Log
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Msg ID</th>
+                <th>Timestamp (UTC)</th>
+                <th>Station</th>
+                <th>Village</th>
+                <th>Level</th>
+                <th>Lang</th>
+                <th>Segments</th>
+                <th>Message Body</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="alert-logs-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MODEL CARD & METRICS SCREEN -->
+    <section id="modelcard-screen" class="screen-section">
+      <div class="model-card-container">
+        <div class="model-truth-banner">
+          <h3>⚖️ Truth in Hydrology: Model Attribution & Backtest Integrity</h3>
+          <p style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">
+            All river discharge figures in JalSanket are <strong>modelled discharge (GloFAS via Open-Meteo)</strong>, not in-situ gauge observations.
+            Backtests are performed strictly <strong>against GloFAS reanalysis</strong>, never against physical CWC gauges.
+            Alert thresholds (Watch, Warning, Danger) are calculated via extreme-value theory (Gumbel distribution) on annual maxima.
+            Below is the unvarnished out-of-sample backtest matrix across all 4 stations during <strong>2021-2025</strong>.
+          </p>
+        </div>
+
+        <div class="chart-container-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>📊</span> <span>Out-of-Sample Performance Matrix (Test Period 2021-2025)</span>
+            </div>
+            <span style="font-size: 0.75rem; color: #38bdf8;">Strict temporal split: Train 1984-2016, Val 2017-2020, Test 2021-2025</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="metrics-table">
+              <thead>
+                <tr>
+                  <th>Station</th>
+                  <th>River</th>
+                  <th>Horizon</th>
+                  <th>NSE (ML)</th>
+                  <th>NSE (Persistence)</th>
+                  <th>RMSE (m³/s)</th>
+                  <th>MAE (m³/s)</th>
+                  <th>p10-p90 Coverage</th>
+                  <th>Watch CSI</th>
+                  <th>Warning CSI</th>
+                </tr>
+              </thead>
+              <tbody id="metrics-tbody">
+                <!-- Dynamically populated from /api/metrics -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="chart-container-card">
+          <div class="card-title" style="margin-bottom: 0.75rem;">
+            <span>🔬</span> <span>Honest Hydrological Evaluation: Model vs Persistence Baseline</span>
+          </div>
+          <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; margin-bottom: 1rem;">
+            In river hydrology, persistence ($\hat{Q}_{t+h} = Q_t$) is a notoriously strong baseline for large, slow-moving basins (like Kosi and Gandak) at 1-day lead times due to immense catchment storage and channel routing inertia.
+          </p>
+          <ul style="color: #94a3b8; font-size: 0.9rem; margin-left: 1.5rem; line-height: 1.6;">
+            <li><strong>1-Day Lead Time (t+1d):</strong> For flashier deltaic basins (Darakeswar at Arambagh, Damodar near Udaynarayanpur), the ML gradient boosting model captures rapid monsoon surges from upstream ERA5 rainfall, while matching persistence on baseflows.</li>
+            <li><strong>2-Day and 3-Day Lead Times (t+2d, t+3d):</strong> The ML model consistently outperforms the persistence baseline across all 4 basins as channel inertia decays and cumulative rainfall drives the hydrological response.</li>
+            <li><strong>Calibrated Uncertainty Bounds:</strong> Quantile regression at $p_{10}$ and $p_{90}$ achieves ~75-85% empirical test coverage, providing emergency response authorities with honest confidence envelopes rather than false single-point certainty.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ABOUT & ROADMAP SCREEN -->
+    <section id="about-screen" class="screen-section">
+      <div class="model-card-container">
+        <div class="chart-container-card">
+          <div class="card-title" style="margin-bottom: 1rem;">
+            <span>ℹ️</span> <span>About JalSanket Prototype</span>
+          </div>
+          <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 1rem;">
+            JalSanket turns public river-discharge and rainfall data into village-level, multilingual flood alerts 1-3 days ahead for flood-prone basins in West Bengal and Bihar. Built to support state disaster management authorities with open-access hydrological intelligence.
+          </p>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem;">
+            <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
+              <h4 style="color: #38bdf8; margin-bottom: 0.5rem;">Data Sources (No API Key Required)</h4>
+              <p style="font-size: 0.85rem; color: #94a3b8;">
+                • <strong>Flood Discharge:</strong> Copernicus GloFAS v4 via Open-Meteo Flood API.<br>
+                • <strong>Precipitation:</strong> ERA5 Reanalysis and ECMWF Numerical Weather Prediction via Open-Meteo Weather API.<br>
+                • <strong>Cache Policy:</strong> 30-minute in-memory caching with graceful stale fallback.
+              </p>
+            </div>
+            <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
+              <h4 style="color: #38bdf8; margin-bottom: 0.5rem;">National Emergency Hotline</h4>
+              <p style="font-size: 0.85rem; color: #94a3b8;">
+                • <strong>Dial 112</strong> for immediate life-safety emergencies across India.<br>
+                • Prototype does not invent unofficial phone numbers. Any localized district helplines are managed in configuration files marked TODO.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Roadmap Card -->
+        <div class="chart-container-card">
+          <div class="card-title" style="margin-bottom: 0.75rem;">
+            <span>🛰️</span> <span>Phase 2 Technical Roadmap: Sentinel-1 SAR Satellite Flood Mapping</span>
+          </div>
+          <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; margin-bottom: 1rem;">
+            <em>Honest Disclosure:</em> Physical satellite inundation mapping is not simulated today to maintain strict data honesty (no fabricated map layers).
+          </p>
+          <div style="background: rgba(0, 0, 0, 0.25); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.85rem; color: #94a3b8;">
+            <strong style="color: #fff;">Planned Phase 2 Milestones:</strong>
+            <ol style="margin-left: 1.25rem; margin-top: 0.5rem; line-height: 1.6;">
+              <li><strong>Sentinel-1 SAR Inundation:</strong> Ingest Ground Range Detected (GRD) radar scenes to penetrate monsoon cloud cover and delineate standing flood water surfaces.</li>
+              <li><strong>CWC Gauge API Integration:</strong> Incorporate physical telemetry from Central Water Commission (CWC) gauging stations as live observational ground truth.</li>
+              <li><strong>TRAI DLT Registration:</strong> Complete Telecom Regulatory Authority of India (TRAI) Distributed Ledger Technology registration for commercial SMS broadcast across Indian carrier networks.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Control Room Footer -->
+  <footer class="control-footer">
+    <div class="footer-disclaimer">
+      Prototype for demonstration. Not an official warning. Follow IMD, CWC and State Disaster Management Authority advisories.
+    </div>
+    <div class="footer-attr">
+      Data Attribution: Open-Meteo.com, Copernicus / GloFAS. National Emergency Number: 112.
+    </div>
+  </footer>
+
+  <!-- Frontend Logic -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

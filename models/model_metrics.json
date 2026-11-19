@@ -1,0 +1,2238 @@
+{
+  "darakeswar_arambagh": {
+    "station_id": "darakeswar_arambagh",
+    "station_name": "Darakeswar at Arambagh",
+    "river": "Darakeswar",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "test_days": 1823,
+    "thresholds": {
+      "watch": 906.45,
+      "warning": 1750.65,
+      "danger": 2845.72,
+      "rising_fast_24h": 136.0,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    },
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9695,
+          "rmse_ml_m3s": 70.09,
+          "mae_ml_m3s": 18.15,
+          "nse_persistence": 0.9756,
+          "rmse_persistence_m3s": 62.59,
+          "mae_persistence_m3s": 20.68,
+          "nse_delta_vs_persistence": -0.0062,
+          "rmse_reduction_pct": -11.98
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9596,
+          "rmse_ml_m3s": 107.23,
+          "mae_ml_m3s": 39.81,
+          "nse_persistence": 0.9681,
+          "rmse_persistence_m3s": 95.25,
+          "mae_persistence_m3s": 44.41,
+          "nse_delta_vs_persistence": -0.0085
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.817
+        },
+        "events_watch_level": {
+          "threshold": 906.45,
+          "hits": 144,
+          "misses": 11,
+          "false_alarms": 3,
+          "correct_negatives": 1665,
+          "pod": 0.929,
+          "far": 0.02,
+          "csi": 0.911
+        },
+        "events_warning_level": {
+          "threshold": 1750.65,
+          "hits": 13,
+          "misses": 9,
+          "false_alarms": 5,
+          "correct_negatives": 1796,
+          "pod": 0.591,
+          "far": 0.278,
+          "csi": 0.481
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9421,
+          "rmse_ml_m3s": 96.53,
+          "mae_ml_m3s": 29.35,
+          "nse_persistence": 0.9284,
+          "rmse_persistence_m3s": 107.28,
+          "mae_persistence_m3s": 37.2,
+          "nse_delta_vs_persistence": 0.0136,
+          "rmse_reduction_pct": 10.01
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9236,
+          "rmse_ml_m3s": 147.17,
+          "mae_ml_m3s": 63.82,
+          "nse_persistence": 0.9057,
+          "rmse_persistence_m3s": 163.55,
+          "mae_persistence_m3s": 80.1,
+          "nse_delta_vs_persistence": 0.0179
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.765
+        },
+        "events_watch_level": {
+          "threshold": 906.45,
+          "hits": 138,
+          "misses": 17,
+          "false_alarms": 5,
+          "correct_negatives": 1663,
+          "pod": 0.89,
+          "far": 0.035,
+          "csi": 0.863
+        },
+        "events_warning_level": {
+          "threshold": 1750.65,
+          "hits": 5,
+          "misses": 17,
+          "false_alarms": 2,
+          "correct_negatives": 1799,
+          "pod": 0.227,
+          "far": 0.286,
+          "csi": 0.208
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.908,
+          "rmse_ml_m3s": 121.62,
+          "mae_ml_m3s": 39.73,
+          "nse_persistence": 0.8746,
+          "rmse_persistence_m3s": 142.03,
+          "mae_persistence_m3s": 51.82,
+          "nse_delta_vs_persistence": 0.0335,
+          "rmse_reduction_pct": 14.37
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.8777,
+          "rmse_ml_m3s": 185.99,
+          "mae_ml_m3s": 86.8,
+          "nse_persistence": 0.8336,
+          "rmse_persistence_m3s": 216.92,
+          "mae_persistence_m3s": 111.74,
+          "nse_delta_vs_persistence": 0.0441
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.756
+        },
+        "events_watch_level": {
+          "threshold": 906.45,
+          "hits": 127,
+          "misses": 28,
+          "false_alarms": 6,
+          "correct_negatives": 1662,
+          "pod": 0.819,
+          "far": 0.045,
+          "csi": 0.789
+        },
+        "events_warning_level": {
+          "threshold": 1750.65,
+          "hits": 0,
+          "misses": 22,
+          "false_alarms": 1,
+          "correct_negatives": 1800,
+          "pod": 0.0,
+          "far": 1.0,
+          "csi": 0.0
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2024-09-18",
+        "peak_discharge_m3s": 3117.9,
+        "level": "DANGER"
+      },
+      {
+        "date": "2025-08-27",
+        "peak_discharge_m3s": 2359.5,
+        "level": "WARNING"
+      },
+      {
+        "date": "2024-08-31",
+        "peak_discharge_m3s": 1895.7,
+        "level": "WARNING"
+      }
+    ],
+    "replay_events": [
+      {
+        "peak_event": {
+          "date": "2024-09-18",
+          "peak_discharge_m3s": 3117.9,
+          "level": "DANGER"
+        },
+        "hydrograph": [
+          {
+            "date": "2024-09-11",
+            "actual": 938.7,
+            "pred_h1": 911.0,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 978.7,
+            "persist_h1": 938.7
+          },
+          {
+            "date": "2024-09-12",
+            "actual": 934.4,
+            "pred_h1": 901.2,
+            "pred_q10_h1": 181.9,
+            "pred_q90_h1": 971.5,
+            "persist_h1": 934.4
+          },
+          {
+            "date": "2024-09-13",
+            "actual": 938.7,
+            "pred_h1": 928.9,
+            "pred_q10_h1": 157.1,
+            "pred_q90_h1": 987.4,
+            "persist_h1": 938.7
+          },
+          {
+            "date": "2024-09-14",
+            "actual": 1031.8,
+            "pred_h1": 1079.2,
+            "pred_q10_h1": 206.0,
+            "pred_q90_h1": 1281.6,
+            "persist_h1": 1031.8
+          },
+          {
+            "date": "2024-09-15",
+            "actual": 1317.3,
+            "pred_h1": 1575.4,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 1785.5,
+            "persist_h1": 1317.3
+          },
+          {
+            "date": "2024-09-16",
+            "actual": 1985.1,
+            "pred_h1": 2099.0,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2911.8,
+            "persist_h1": 1985.1
+          },
+          {
+            "date": "2024-09-17",
+            "actual": 2909.7,
+            "pred_h1": 2025.3,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2719.1,
+            "persist_h1": 2909.7
+          },
+          {
+            "date": "2024-09-18",
+            "actual": 3117.9,
+            "pred_h1": 1885.7,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2232.3,
+            "persist_h1": 3117.9
+          },
+          {
+            "date": "2024-09-19",
+            "actual": 2970.7,
+            "pred_h1": 1653.6,
+            "pred_q10_h1": 227.2,
+            "pred_q90_h1": 1808.1,
+            "persist_h1": 2970.7
+          },
+          {
+            "date": "2024-09-20",
+            "actual": 2392.3,
+            "pred_h1": 1650.1,
+            "pred_q10_h1": 157.8,
+            "pred_q90_h1": 1930.3,
+            "persist_h1": 2392.3
+          },
+          {
+            "date": "2024-09-21",
+            "actual": 2064.4,
+            "pred_h1": 1721.4,
+            "pred_q10_h1": 152.6,
+            "pred_q90_h1": 1878.8,
+            "persist_h1": 2064.4
+          },
+          {
+            "date": "2024-09-22",
+            "actual": 1856.8,
+            "pred_h1": 1727.8,
+            "pred_q10_h1": 152.6,
+            "pred_q90_h1": 1917.6,
+            "persist_h1": 1856.8
+          },
+          {
+            "date": "2024-09-23",
+            "actual": 1677.8,
+            "pred_h1": 1748.1,
+            "pred_q10_h1": 152.6,
+            "pred_q90_h1": 1962.9,
+            "persist_h1": 1677.8
+          },
+          {
+            "date": "2024-09-24",
+            "actual": 1569.4,
+            "pred_h1": 1499.6,
+            "pred_q10_h1": 138.7,
+            "pred_q90_h1": 1663.8,
+            "persist_h1": 1569.4
+          },
+          {
+            "date": "2024-09-25",
+            "actual": 1540.7,
+            "pred_h1": 1456.7,
+            "pred_q10_h1": 143.4,
+            "pred_q90_h1": 1519.0,
+            "persist_h1": 1540.7
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2025-08-27",
+          "peak_discharge_m3s": 2359.5,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-08-20",
+            "actual": 1344.9,
+            "pred_h1": 1312.5,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1423.1,
+            "persist_h1": 1344.9
+          },
+          {
+            "date": "2025-08-21",
+            "actual": 1299.2,
+            "pred_h1": 1243.3,
+            "pred_q10_h1": 138.7,
+            "pred_q90_h1": 1315.9,
+            "persist_h1": 1299.2
+          },
+          {
+            "date": "2025-08-22",
+            "actual": 1260.8,
+            "pred_h1": 1225.6,
+            "pred_q10_h1": 138.7,
+            "pred_q90_h1": 1290.4,
+            "persist_h1": 1260.8
+          },
+          {
+            "date": "2025-08-23",
+            "actual": 1311.2,
+            "pred_h1": 1293.3,
+            "pred_q10_h1": 167.8,
+            "pred_q90_h1": 1390.6,
+            "persist_h1": 1311.2
+          },
+          {
+            "date": "2025-08-24",
+            "actual": 1444.4,
+            "pred_h1": 1496.3,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 1718.2,
+            "persist_h1": 1444.4
+          },
+          {
+            "date": "2025-08-25",
+            "actual": 1495.2,
+            "pred_h1": 1486.9,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 1619.9,
+            "persist_h1": 1495.2
+          },
+          {
+            "date": "2025-08-26",
+            "actual": 2156.7,
+            "pred_h1": 2008.5,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2876.5,
+            "persist_h1": 2156.7
+          },
+          {
+            "date": "2025-08-27",
+            "actual": 2359.5,
+            "pred_h1": 1973.0,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2437.1,
+            "persist_h1": 2359.5
+          },
+          {
+            "date": "2025-08-28",
+            "actual": 2054.9,
+            "pred_h1": 1803.7,
+            "pred_q10_h1": 219.7,
+            "pred_q90_h1": 2121.9,
+            "persist_h1": 2054.9
+          },
+          {
+            "date": "2025-08-29",
+            "actual": 1797.9,
+            "pred_h1": 1729.4,
+            "pred_q10_h1": 152.6,
+            "pred_q90_h1": 1934.9,
+            "persist_h1": 1797.9
+          },
+          {
+            "date": "2025-08-30",
+            "actual": 1620.8,
+            "pred_h1": 1497.7,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1684.3,
+            "persist_h1": 1620.8
+          },
+          {
+            "date": "2025-08-31",
+            "actual": 1495.2,
+            "pred_h1": 1462.7,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1665.2,
+            "persist_h1": 1495.2
+          },
+          {
+            "date": "2025-09-01",
+            "actual": 1395.4,
+            "pred_h1": 1345.9,
+            "pred_q10_h1": 138.7,
+            "pred_q90_h1": 1485.1,
+            "persist_h1": 1395.4
+          },
+          {
+            "date": "2025-09-02",
+            "actual": 1332.5,
+            "pred_h1": 1335.2,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1409.4,
+            "persist_h1": 1332.5
+          },
+          {
+            "date": "2025-09-03",
+            "actual": 1320.3,
+            "pred_h1": 1246.5,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1348.4,
+            "persist_h1": 1320.3
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2024-08-31",
+          "peak_discharge_m3s": 1895.7,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2024-08-24",
+            "actual": 503.7,
+            "pred_h1": 614.2,
+            "pred_q10_h1": 104.0,
+            "pred_q90_h1": 736.3,
+            "persist_h1": 503.7
+          },
+          {
+            "date": "2024-08-25",
+            "actual": 817.5,
+            "pred_h1": 1067.4,
+            "pred_q10_h1": 104.0,
+            "pred_q90_h1": 1420.8,
+            "persist_h1": 817.5
+          },
+          {
+            "date": "2024-08-26",
+            "actual": 940.9,
+            "pred_h1": 953.7,
+            "pred_q10_h1": 104.0,
+            "pred_q90_h1": 1186.4,
+            "persist_h1": 940.9
+          },
+          {
+            "date": "2024-08-27",
+            "actual": 1113.3,
+            "pred_h1": 1241.9,
+            "pred_q10_h1": 104.0,
+            "pred_q90_h1": 1360.3,
+            "persist_h1": 1113.3
+          },
+          {
+            "date": "2024-08-28",
+            "actual": 1218.0,
+            "pred_h1": 1177.2,
+            "pred_q10_h1": 206.0,
+            "pred_q90_h1": 1398.4,
+            "persist_h1": 1218.0
+          },
+          {
+            "date": "2024-08-29",
+            "actual": 1136.6,
+            "pred_h1": 1021.7,
+            "pred_q10_h1": 181.9,
+            "pred_q90_h1": 1063.3,
+            "persist_h1": 1136.6
+          },
+          {
+            "date": "2024-08-30",
+            "actual": 1713.0,
+            "pred_h1": 1975.2,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2657.2,
+            "persist_h1": 1713.0
+          },
+          {
+            "date": "2024-08-31",
+            "actual": 1895.7,
+            "pred_h1": 1888.1,
+            "pred_q10_h1": 241.5,
+            "pred_q90_h1": 2264.2,
+            "persist_h1": 1895.7
+          },
+          {
+            "date": "2024-09-01",
+            "actual": 1685.5,
+            "pred_h1": 1723.5,
+            "pred_q10_h1": 219.7,
+            "pred_q90_h1": 2032.0,
+            "persist_h1": 1685.5
+          },
+          {
+            "date": "2024-09-02",
+            "actual": 1467.9,
+            "pred_h1": 1451.3,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1602.0,
+            "persist_h1": 1467.9
+          },
+          {
+            "date": "2024-09-03",
+            "actual": 1305.2,
+            "pred_h1": 1234.0,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1318.9,
+            "persist_h1": 1305.2
+          },
+          {
+            "date": "2024-09-04",
+            "actual": 1201.3,
+            "pred_h1": 1159.7,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1189.9,
+            "persist_h1": 1201.3
+          },
+          {
+            "date": "2024-09-05",
+            "actual": 1115.9,
+            "pred_h1": 1030.7,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1124.6,
+            "persist_h1": 1115.9
+          },
+          {
+            "date": "2024-09-06",
+            "actual": 1041.3,
+            "pred_h1": 939.3,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1009.8,
+            "persist_h1": 1041.3
+          },
+          {
+            "date": "2024-09-07",
+            "actual": 983.0,
+            "pred_h1": 952.6,
+            "pred_q10_h1": 126.4,
+            "pred_q90_h1": 1034.5,
+            "persist_h1": 983.0
+          }
+        ]
+      }
+    ],
+    "basin": "Rupnarayan-Darakeswar Basin"
+  },
+  "damodar_udaynarayanpur": {
+    "station_id": "damodar_udaynarayanpur",
+    "station_name": "Damodar near Udaynarayanpur",
+    "river": "Damodar",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "test_days": 1823,
+    "thresholds": {
+      "watch": 903.9,
+      "warning": 1744.49,
+      "danger": 2834.87,
+      "rising_fast_24h": 135.6,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    },
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9709,
+          "rmse_ml_m3s": 68.53,
+          "mae_ml_m3s": 17.89,
+          "nse_persistence": 0.9759,
+          "rmse_persistence_m3s": 62.4,
+          "mae_persistence_m3s": 20.6,
+          "nse_delta_vs_persistence": -0.005,
+          "rmse_reduction_pct": -9.84
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9615,
+          "rmse_ml_m3s": 104.81,
+          "mae_ml_m3s": 39.25,
+          "nse_persistence": 0.9684,
+          "rmse_persistence_m3s": 94.97,
+          "mae_persistence_m3s": 44.19,
+          "nse_delta_vs_persistence": -0.0069
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.803
+        },
+        "events_watch_level": {
+          "threshold": 903.9,
+          "hits": 148,
+          "misses": 9,
+          "false_alarms": 2,
+          "correct_negatives": 1664,
+          "pod": 0.943,
+          "far": 0.013,
+          "csi": 0.931
+        },
+        "events_warning_level": {
+          "threshold": 1744.49,
+          "hits": 12,
+          "misses": 10,
+          "false_alarms": 3,
+          "correct_negatives": 1798,
+          "pod": 0.545,
+          "far": 0.2,
+          "csi": 0.48
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9391,
+          "rmse_ml_m3s": 99.12,
+          "mae_ml_m3s": 29.45,
+          "nse_persistence": 0.9292,
+          "rmse_persistence_m3s": 106.88,
+          "mae_persistence_m3s": 37.1,
+          "nse_delta_vs_persistence": 0.0099,
+          "rmse_reduction_pct": 7.26
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9196,
+          "rmse_ml_m3s": 151.29,
+          "mae_ml_m3s": 64.11,
+          "nse_persistence": 0.9067,
+          "rmse_persistence_m3s": 162.95,
+          "mae_persistence_m3s": 79.88,
+          "nse_delta_vs_persistence": 0.0129
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.756
+        },
+        "events_watch_level": {
+          "threshold": 903.9,
+          "hits": 138,
+          "misses": 19,
+          "false_alarms": 5,
+          "correct_negatives": 1661,
+          "pod": 0.879,
+          "far": 0.035,
+          "csi": 0.852
+        },
+        "events_warning_level": {
+          "threshold": 1744.49,
+          "hits": 4,
+          "misses": 18,
+          "false_alarms": 3,
+          "correct_negatives": 1798,
+          "pod": 0.182,
+          "far": 0.429,
+          "csi": 0.16
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.8998,
+          "rmse_ml_m3s": 127.18,
+          "mae_ml_m3s": 40.91,
+          "nse_persistence": 0.8757,
+          "rmse_persistence_m3s": 141.66,
+          "mae_persistence_m3s": 51.75,
+          "nse_delta_vs_persistence": 0.0241,
+          "rmse_reduction_pct": 10.22
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.8665,
+          "rmse_ml_m3s": 194.71,
+          "mae_ml_m3s": 89.47,
+          "nse_persistence": 0.8351,
+          "rmse_persistence_m3s": 216.34,
+          "mae_persistence_m3s": 111.6,
+          "nse_delta_vs_persistence": 0.0313
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.755
+        },
+        "events_watch_level": {
+          "threshold": 903.9,
+          "hits": 124,
+          "misses": 33,
+          "false_alarms": 7,
+          "correct_negatives": 1659,
+          "pod": 0.79,
+          "far": 0.053,
+          "csi": 0.756
+        },
+        "events_warning_level": {
+          "threshold": 1744.49,
+          "hits": 0,
+          "misses": 22,
+          "false_alarms": 0,
+          "correct_negatives": 1801,
+          "pod": 0.0,
+          "far": 0.0,
+          "csi": 0.0
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2024-09-18",
+        "peak_discharge_m3s": 3075.1,
+        "level": "DANGER"
+      },
+      {
+        "date": "2025-08-27",
+        "peak_discharge_m3s": 2364.9,
+        "level": "WARNING"
+      },
+      {
+        "date": "2024-08-31",
+        "peak_discharge_m3s": 1900.1,
+        "level": "WARNING"
+      }
+    ],
+    "replay_events": [
+      {
+        "peak_event": {
+          "date": "2024-09-18",
+          "peak_discharge_m3s": 3075.1,
+          "level": "DANGER"
+        },
+        "hydrograph": [
+          {
+            "date": "2024-09-11",
+            "actual": 940.9,
+            "pred_h1": 918.3,
+            "pred_q10_h1": 322.8,
+            "pred_q90_h1": 976.1,
+            "persist_h1": 940.9
+          },
+          {
+            "date": "2024-09-12",
+            "actual": 936.6,
+            "pred_h1": 911.2,
+            "pred_q10_h1": 322.8,
+            "pred_q90_h1": 965.8,
+            "persist_h1": 936.6
+          },
+          {
+            "date": "2024-09-13",
+            "actual": 940.9,
+            "pred_h1": 925.5,
+            "pred_q10_h1": 104.7,
+            "pred_q90_h1": 1077.1,
+            "persist_h1": 940.9
+          },
+          {
+            "date": "2024-09-14",
+            "actual": 1024.7,
+            "pred_h1": 1056.5,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1185.2,
+            "persist_h1": 1024.7
+          },
+          {
+            "date": "2024-09-15",
+            "actual": 1305.2,
+            "pred_h1": 1528.6,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1722.3,
+            "persist_h1": 1305.2
+          },
+          {
+            "date": "2024-09-16",
+            "actual": 1962.4,
+            "pred_h1": 2082.8,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2837.7,
+            "persist_h1": 1962.4
+          },
+          {
+            "date": "2024-09-17",
+            "actual": 2903.0,
+            "pred_h1": 2074.4,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 3119.8,
+            "persist_h1": 2903.0
+          },
+          {
+            "date": "2024-09-18",
+            "actual": 3075.1,
+            "pred_h1": 1910.5,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2728.5,
+            "persist_h1": 3075.1
+          },
+          {
+            "date": "2024-09-19",
+            "actual": 2984.4,
+            "pred_h1": 1679.1,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 2250.6,
+            "persist_h1": 2984.4
+          },
+          {
+            "date": "2024-09-20",
+            "actual": 2414.5,
+            "pred_h1": 1673.2,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1844.9,
+            "persist_h1": 2414.5
+          },
+          {
+            "date": "2024-09-21",
+            "actual": 2078.7,
+            "pred_h1": 1705.2,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1888.0,
+            "persist_h1": 2078.7
+          },
+          {
+            "date": "2024-09-22",
+            "actual": 1869.7,
+            "pred_h1": 1717.1,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1836.0,
+            "persist_h1": 1869.7
+          },
+          {
+            "date": "2024-09-23",
+            "actual": 1689.4,
+            "pred_h1": 1737.2,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1962.9,
+            "persist_h1": 1689.4
+          },
+          {
+            "date": "2024-09-24",
+            "actual": 1576.6,
+            "pred_h1": 1509.1,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1812.6,
+            "persist_h1": 1576.6
+          },
+          {
+            "date": "2024-09-25",
+            "actual": 1544.2,
+            "pred_h1": 1436.7,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1582.6,
+            "persist_h1": 1544.2
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2025-08-27",
+          "peak_discharge_m3s": 2364.9,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-08-20",
+            "actual": 1351.1,
+            "pred_h1": 1309.0,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1418.7,
+            "persist_h1": 1351.1
+          },
+          {
+            "date": "2025-08-21",
+            "actual": 1305.2,
+            "pred_h1": 1241.1,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1288.1,
+            "persist_h1": 1305.2
+          },
+          {
+            "date": "2025-08-22",
+            "actual": 1266.7,
+            "pred_h1": 1232.9,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1287.7,
+            "persist_h1": 1266.7
+          },
+          {
+            "date": "2025-08-23",
+            "actual": 1311.2,
+            "pred_h1": 1292.9,
+            "pred_q10_h1": 104.7,
+            "pred_q90_h1": 1457.5,
+            "persist_h1": 1311.2
+          },
+          {
+            "date": "2025-08-24",
+            "actual": 1441.1,
+            "pred_h1": 1514.9,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1679.2,
+            "persist_h1": 1441.1
+          },
+          {
+            "date": "2025-08-25",
+            "actual": 1495.2,
+            "pred_h1": 1498.5,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1690.5,
+            "persist_h1": 1495.2
+          },
+          {
+            "date": "2025-08-26",
+            "actual": 2127.1,
+            "pred_h1": 2030.3,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2801.5,
+            "persist_h1": 2127.1
+          },
+          {
+            "date": "2025-08-27",
+            "actual": 2364.9,
+            "pred_h1": 2164.6,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2888.5,
+            "persist_h1": 2364.9
+          },
+          {
+            "date": "2025-08-28",
+            "actual": 2069.1,
+            "pred_h1": 1792.1,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 2301.9,
+            "persist_h1": 2069.1
+          },
+          {
+            "date": "2025-08-29",
+            "actual": 1810.3,
+            "pred_h1": 1739.8,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1957.6,
+            "persist_h1": 1810.3
+          },
+          {
+            "date": "2025-08-30",
+            "actual": 1632.0,
+            "pred_h1": 1505.6,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1766.5,
+            "persist_h1": 1632.0
+          },
+          {
+            "date": "2025-08-31",
+            "actual": 1502.1,
+            "pred_h1": 1440.9,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1695.1,
+            "persist_h1": 1502.1
+          },
+          {
+            "date": "2025-09-01",
+            "actual": 1401.8,
+            "pred_h1": 1322.7,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1485.6,
+            "persist_h1": 1401.8
+          },
+          {
+            "date": "2025-09-02",
+            "actual": 1335.6,
+            "pred_h1": 1325.1,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1458.3,
+            "persist_h1": 1335.6
+          },
+          {
+            "date": "2025-09-03",
+            "actual": 1323.3,
+            "pred_h1": 1242.5,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1338.7,
+            "persist_h1": 1323.3
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2024-08-31",
+          "peak_discharge_m3s": 1900.1,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2024-08-24",
+            "actual": 488.8,
+            "pred_h1": 616.3,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 774.6,
+            "persist_h1": 488.8
+          },
+          {
+            "date": "2024-08-25",
+            "actual": 810.0,
+            "pred_h1": 1072.5,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1310.7,
+            "persist_h1": 810.0
+          },
+          {
+            "date": "2024-08-26",
+            "actual": 934.4,
+            "pred_h1": 985.0,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1157.7,
+            "persist_h1": 934.4
+          },
+          {
+            "date": "2024-08-27",
+            "actual": 1105.6,
+            "pred_h1": 1228.8,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1504.0,
+            "persist_h1": 1105.6
+          },
+          {
+            "date": "2024-08-28",
+            "actual": 1215.2,
+            "pred_h1": 1224.6,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 1375.6,
+            "persist_h1": 1215.2
+          },
+          {
+            "date": "2024-08-29",
+            "actual": 1141.9,
+            "pred_h1": 1038.7,
+            "pred_q10_h1": 402.7,
+            "pred_q90_h1": 1097.5,
+            "persist_h1": 1141.9
+          },
+          {
+            "date": "2024-08-30",
+            "actual": 1693.3,
+            "pred_h1": 1968.9,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2455.8,
+            "persist_h1": 1693.3
+          },
+          {
+            "date": "2024-08-31",
+            "actual": 1900.1,
+            "pred_h1": 1920.4,
+            "pred_q10_h1": 104.6,
+            "pred_q90_h1": 2251.8,
+            "persist_h1": 1900.1
+          },
+          {
+            "date": "2024-09-01",
+            "actual": 1701.2,
+            "pred_h1": 1714.9,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 2234.6,
+            "persist_h1": 1701.2
+          },
+          {
+            "date": "2024-09-02",
+            "actual": 1478.1,
+            "pred_h1": 1429.1,
+            "pred_q10_h1": 480.6,
+            "pred_q90_h1": 1650.7,
+            "persist_h1": 1478.1
+          },
+          {
+            "date": "2024-09-03",
+            "actual": 1314.2,
+            "pred_h1": 1221.2,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1399.7,
+            "persist_h1": 1314.2
+          },
+          {
+            "date": "2024-09-04",
+            "actual": 1206.8,
+            "pred_h1": 1139.5,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1219.0,
+            "persist_h1": 1206.8
+          },
+          {
+            "date": "2024-09-05",
+            "actual": 1121.0,
+            "pred_h1": 1012.6,
+            "pred_q10_h1": 440.8,
+            "pred_q90_h1": 1092.5,
+            "persist_h1": 1121.0
+          },
+          {
+            "date": "2024-09-06",
+            "actual": 1046.1,
+            "pred_h1": 932.1,
+            "pred_q10_h1": 322.8,
+            "pred_q90_h1": 1009.7,
+            "persist_h1": 1046.1
+          },
+          {
+            "date": "2024-09-07",
+            "actual": 987.5,
+            "pred_h1": 939.6,
+            "pred_q10_h1": 322.8,
+            "pred_q90_h1": 987.1,
+            "persist_h1": 987.5
+          }
+        ]
+      }
+    ],
+    "basin": "Lower Damodar Basin"
+  },
+  "kosi_kursela": {
+    "station_id": "kosi_kursela",
+    "station_name": "Kosi near Kursela",
+    "river": "Kosi",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "test_days": 1823,
+    "thresholds": {
+      "watch": 39227.75,
+      "warning": 57285.05,
+      "danger": 90635.31,
+      "rising_fast_24h": 5884.2,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    },
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9986,
+          "rmse_ml_m3s": 558.34,
+          "mae_ml_m3s": 250.74,
+          "nse_persistence": 0.9967,
+          "rmse_persistence_m3s": 853.18,
+          "mae_persistence_m3s": 438.07,
+          "nse_delta_vs_persistence": 0.0019,
+          "rmse_reduction_pct": 34.56
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9965,
+          "rmse_ml_m3s": 851.21,
+          "mae_ml_m3s": 537.9,
+          "nse_persistence": 0.9919,
+          "rmse_persistence_m3s": 1300.14,
+          "mae_persistence_m3s": 933.79,
+          "nse_delta_vs_persistence": 0.0046
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.805
+        },
+        "events_watch_level": {
+          "threshold": 39227.75,
+          "hits": 148,
+          "misses": 7,
+          "false_alarms": 4,
+          "correct_negatives": 1664,
+          "pod": 0.955,
+          "far": 0.026,
+          "csi": 0.931
+        },
+        "events_warning_level": {
+          "threshold": 57285.05,
+          "hits": 12,
+          "misses": 0,
+          "false_alarms": 4,
+          "correct_negatives": 1807,
+          "pod": 1.0,
+          "far": 0.25,
+          "csi": 0.75
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9946,
+          "rmse_ml_m3s": 1096.71,
+          "mae_ml_m3s": 488.64,
+          "nse_persistence": 0.9885,
+          "rmse_persistence_m3s": 1605.43,
+          "mae_persistence_m3s": 847.14,
+          "nse_delta_vs_persistence": 0.0061,
+          "rmse_reduction_pct": 31.69
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9866,
+          "rmse_ml_m3s": 1668.8,
+          "mae_ml_m3s": 1051.47,
+          "nse_persistence": 0.9711,
+          "rmse_persistence_m3s": 2447.17,
+          "mae_persistence_m3s": 1804.73,
+          "nse_delta_vs_persistence": 0.0154
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.836
+        },
+        "events_watch_level": {
+          "threshold": 39227.75,
+          "hits": 146,
+          "misses": 9,
+          "false_alarms": 7,
+          "correct_negatives": 1661,
+          "pod": 0.942,
+          "far": 0.046,
+          "csi": 0.901
+        },
+        "events_warning_level": {
+          "threshold": 57285.05,
+          "hits": 6,
+          "misses": 6,
+          "false_alarms": 4,
+          "correct_negatives": 1807,
+          "pod": 0.5,
+          "far": 0.4,
+          "csi": 0.375
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.9886,
+          "rmse_ml_m3s": 1597.52,
+          "mae_ml_m3s": 734.06,
+          "nse_persistence": 0.977,
+          "rmse_persistence_m3s": 2270.02,
+          "mae_persistence_m3s": 1229.0,
+          "nse_delta_vs_persistence": 0.0116,
+          "rmse_reduction_pct": 29.63
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9713,
+          "rmse_ml_m3s": 2432.67,
+          "mae_ml_m3s": 1584.38,
+          "nse_persistence": 0.9419,
+          "rmse_persistence_m3s": 3461.84,
+          "mae_persistence_m3s": 2619.45,
+          "nse_delta_vs_persistence": 0.0294
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.82
+        },
+        "events_watch_level": {
+          "threshold": 39227.75,
+          "hits": 143,
+          "misses": 12,
+          "false_alarms": 6,
+          "correct_negatives": 1662,
+          "pod": 0.923,
+          "far": 0.04,
+          "csi": 0.888
+        },
+        "events_warning_level": {
+          "threshold": 57285.05,
+          "hits": 4,
+          "misses": 8,
+          "false_alarms": 3,
+          "correct_negatives": 1808,
+          "pod": 0.333,
+          "far": 0.429,
+          "csi": 0.267
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2025-08-11",
+        "peak_discharge_m3s": 62660.4,
+        "level": "WARNING"
+      },
+      {
+        "date": "2021-08-15",
+        "peak_discharge_m3s": 57808.6,
+        "level": "WARNING"
+      },
+      {
+        "date": "2025-09-03",
+        "peak_discharge_m3s": 52238.6,
+        "level": "WATCH"
+      }
+    ],
+    "replay_events": [
+      {
+        "peak_event": {
+          "date": "2025-08-11",
+          "peak_discharge_m3s": 62660.4,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-08-04",
+            "actual": 47423.2,
+            "pred_h1": 47941.4,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 48737.5,
+            "persist_h1": 47423.2
+          },
+          {
+            "date": "2025-08-05",
+            "actual": 50002.4,
+            "pred_h1": 52198.3,
+            "pred_q10_h1": 13261.0,
+            "pred_q90_h1": 52856.3,
+            "persist_h1": 50002.4
+          },
+          {
+            "date": "2025-08-06",
+            "actual": 54324.1,
+            "pred_h1": 54645.7,
+            "pred_q10_h1": 13261.0,
+            "pred_q90_h1": 57388.9,
+            "persist_h1": 54324.1
+          },
+          {
+            "date": "2025-08-07",
+            "actual": 56362.8,
+            "pred_h1": 58095.3,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 59861.9,
+            "persist_h1": 56362.8
+          },
+          {
+            "date": "2025-08-08",
+            "actual": 58747.9,
+            "pred_h1": 59457.8,
+            "pred_q10_h1": 13261.0,
+            "pred_q90_h1": 61025.1,
+            "persist_h1": 58747.9
+          },
+          {
+            "date": "2025-08-09",
+            "actual": 60393.9,
+            "pred_h1": 60248.9,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 62611.9,
+            "persist_h1": 60393.9
+          },
+          {
+            "date": "2025-08-10",
+            "actual": 61516.7,
+            "pred_h1": 61020.1,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 63648.3,
+            "persist_h1": 61516.7
+          },
+          {
+            "date": "2025-08-11",
+            "actual": 62660.4,
+            "pred_h1": 60879.3,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 63672.5,
+            "persist_h1": 62660.4
+          },
+          {
+            "date": "2025-08-12",
+            "actual": 61375.2,
+            "pred_h1": 57822.6,
+            "pred_q10_h1": 11346.2,
+            "pred_q90_h1": 62291.0,
+            "persist_h1": 61375.2
+          },
+          {
+            "date": "2025-08-13",
+            "actual": 61093.2,
+            "pred_h1": 60967.4,
+            "pred_q10_h1": 10447.1,
+            "pred_q90_h1": 64123.1,
+            "persist_h1": 61093.2
+          },
+          {
+            "date": "2025-08-14",
+            "actual": 59840.2,
+            "pred_h1": 58303.9,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 62249.2,
+            "persist_h1": 59840.2
+          },
+          {
+            "date": "2025-08-15",
+            "actual": 59291.5,
+            "pred_h1": 59974.8,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 63731.4,
+            "persist_h1": 59291.5
+          },
+          {
+            "date": "2025-08-16",
+            "actual": 60393.9,
+            "pred_h1": 61469.3,
+            "pred_q10_h1": 11284.8,
+            "pred_q90_h1": 63582.7,
+            "persist_h1": 60393.9
+          },
+          {
+            "date": "2025-08-17",
+            "actual": 59155.1,
+            "pred_h1": 58753.4,
+            "pred_q10_h1": 10447.1,
+            "pred_q90_h1": 62648.5,
+            "persist_h1": 59155.1
+          },
+          {
+            "date": "2025-08-18",
+            "actual": 58075.4,
+            "pred_h1": 58832.9,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 62463.8,
+            "persist_h1": 58075.4
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2021-08-15",
+          "peak_discharge_m3s": 57808.6,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2021-08-08",
+            "actual": 45184.6,
+            "pred_h1": 47295.3,
+            "pred_q10_h1": 6800.5,
+            "pred_q90_h1": 47801.3,
+            "persist_h1": 45184.6
+          },
+          {
+            "date": "2021-08-09",
+            "actual": 49202.9,
+            "pred_h1": 51596.5,
+            "pred_q10_h1": 7691.1,
+            "pred_q90_h1": 53694.4,
+            "persist_h1": 49202.9
+          },
+          {
+            "date": "2021-08-10",
+            "actual": 52359.0,
+            "pred_h1": 54495.0,
+            "pred_q10_h1": 7691.1,
+            "pred_q90_h1": 57073.3,
+            "persist_h1": 52359.0
+          },
+          {
+            "date": "2021-08-11",
+            "actual": 53209.8,
+            "pred_h1": 52038.4,
+            "pred_q10_h1": 9594.4,
+            "pred_q90_h1": 54424.1,
+            "persist_h1": 53209.8
+          },
+          {
+            "date": "2021-08-12",
+            "actual": 53578.7,
+            "pred_h1": 52067.7,
+            "pred_q10_h1": 8669.2,
+            "pred_q90_h1": 53353.5,
+            "persist_h1": 53578.7
+          },
+          {
+            "date": "2021-08-13",
+            "actual": 54826.7,
+            "pred_h1": 53550.2,
+            "pred_q10_h1": 9594.4,
+            "pred_q90_h1": 56858.2,
+            "persist_h1": 54826.7
+          },
+          {
+            "date": "2021-08-14",
+            "actual": 56622.9,
+            "pred_h1": 59144.6,
+            "pred_q10_h1": 9594.4,
+            "pred_q90_h1": 62197.8,
+            "persist_h1": 56622.9
+          },
+          {
+            "date": "2021-08-15",
+            "actual": 57808.6,
+            "pred_h1": 59470.3,
+            "pred_q10_h1": 9594.4,
+            "pred_q90_h1": 62217.8,
+            "persist_h1": 57808.6
+          },
+          {
+            "date": "2021-08-16",
+            "actual": 57146.9,
+            "pred_h1": 58417.9,
+            "pred_q10_h1": 8318.7,
+            "pred_q90_h1": 60218.3,
+            "persist_h1": 57146.9
+          },
+          {
+            "date": "2021-08-17",
+            "actual": 55079.8,
+            "pred_h1": 52265.0,
+            "pred_q10_h1": 10846.6,
+            "pred_q90_h1": 55601.6,
+            "persist_h1": 55079.8
+          },
+          {
+            "date": "2021-08-18",
+            "actual": 52843.5,
+            "pred_h1": 51250.4,
+            "pred_q10_h1": 10846.6,
+            "pred_q90_h1": 52336.1,
+            "persist_h1": 52843.5
+          },
+          {
+            "date": "2021-08-19",
+            "actual": 50698.1,
+            "pred_h1": 48863.7,
+            "pred_q10_h1": 10846.6,
+            "pred_q90_h1": 49255.0,
+            "persist_h1": 50698.1
+          },
+          {
+            "date": "2021-08-20",
+            "actual": 49089.8,
+            "pred_h1": 47786.0,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 48076.4,
+            "persist_h1": 49089.8
+          },
+          {
+            "date": "2021-08-21",
+            "actual": 47532.5,
+            "pred_h1": 46953.8,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 47272.5,
+            "persist_h1": 47532.5
+          },
+          {
+            "date": "2021-08-22",
+            "actual": 45602.7,
+            "pred_h1": 43652.7,
+            "pred_q10_h1": 11581.2,
+            "pred_q90_h1": 44261.3,
+            "persist_h1": 45602.7
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2025-09-03",
+          "peak_discharge_m3s": 52238.6,
+          "level": "WATCH"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-08-27",
+            "actual": 45080.7,
+            "pred_h1": 45065.9,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 46182.8,
+            "persist_h1": 45080.7
+          },
+          {
+            "date": "2025-08-28",
+            "actual": 45184.6,
+            "pred_h1": 45726.2,
+            "pred_q10_h1": 10196.6,
+            "pred_q90_h1": 46400.3,
+            "persist_h1": 45184.6
+          },
+          {
+            "date": "2025-08-29",
+            "actual": 45707.8,
+            "pred_h1": 45821.6,
+            "pred_q10_h1": 11074.2,
+            "pred_q90_h1": 46609.3,
+            "persist_h1": 45707.8
+          },
+          {
+            "date": "2025-08-30",
+            "actual": 47423.2,
+            "pred_h1": 48003.9,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 48934.3,
+            "persist_h1": 47423.2
+          },
+          {
+            "date": "2025-08-31",
+            "actual": 49887.4,
+            "pred_h1": 50915.1,
+            "pred_q10_h1": 13261.0,
+            "pred_q90_h1": 51982.9,
+            "persist_h1": 49887.4
+          },
+          {
+            "date": "2025-09-01",
+            "actual": 51285.2,
+            "pred_h1": 50768.1,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 52305.5,
+            "persist_h1": 51285.2
+          },
+          {
+            "date": "2025-09-02",
+            "actual": 51879.0,
+            "pred_h1": 50863.9,
+            "pred_q10_h1": 12256.1,
+            "pred_q90_h1": 51229.6,
+            "persist_h1": 51879.0
+          },
+          {
+            "date": "2025-09-03",
+            "actual": 52238.6,
+            "pred_h1": 52044.9,
+            "pred_q10_h1": 11074.2,
+            "pred_q90_h1": 52603.3,
+            "persist_h1": 52238.6
+          },
+          {
+            "date": "2025-09-04",
+            "actual": 51403.4,
+            "pred_h1": 49397.2,
+            "pred_q10_h1": 10626.5,
+            "pred_q90_h1": 49579.9,
+            "persist_h1": 51403.4
+          },
+          {
+            "date": "2025-09-05",
+            "actual": 50698.1,
+            "pred_h1": 49521.3,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 49643.4,
+            "persist_h1": 50698.1
+          },
+          {
+            "date": "2025-09-06",
+            "actual": 50117.7,
+            "pred_h1": 49660.0,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 49978.5,
+            "persist_h1": 50117.7
+          },
+          {
+            "date": "2025-09-07",
+            "actual": 50002.4,
+            "pred_h1": 48800.5,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 48872.7,
+            "persist_h1": 50002.4
+          },
+          {
+            "date": "2025-09-08",
+            "actual": 49887.4,
+            "pred_h1": 48968.9,
+            "pred_q10_h1": 9784.4,
+            "pred_q90_h1": 49132.7,
+            "persist_h1": 49887.4
+          },
+          {
+            "date": "2025-09-09",
+            "actual": 50233.3,
+            "pred_h1": 50441.6,
+            "pred_q10_h1": 11074.2,
+            "pred_q90_h1": 50070.5,
+            "persist_h1": 50233.3
+          },
+          {
+            "date": "2025-09-10",
+            "actual": 50465.1,
+            "pred_h1": 50383.3,
+            "pred_q10_h1": 11074.2,
+            "pred_q90_h1": 51562.9,
+            "persist_h1": 50465.1
+          }
+        ]
+      }
+    ],
+    "basin": "Kosi Basin"
+  },
+  "gandak_hajipur": {
+    "station_id": "gandak_hajipur",
+    "station_name": "Gandak at Hajipur",
+    "river": "Gandak",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "test_days": 1823,
+    "thresholds": {
+      "watch": 30102.88,
+      "warning": 46018.22,
+      "danger": 72920.54,
+      "rising_fast_24h": 4515.4,
+      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+    },
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9978,
+          "rmse_ml_m3s": 567.14,
+          "mae_ml_m3s": 214.35,
+          "nse_persistence": 0.9964,
+          "rmse_persistence_m3s": 728.07,
+          "mae_persistence_m3s": 358.09,
+          "nse_delta_vs_persistence": 0.0014,
+          "rmse_reduction_pct": 22.1
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9951,
+          "rmse_ml_m3s": 871.22,
+          "mae_ml_m3s": 475.46,
+          "nse_persistence": 0.992,
+          "rmse_persistence_m3s": 1113.26,
+          "mae_persistence_m3s": 777.4,
+          "nse_delta_vs_persistence": 0.0031
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.81
+        },
+        "events_watch_level": {
+          "threshold": 30102.88,
+          "hits": 176,
+          "misses": 4,
+          "false_alarms": 3,
+          "correct_negatives": 1640,
+          "pod": 0.978,
+          "far": 0.017,
+          "csi": 0.962
+        },
+        "events_warning_level": {
+          "threshold": 46018.22,
+          "hits": 13,
+          "misses": 0,
+          "false_alarms": 6,
+          "correct_negatives": 1804,
+          "pod": 1.0,
+          "far": 0.316,
+          "csi": 0.684
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9935,
+          "rmse_ml_m3s": 983.98,
+          "mae_ml_m3s": 399.4,
+          "nse_persistence": 0.9871,
+          "rmse_persistence_m3s": 1384.17,
+          "mae_persistence_m3s": 695.95,
+          "nse_delta_vs_persistence": 0.0064,
+          "rmse_reduction_pct": 28.91
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9851,
+          "rmse_ml_m3s": 1509.37,
+          "mae_ml_m3s": 889.97,
+          "nse_persistence": 0.9708,
+          "rmse_persistence_m3s": 2117.03,
+          "mae_persistence_m3s": 1508.97,
+          "nse_delta_vs_persistence": 0.0144
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.8
+        },
+        "events_watch_level": {
+          "threshold": 30102.88,
+          "hits": 171,
+          "misses": 9,
+          "false_alarms": 8,
+          "correct_negatives": 1635,
+          "pod": 0.95,
+          "far": 0.045,
+          "csi": 0.91
+        },
+        "events_warning_level": {
+          "threshold": 46018.22,
+          "hits": 12,
+          "misses": 1,
+          "false_alarms": 6,
+          "correct_negatives": 1804,
+          "pod": 0.923,
+          "far": 0.333,
+          "csi": 0.632
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.9855,
+          "rmse_ml_m3s": 1468.33,
+          "mae_ml_m3s": 619.38,
+          "nse_persistence": 0.9744,
+          "rmse_persistence_m3s": 1951.21,
+          "mae_persistence_m3s": 1004.57,
+          "nse_delta_vs_persistence": 0.0111,
+          "rmse_reduction_pct": 24.75
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9666,
+          "rmse_ml_m3s": 2255.65,
+          "mae_ml_m3s": 1382.63,
+          "nse_persistence": 0.9416,
+          "rmse_persistence_m3s": 2985.22,
+          "mae_persistence_m3s": 2175.92,
+          "nse_delta_vs_persistence": 0.0251
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.819
+        },
+        "events_watch_level": {
+          "threshold": 30102.88,
+          "hits": 165,
+          "misses": 15,
+          "false_alarms": 11,
+          "correct_negatives": 1632,
+          "pod": 0.917,
+          "far": 0.062,
+          "csi": 0.864
+        },
+        "events_warning_level": {
+          "threshold": 46018.22,
+          "hits": 10,
+          "misses": 3,
+          "false_alarms": 5,
+          "correct_negatives": 1805,
+          "pod": 0.769,
+          "far": 0.333,
+          "csi": 0.556
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2025-08-09",
+        "peak_discharge_m3s": 53087.4,
+        "level": "WARNING"
+      },
+      {
+        "date": "2021-08-14",
+        "peak_discharge_m3s": 45080.7,
+        "level": "WATCH"
+      },
+      {
+        "date": "2025-09-09",
+        "peak_discharge_m3s": 44257.8,
+        "level": "WATCH"
+      }
+    ],
+    "replay_events": [
+      {
+        "peak_event": {
+          "date": "2025-08-09",
+          "peak_discharge_m3s": 53087.4,
+          "level": "WARNING"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-08-02",
+            "actual": 40363.5,
+            "pred_h1": 41281.5,
+            "pred_q10_h1": 26554.2,
+            "pred_q90_h1": 41715.7,
+            "persist_h1": 40363.5
+          },
+          {
+            "date": "2025-08-03",
+            "actual": 41303.8,
+            "pred_h1": 42439.7,
+            "pred_q10_h1": 26554.2,
+            "pred_q90_h1": 42347.7,
+            "persist_h1": 41303.8
+          },
+          {
+            "date": "2025-08-04",
+            "actual": 42657.0,
+            "pred_h1": 44528.8,
+            "pred_q10_h1": 26554.2,
+            "pred_q90_h1": 44604.4,
+            "persist_h1": 42657.0
+          },
+          {
+            "date": "2025-08-05",
+            "actual": 44770.3,
+            "pred_h1": 48077.6,
+            "pred_q10_h1": 28033.9,
+            "pred_q90_h1": 52297.7,
+            "persist_h1": 44770.3
+          },
+          {
+            "date": "2025-08-06",
+            "actual": 47862.0,
+            "pred_h1": 49763.6,
+            "pred_q10_h1": 28033.9,
+            "pred_q90_h1": 54582.5,
+            "persist_h1": 47862.0
+          },
+          {
+            "date": "2025-08-07",
+            "actual": 50349.1,
+            "pred_h1": 50798.2,
+            "pred_q10_h1": 28269.9,
+            "pred_q90_h1": 53344.3,
+            "persist_h1": 50349.1
+          },
+          {
+            "date": "2025-08-08",
+            "actual": 52238.6,
+            "pred_h1": 51626.9,
+            "pred_q10_h1": 28269.9,
+            "pred_q90_h1": 52563.6,
+            "persist_h1": 52238.6
+          },
+          {
+            "date": "2025-08-09",
+            "actual": 53087.4,
+            "pred_h1": 52308.0,
+            "pred_q10_h1": 28033.9,
+            "pred_q90_h1": 52200.6,
+            "persist_h1": 53087.4
+          },
+          {
+            "date": "2025-08-10",
+            "actual": 52479.7,
+            "pred_h1": 49533.8,
+            "pred_q10_h1": 31269.8,
+            "pred_q90_h1": 51478.6,
+            "persist_h1": 52479.7
+          },
+          {
+            "date": "2025-08-11",
+            "actual": 51049.5,
+            "pred_h1": 48143.4,
+            "pred_q10_h1": 36809.9,
+            "pred_q90_h1": 51783.1,
+            "persist_h1": 51049.5
+          },
+          {
+            "date": "2025-08-12",
+            "actual": 49772.7,
+            "pred_h1": 49521.5,
+            "pred_q10_h1": 37029.1,
+            "pred_q90_h1": 51722.6,
+            "persist_h1": 49772.7
+          },
+          {
+            "date": "2025-08-13",
+            "actual": 48527.8,
+            "pred_h1": 48714.4,
+            "pred_q10_h1": 36804.9,
+            "pred_q90_h1": 50558.0,
+            "persist_h1": 48527.8
+          },
+          {
+            "date": "2025-08-14",
+            "actual": 47423.2,
+            "pred_h1": 48888.3,
+            "pred_q10_h1": 37986.7,
+            "pred_q90_h1": 51961.3,
+            "persist_h1": 47423.2
+          },
+          {
+            "date": "2025-08-15",
+            "actual": 46665.0,
+            "pred_h1": 50585.0,
+            "pred_q10_h1": 36972.2,
+            "pred_q90_h1": 52969.1,
+            "persist_h1": 46665.0
+          },
+          {
+            "date": "2025-08-16",
+            "actual": 47314.2,
+            "pred_h1": 52647.0,
+            "pred_q10_h1": 40844.2,
+            "pred_q90_h1": 52146.9,
+            "persist_h1": 47314.2
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2021-08-14",
+          "peak_discharge_m3s": 45080.7,
+          "level": "WATCH"
+        },
+        "hydrograph": [
+          {
+            "date": "2021-08-07",
+            "actual": 37756.2,
+            "pred_h1": 39807.8,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 40700.1,
+            "persist_h1": 37756.2
+          },
+          {
+            "date": "2021-08-08",
+            "actual": 41114.0,
+            "pred_h1": 43696.1,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 44643.8,
+            "persist_h1": 41114.0
+          },
+          {
+            "date": "2021-08-09",
+            "actual": 43350.1,
+            "pred_h1": 43782.7,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 44577.1,
+            "persist_h1": 43350.1
+          },
+          {
+            "date": "2021-08-10",
+            "actual": 44359.8,
+            "pred_h1": 41947.9,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 44829.0,
+            "persist_h1": 44359.8
+          },
+          {
+            "date": "2021-08-11",
+            "actual": 44667.4,
+            "pred_h1": 45888.8,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 49796.5,
+            "persist_h1": 44667.4
+          },
+          {
+            "date": "2021-08-12",
+            "actual": 44770.3,
+            "pred_h1": 46107.0,
+            "pred_q10_h1": 16911.9,
+            "pred_q90_h1": 49618.3,
+            "persist_h1": 44770.3
+          },
+          {
+            "date": "2021-08-13",
+            "actual": 44977.0,
+            "pred_h1": 47214.4,
+            "pred_q10_h1": 25472.7,
+            "pred_q90_h1": 51082.1,
+            "persist_h1": 44977.0
+          },
+          {
+            "date": "2021-08-14",
+            "actual": 45080.7,
+            "pred_h1": 49745.4,
+            "pred_q10_h1": 25472.7,
+            "pred_q90_h1": 50943.5,
+            "persist_h1": 45080.7
+          },
+          {
+            "date": "2021-08-15",
+            "actual": 44873.5,
+            "pred_h1": 49355.5,
+            "pred_q10_h1": 30248.7,
+            "pred_q90_h1": 50434.5,
+            "persist_h1": 44873.5
+          },
+          {
+            "date": "2021-08-16",
+            "actual": 43953.2,
+            "pred_h1": 45724.4,
+            "pred_q10_h1": 37029.1,
+            "pred_q90_h1": 47212.3,
+            "persist_h1": 43953.2
+          },
+          {
+            "date": "2021-08-17",
+            "actual": 42657.0,
+            "pred_h1": 44421.5,
+            "pred_q10_h1": 37029.1,
+            "pred_q90_h1": 44213.4,
+            "persist_h1": 42657.0
+          },
+          {
+            "date": "2021-08-18",
+            "actual": 40737.0,
+            "pred_h1": 41077.2,
+            "pred_q10_h1": 36555.1,
+            "pred_q90_h1": 41796.2,
+            "persist_h1": 40737.0
+          },
+          {
+            "date": "2021-08-19",
+            "actual": 38546.8,
+            "pred_h1": 37048.1,
+            "pred_q10_h1": 33527.9,
+            "pred_q90_h1": 38407.2,
+            "persist_h1": 38546.8
+          },
+          {
+            "date": "2021-08-20",
+            "actual": 36727.2,
+            "pred_h1": 35155.1,
+            "pred_q10_h1": 33527.9,
+            "pred_q90_h1": 35835.7,
+            "persist_h1": 36727.2
+          },
+          {
+            "date": "2021-08-21",
+            "actual": 35480.4,
+            "pred_h1": 34084.9,
+            "pred_q10_h1": 33640.4,
+            "pred_q90_h1": 34253.0,
+            "persist_h1": 35480.4
+          }
+        ]
+      },
+      {
+        "peak_event": {
+          "date": "2025-09-09",
+          "peak_discharge_m3s": 44257.8,
+          "level": "WATCH"
+        },
+        "hydrograph": [
+          {
+            "date": "2025-09-02",
+            "actual": 43953.2,
+            "pred_h1": 41864.5,
+            "pred_q10_h1": 27852.6,
+            "pred_q90_h1": 42776.0,
+            "persist_h1": 43953.2
+          },
+          {
+            "date": "2025-09-03",
+            "actual": 43550.2,
+            "pred_h1": 42110.2,
+            "pred_q10_h1": 32295.0,
+            "pred_q90_h1": 43143.6,
+            "persist_h1": 43550.2
+          },
+          {
+            "date": "2025-09-04",
+            "actual": 43150.9,
+            "pred_h1": 42164.1,
+            "pred_q10_h1": 34707.2,
+            "pred_q90_h1": 43170.9,
+            "persist_h1": 43150.9
+          },
+          {
+            "date": "2025-09-05",
+            "actual": 43051.7,
+            "pred_h1": 42639.8,
+            "pred_q10_h1": 34587.9,
+            "pred_q90_h1": 44335.2,
+            "persist_h1": 43051.7
+          },
+          {
+            "date": "2025-09-06",
+            "actual": 43250.4,
+            "pred_h1": 43897.4,
+            "pred_q10_h1": 37249.3,
+            "pred_q90_h1": 45331.4,
+            "persist_h1": 43250.4
+          },
+          {
+            "date": "2025-09-07",
+            "actual": 43852.1,
+            "pred_h1": 43849.7,
+            "pred_q10_h1": 26332.5,
+            "pred_q90_h1": 46820.5,
+            "persist_h1": 43852.1
+          },
+          {
+            "date": "2025-09-08",
+            "actual": 44156.1,
+            "pred_h1": 43102.0,
+            "pred_q10_h1": 26332.5,
+            "pred_q90_h1": 46528.5,
+            "persist_h1": 44156.1
+          },
+          {
+            "date": "2025-09-09",
+            "actual": 44257.8,
+            "pred_h1": 42765.9,
+            "pred_q10_h1": 26332.5,
+            "pred_q90_h1": 44885.8,
+            "persist_h1": 44257.8
+          },
+          {
+            "date": "2025-09-10",
+            "actual": 43953.2,
+            "pred_h1": 42171.0,
+            "pred_q10_h1": 29354.1,
+            "pred_q90_h1": 43746.6,
+            "persist_h1": 43953.2
+          },
+          {
+            "date": "2025-09-11",
+            "actual": 43450.0,
+            "pred_h1": 42130.5,
+            "pred_q10_h1": 34760.6,
+            "pred_q90_h1": 43648.0,
+            "persist_h1": 43450.0
+          },
+          {
+            "date": "2025-09-12",
+            "actual": 43150.9,
+            "pred_h1": 42214.5,
+            "pred_q10_h1": 34760.6,
+            "pred_q90_h1": 43754.7,
+            "persist_h1": 43150.9
+          },
+          {
+            "date": "2025-09-13",
+            "actual": 42952.6,
+            "pred_h1": 42375.6,
+            "pred_q10_h1": 34527.3,
+            "pred_q90_h1": 43703.5,
+            "persist_h1": 42952.6
+          },
+          {
+            "date": "2025-09-14",
+            "actual": 42558.9,
+            "pred_h1": 42147.2,
+            "pred_q10_h1": 34088.3,
+            "pred_q90_h1": 43484.7,
+            "persist_h1": 42558.9
+          },
+          {
+            "date": "2025-09-15",
+            "actual": 41399.0,
+            "pred_h1": 40153.2,
+            "pred_q10_h1": 34036.0,
+            "pred_q90_h1": 41729.9,
+            "persist_h1": 41399.0
+          },
+          {
+            "date": "2025-09-16",
+            "actual": 39993.5,
+            "pred_h1": 38219.3,
+            "pred_q10_h1": 34115.5,
+            "pred_q90_h1": 39636.6,
+            "persist_h1": 39993.5
+          }
+        ]
+      }
+    ],
+    "basin": "Gandak Basin"
+  }
+}

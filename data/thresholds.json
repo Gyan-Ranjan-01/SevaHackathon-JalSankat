@@ -1,0 +1,58 @@
+{
+  "darakeswar_arambagh": {
+    "station_id": "darakeswar_arambagh",
+    "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+    "loc": 633.466,
+    "scale": 744.818,
+    "years_analyzed": 42,
+    "empirical_annual_max_mean": 1105.49,
+    "empirical_annual_max_peak": 4665.59,
+    "watch_threshold_2yr": 906.45,
+    "warning_threshold_5yr": 1750.65,
+    "danger_threshold_20yr": 2845.72,
+    "rising_fast_threshold_24h": 136.0,
+    "cwc_gauge_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+  },
+  "damodar_udaynarayanpur": {
+    "station_id": "damodar_udaynarayanpur",
+    "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+    "loc": 632.089,
+    "scale": 741.627,
+    "years_analyzed": 42,
+    "empirical_annual_max_mean": 1101.44,
+    "empirical_annual_max_peak": 4601.57,
+    "watch_threshold_2yr": 903.9,
+    "warning_threshold_5yr": 1744.49,
+    "danger_threshold_20yr": 2834.87,
+    "rising_fast_threshold_24h": 135.6,
+    "cwc_gauge_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+  },
+  "kosi_kursela": {
+    "station_id": "kosi_kursela",
+    "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+    "loc": 23261.453,
+    "scale": 22683.309,
+    "years_analyzed": 42,
+    "empirical_annual_max_mean": 35334.68,
+    "empirical_annual_max_peak": 66220.67,
+    "watch_threshold_2yr": 39227.75,
+    "warning_threshold_5yr": 57285.05,
+    "danger_threshold_20yr": 90635.31,
+    "rising_fast_threshold_24h": 5884.2,
+    "cwc_gauge_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+  },
+  "gandak_hajipur": {
+    "station_id": "gandak_hajipur",
+    "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+    "loc": 18572.734,
+    "scale": 18297.721,
+    "years_analyzed": 42,
+    "empirical_annual_max_mean": 28353.11,
+    "empirical_annual_max_peak": 55846.05,
+    "watch_threshold_2yr": 30102.88,
+    "warning_threshold_5yr": 46018.22,
+    "danger_threshold_20yr": 72920.54,
+    "rising_fast_threshold_24h": 4515.4,
+    "cwc_gauge_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+  }
+}

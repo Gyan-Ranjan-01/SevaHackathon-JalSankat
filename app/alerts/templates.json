@@ -1,0 +1,107 @@
+{
+  "_metadata": {
+    "notice": "DRAFT - needs native-speaker review. Prototype for demonstration. Not an official warning.",
+    "emergency_helpline": "112",
+    "ucs2_single_segment_limit": 70,
+    "ucs2_multi_segment_limit": 67,
+    "max_segments": 2
+  },
+  "templates": {
+    "watch": {
+      "en": {
+        "text": "JalSanket WATCH: {river} river rising near {village}. Flood possible in {window}. Secure livestock & papers. Dial {emergency}.",
+        "language_name": "English",
+        "script": "Latin",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bn": {
+        "text": "জলসংকেত নজরদারি: {village}-এ {river} নদীর জল বাড়ছে। {window}-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: {emergency}",
+        "language_name": "বাংলা (Bengali)",
+        "script": "Bengali",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "hi": {
+        "text": "जलसंकेत सतर्कता: {village} में {river} का जलस्तर बढ़ रहा है। {window} में बाढ़ संभव। मवेशी व कागजात सुरक्षित रखें। डायल: {emergency}",
+        "language_name": "हिन्दी (Hindi)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bho": {
+        "text": "जलसंकेत चेतावनी: {village} में {river} के पानी बढ़ रहल बा। {window} में बाढ़ आ सकत बा। मवेशी अउर कागज बचाईं। फोन: {emergency}",
+        "language_name": "भोजपुरी (Bhojpuri)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "mai": {
+        "text": "जलसंकेत सतर्कता: {village} लग {river} नदीक पान बढ़ि रहल अछि। {window} मे बाढ़िक सम्भावना। मवेशी, कागजात सुरक्षित करू। फोन: {emergency}",
+        "language_name": "मैथिली (Maithili)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      }
+    },
+    "warning": {
+      "en": {
+        "text": "JalSanket WARNING: {river} flood expected at {village} in {window}. Move children & elderly to shelter. Dial {emergency}.",
+        "language_name": "English",
+        "script": "Latin",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bn": {
+        "text": "জলসংকেত সতর্কতা: {window}-এ {village}-এ {river} নদীর বন্যা আসছে। শিশু ও প্রবীণদের আশ্রয়ে পাঠান। জলে নামবেন না। জরুরি: {emergency}",
+        "language_name": "বাংলা (Bengali)",
+        "script": "Bengali",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "hi": {
+        "text": "जलसंकेत चेतावनी: {window} में {village} के पास {river} की बाढ़ की आशंका। वृद्धों व बच्चों को शरणस्थल ले जाएं। आपातकाल: {emergency}",
+        "language_name": "हिन्दी (Hindi)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bho": {
+        "text": "जलसंकेत चेतावनी: {village} में {window} तक {river} के बाढ़ आवे के बा। लईकन-बुजुर्गन के शिविर भेजीं। पानी में मत जाईं। फोन: {emergency}",
+        "language_name": "भोजपुरी (Bhojpuri)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "mai": {
+        "text": "जलसंकेत चेतावनी: {window} मे {village} मे {river} नदीक बाढ़िक आशंका। वृद्ध व बच्चाकेँ आश्रयस्थल लऽ जाउ। फोन: {emergency}",
+        "language_name": "मैथिली (Maithili)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      }
+    },
+    "danger": {
+      "en": {
+        "text": "JalSanket DANGER: Severe {river} flooding at {village} in {window}! Evacuate to high ground immediately. Avoid floodwater. Dial {emergency}.",
+        "language_name": "English",
+        "script": "Latin",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bn": {
+        "text": "জলসংকেত চরম বিপদ: {window}-এ {village}-এ {river} নদীর ভয়ঙ্কর বন্যা! এখনই উঁচু আশ্রয়ে যান। বানের জলে নামবেন না। জরুরি: {emergency}",
+        "language_name": "বাংলা (Bengali)",
+        "script": "Bengali",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "hi": {
+        "text": "जलसंकेत ख़तरा: {window} में {village} में {river} की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: {emergency}",
+        "language_name": "हिन्दी (Hindi)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "bho": {
+        "text": "जलसंकेत भारी ख़तरा: {village} में {window} में {river} के भारी बाढ़! तुरंत ऊंच जगह भागीं। बाढ़ के पानी में मत जाईं। फोन: {emergency}",
+        "language_name": "भोजपुरी (Bhojpuri)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      },
+      "mai": {
+        "text": "जलसंकेत भारी खतरा: {window} मे {village} मे {river} नदीक भयंकर बाढ़ि! तुरन्त उच्च स्थान पर जाउ। पान मे नहि जाउ। फोन: {emergency}",
+        "language_name": "मैथिली (Maithili)",
+        "script": "Devanagari",
+        "status": "DRAFT - needs native-speaker review"
+      }
+    }
+  }
+}
