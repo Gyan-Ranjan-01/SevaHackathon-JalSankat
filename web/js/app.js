@@ -133,11 +133,39 @@ function initMap() {
   // Center between Bengal and Bihar
   leafletMap = L.map("leaflet-map").setView([24.2, 86.8], 7);
 
-  // CartoDB Dark Matter tile layer
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://carto.com/">CARTO</a>, OpenStreetMap contributors',
-    maxZoom: 18
-  }).addTo(leafletMap);
+  // 1. Dark Canvas Base + Reference (100% Free, Zero API Key Required)
+  const esriDark = L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+    }),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16
+    })
+  ]);
+
+  // 2. OpenStreetMap Standard (100% Free, Zero API Key Required)
+  const osmStandard = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  });
+
+  // 3. Satellite Imagery (100% Free, Zero API Key Required)
+  const esriSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 18,
+    attribution: 'Tiles &copy; Esri &mdash; Earthstar Geographics'
+  });
+
+  // Add default Dark Canvas layer to match control room theme
+  esriDark.addTo(leafletMap);
+
+  // Layer control switcher for judges and operators
+  const baseMaps = {
+    "🌙 Dark Canvas": esriDark,
+    "🗺️ OpenStreetMap": osmStandard,
+    "🛰️ Satellite View": esriSat
+  };
+  L.control.layers(baseMaps, null, { position: "topright" }).addTo(leafletMap);
 }
 
 // 4. Load Stations
