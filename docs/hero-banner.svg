@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="JalSanket Flood Early Warning Hero Banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07294B"/>
+      <stop offset="100%" stop-color="#0B3D6E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="260" rx="8" fill="url(#bg)"/>
+
+  <!-- Subtle Grid Lines -->
+  <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
+    <line x1="60" y1="55" x2="1140" y2="55"/>
+    <line x1="60" y1="105" x2="1140" y2="105"/>
+    <line x1="60" y1="155" x2="1140" y2="155"/>
+    <line x1="60" y1="205" x2="1140" y2="205"/>
+    <line x1="720" y1="30" x2="720" y2="230"/>
+    <line x1="880" y1="30" x2="880" y2="230"/>
+    <line x1="1040" y1="30" x2="1040" y2="230"/>
+  </g>
+
+  <!-- Threshold Line (Warning / Danger) -->
+  <line x1="610" y1="88" x2="1145" y2="88" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,6" stroke-opacity="0.75"/>
+  <text x="1140" y="80" text-anchor="end" fill="#FCD34D" font-family="system-ui, sans-serif" font-size="11" font-weight="600">5-YR WARNING THRESHOLD</text>
+
+  <!-- Calibrated p10-p90 Uncertainty Ribbon -->
+  <path d="M 620 198 C 700 185, 760 150, 825 98 C 880 56, 940 58, 995 104 C 1055 152, 1100 164, 1140 168 L 1140 206 C 1100 202, 1055 192, 995 154 C 940 118, 880 120, 825 148 C 760 182, 700 206, 620 212 Z" fill="#38BDF8" fill-opacity="0.22"/>
+
+  <!-- Forecast Hydrograph Median Line -->
+  <path d="M 620 205 C 700 195, 760 166, 825 123 C 880 88, 940 88, 995 129 C 1055 172, 1100 183, 1140 187" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Station Nodes on Curve -->
+  <g fill="#FFFFFF" stroke="#38BDF8" stroke-width="2.5">
+    <circle cx="725" cy="176" r="5"/>
+    <circle cx="825" cy="123" r="5.5"/>
+    <circle cx="912" cy="91" r="6"/>
+    <circle cx="995" cy="129" r="5"/>
+  </g>
+
+  <!-- Left Title Block -->
+  <g transform="translate(56, 52)">
+    <rect x="0" y="0" width="46" height="46" rx="6" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
+    <path d="M10 31c4-3 7.5-3 11.5 0s7.5 3 11.5 0 4-2 5-1.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M10 37c4-3 7.5-3 11.5 0s7.5 3 11.5 0 4-2 5-1.5" fill="none" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
+    <path d="M23 11v14M18 16h10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+
+    <text x="64" y="23" fill="#93C5FD" font-family="system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="0.8">WEST BENGAL &amp; BIHAR • GLOFAS + ERA5</text>
+    <text x="64" y="45" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="22" font-weight="700">JalSanket (জলসংকেত / जलसंकेत)</text>
+
+    <text x="0" y="84" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Basin-Scale Flood Early Warning</text>
+    <text x="0" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="16">1–3 day calibrated discharge forecasts and UCS-2 multilingual village alerts</text>
+
+    <!-- Bottom Pill Specs (Clean Rects) -->
+    <g transform="translate(0, 138)" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="126" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
+      <text x="63" y="17" text-anchor="middle" fill="#E2E8F0">4 RIVER BASINS</text>
+
+      <rect x="136" y="0" width="136" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
+      <text x="204" y="17" text-anchor="middle" fill="#E2E8F0">t+1d .. t+3d ML</text>
+
+      <rect x="282" y="0" width="154" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
+      <text x="359" y="17" text-anchor="middle" fill="#E2E8F0">5 ALERT LANGUAGES</text>
+    </g>
+  </g>
+</svg>
