@@ -319,7 +319,8 @@ function applyAuthUIState() {
 async function requestOperatorOtp() {
   const email = document.getElementById("auth-email-input").value.trim();
   const statusEl = document.getElementById("auth-modal-status");
-  statusEl.style.color = "#93c5fd";
+  statusEl.className = "field-help";
+  statusEl.style.color = "";
   statusEl.textContent = "Verifying email against whitelist...";
 
   try {
@@ -332,13 +333,13 @@ async function requestOperatorOtp() {
     if (!res.ok) {
       throw new Error(data.detail || "Email not authorized");
     }
-    statusEl.style.color = "#34d399";
+    statusEl.className = "field-help status-text-ready";
     statusEl.textContent = data.message;
     document.getElementById("auth-step-email").style.display = "none";
     document.getElementById("auth-step-otp").style.display = "flex";
     document.getElementById("auth-otp-input").focus();
   } catch (err) {
-    statusEl.style.color = "#f87171";
+    statusEl.className = "field-help status-text-danger";
     statusEl.textContent = `Access Denied: ${err.message}`;
   }
 }
@@ -347,7 +348,8 @@ async function verifyOperatorOtp() {
   const email = document.getElementById("auth-email-input").value.trim();
   const otp = document.getElementById("auth-otp-input").value.trim();
   const statusEl = document.getElementById("auth-modal-status");
-  statusEl.style.color = "#93c5fd";
+  statusEl.className = "field-help";
+  statusEl.style.color = "";
   statusEl.textContent = "Verifying OTP...";
 
   try {
@@ -367,7 +369,7 @@ async function verifyOperatorOtp() {
     document.getElementById("auth-step-otp").style.display = "none";
     document.getElementById("auth-step-email").style.display = "flex";
   } catch (err) {
-    statusEl.style.color = "#f87171";
+    statusEl.className = "field-help status-text-danger";
     statusEl.textContent = err.message;
   }
 }
@@ -469,19 +471,19 @@ async function loadStations() {
             <div class="st-name">${st.name}</div>
             <div class="st-basin">${st.basin} • ${st.district}, ${st.state} • Modelled (GloFAS)</div>
           </div>
-          <span class="severity-tag severity-normal" id="card-badge-${st.id}">NORMAL</span>
+          <span class="severity-tag severity-normal" id="card-badge-${st.id}">Normal</span>
         </div>
         <div class="st-metrics-preview">
           <div class="st-m-item">
-            <div class="m-lbl">WATCH (2-YR)</div>
+            <div class="m-lbl">Watch (2-yr)</div>
             <div class="m-val">${st.thresholds?.watch?.toFixed(0) || "-"} m³/s</div>
           </div>
           <div class="st-m-item">
-            <div class="m-lbl">WARNING (5-YR)</div>
+            <div class="m-lbl">Warning (5-yr)</div>
             <div class="m-val">${st.thresholds?.warning?.toFixed(0) || "-"} m³/s</div>
           </div>
           <div class="st-m-item">
-            <div class="m-lbl">DANGER (20-YR)</div>
+            <div class="m-lbl">Danger (20-yr)</div>
             <div class="m-val">${st.thresholds?.danger?.toFixed(0) || "-"} m³/s</div>
           </div>
         </div>
@@ -539,7 +541,11 @@ async function refreshAllStationsOverview() {
   );
 
   const highEl = document.getElementById("stat-highest-status");
-  if (highEl) highEl.textContent = highest;
+  if (highEl) {
+    const lvlKey = String(highest || "NORMAL").toLowerCase();
+    const labelMap = { normal: "Normal", watch: "Watch", warning: "Warning", danger: "Danger" };
+    highEl.innerHTML = `<span class="severity-tag severity-${lvlKey}">${labelMap[lvlKey] || highest}</span>`;
+  }
 }
 
 window.selectStationFromMap = function(stationId) {
@@ -561,14 +567,14 @@ function switchMode(mode) {
   const hindcastPanel = document.getElementById("hindcast-controls-panel");
 
   if (mode === "live") {
-    btnLive.classList.add("active");
-    btnReplay.classList.remove("active");
+    btnLive.className = "btn-gov-primary";
+    btnReplay.className = "btn-gov-outline";
     hindcastPanel.style.display = "none";
     loadStationForecast(currentStationId, "live");
   } else {
-    btnReplay.classList.add("active");
-    btnLive.classList.remove("active");
-    hindcastPanel.style.display = "flex";
+    btnReplay.className = "btn-gov-primary";
+    btnLive.className = "btn-gov-outline";
+    hindcastPanel.style.display = "block";
     const asof = document.getElementById("replay-date-picker").value;
     loadStationForecast(currentStationId, "replay", asof);
   }
@@ -608,16 +614,16 @@ function applyBadgeStyle(badgeEl, level) {
   if (!badgeEl) return;
   if (level === "DANGER") {
     badgeEl.className = "severity-tag severity-danger";
-    badgeEl.textContent = "DANGER (20-Yr Flood)";
+    badgeEl.textContent = "Danger (20-yr flood)";
   } else if (level === "WARNING") {
     badgeEl.className = "severity-tag severity-warning";
-    badgeEl.textContent = "WARNING (5-Yr Flood)";
+    badgeEl.textContent = "Warning (5-yr flood)";
   } else if (level === "WATCH") {
     badgeEl.className = "severity-tag severity-watch";
-    badgeEl.textContent = "WATCH (2-Yr Flood)";
+    badgeEl.textContent = "Watch (2-yr flood)";
   } else {
     badgeEl.className = "severity-tag severity-normal";
-    badgeEl.textContent = "NORMAL";
+    badgeEl.textContent = "Normal";
   }
 }
 
@@ -664,9 +670,9 @@ function renderActionIntelligence(data) {
   if (!intel || !pillsEl || !crestEl || !listEl) return;
 
   pillsEl.innerHTML = `
-    <span class="consensus-pill">Watch Consensus: <strong>${intel.tracks_above_watch}/${intel.ensemble_tracks_total}</strong> tracks</span>
-    <span class="consensus-pill">Warning Consensus: <strong>${intel.tracks_above_warning}/${intel.ensemble_tracks_total}</strong> tracks</span>
-    <span class="consensus-pill">Danger Consensus: <strong>${intel.tracks_above_danger}/${intel.ensemble_tracks_total}</strong> tracks</span>
+    <span class="consensus-item">Watch consensus: <strong>${intel.tracks_above_watch}/${intel.ensemble_tracks_total}</strong> tracks</span>
+    <span class="consensus-item">Warning consensus: <strong>${intel.tracks_above_warning}/${intel.ensemble_tracks_total}</strong> tracks</span>
+    <span class="consensus-item">Danger consensus: <strong>${intel.tracks_above_danger}/${intel.ensemble_tracks_total}</strong> tracks</span>
   `;
 
   crestEl.textContent = intel.projected_peak_date
@@ -709,7 +715,8 @@ function renderQuickPeaks(peaks) {
 
   peaks.forEach((p, idx) => {
     const btn = document.createElement("button");
-    btn.className = "peak-btn";
+    btn.type = "button";
+    btn.className = "btn-gov-outline btn-gov-sm";
     btn.textContent = `Peak ${idx + 1}: ${p.date} (${p.peak_discharge_m3s} m³/s)`;
     btn.addEventListener("click", () => {
       document.getElementById("replay-date-picker").value = p.date;
@@ -1430,7 +1437,7 @@ async function loadAlertLogs() {
       const badge = document.createElement("span");
       const lvlKey = String(log.level || "watch").toLowerCase();
       badge.className = `severity-tag severity-${lvlKey}`;
-      badge.textContent = String(log.level || "WATCH").toUpperCase();
+      badge.textContent = lvlKey.charAt(0).toUpperCase() + lvlKey.slice(1);
       tdLvl.appendChild(badge);
 
       const tdLang = document.createElement("td");
@@ -1478,11 +1485,11 @@ async function loadMetricsTable() {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${stName}</strong></td>
-          <td><code style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${hKey}</code></td>
-          <td><span style="color:#34d399;font-weight:700;">${allD.nse_ml?.toFixed(3)}</span> / <span style="color:#94a3b8;">${allD.nse_persistence?.toFixed(3)}</span></td>
-          <td><span style="color:#38bdf8;font-weight:700;">${mon.nse_ml?.toFixed(3)}</span> / <span style="color:#94a3b8;">${mon.nse_persistence?.toFixed(3)}</span></td>
+          <td><code>${hKey}</code></td>
+          <td><span class="status-text-ready">${allD.nse_ml?.toFixed(3)}</span> / <span class="status-text-off">${allD.nse_persistence?.toFixed(3)}</span></td>
+          <td><strong style="color:var(--color-link);">${mon.nse_ml?.toFixed(3)}</strong> / <span class="status-text-off">${mon.nse_persistence?.toFixed(3)}</span></td>
           <td>${allD.rmse_ml_m3s?.toFixed(1)} / ${allD.mae_ml_m3s?.toFixed(1)}</td>
-          <td style="color: #38bdf8; font-weight: 600;">${(cov * 100).toFixed(1)}%</td>
+          <td><strong style="color:var(--color-link);">${(cov * 100).toFixed(1)}%</strong></td>
           <td>${ew.pod?.toFixed(2)} / ${ew.far?.toFixed(2)} / <b>${ew.csi?.toFixed(2)}</b></td>
           <td>${ewarn.pod?.toFixed(2)} / ${ewarn.far?.toFixed(2)} / <b>${ewarn.csi?.toFixed(2)}</b></td>
         `;

@@ -8,7 +8,7 @@
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <!-- UX4G / GIGW Inspired Stylesheet -->
-  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="stylesheet" href="/static/css/styles.css?v=ux4g2">
 
   <!-- Leaflet JS & Chart.js -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -121,7 +121,7 @@
         <div class="stat-card">
           <div class="stat-info">
             <div class="label" id="lbl-highest-status">Highest Basin Status</div>
-            <div class="val" id="stat-highest-status">CHECKING...</div>
+            <div class="val" id="stat-highest-status"><span class="severity-tag severity-normal">Checking...</span></div>
           </div>
         </div>
         <div class="stat-card">
@@ -140,10 +140,8 @@
           <div id="leaflet-map"></div>
         </div>
 
-        <div>
-          <div class="card-header" style="margin-bottom: 12px;">
-            <div class="card-title">Active Gauging Stations (Click to inspect)</div>
-          </div>
+        <div class="gov-panel">
+          <h2 class="gov-panel-heading">Active Gauging Stations (Click to inspect)</h2>
           <div class="stations-cards-list" id="stations-list-container"></div>
         </div>
       </div>
@@ -154,7 +152,7 @@
       <div class="station-controls-bar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
         <div class="st-selector-group">
           <label for="station-select" class="form-label" style="margin-right:8px;">Station:</label>
-          <select id="station-select" class="form-control" style="width:auto;min-width:260px;"></select>
+          <select id="station-select" class="form-control" style="width:auto;min-width:220px;max-width:100%;"></select>
         </div>
 
         <div class="mode-toggle-group" style="display:flex;gap:8px;">
@@ -183,9 +181,9 @@
       <div class="alert-summary-box" id="alert-summary-banner">
         <div class="asb-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <div class="asb-title" style="display:flex;align-items:center;gap:8px;">
-            <span id="asb-level-badge" class="severity-tag severity-normal">NORMAL</span>
+            <span id="asb-level-badge" class="severity-tag severity-normal">Normal</span>
             <strong id="asb-station-title">Station Forecast</strong>
-            <span id="asb-rising-pill" class="severity-tag severity-warning" style="display: none;">RISING FAST</span>
+            <span id="asb-rising-pill" class="severity-tag severity-warning" style="display: none;">Rising fast</span>
           </div>
           <div class="asb-lead-window" id="asb-window-text">Expected Window: No flood expected in next 72 hrs</div>
         </div>
@@ -200,10 +198,10 @@
         <div class="chart-wrapper">
           <canvas id="hydrograph-canvas"></canvas>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px;">
-          <span id="leg-th-watch">Watch Threshold (2-Yr Return)</span>
-          <span id="leg-th-warning">Warning Threshold (5-Yr Return)</span>
-          <span id="leg-th-danger">Danger Threshold (20-Yr Return)</span>
+        <div class="threshold-legend-row">
+          <span><span class="th-swatch th-swatch-watch" aria-hidden="true"></span><span id="leg-th-watch">Watch Threshold (2-Yr Return)</span></span>
+          <span><span class="th-swatch th-swatch-warning" aria-hidden="true"></span><span id="leg-th-warning">Warning Threshold (5-Yr Return)</span></span>
+          <span><span class="th-swatch th-swatch-danger" aria-hidden="true"></span><span id="leg-th-danger">Danger Threshold (20-Yr Return)</span></span>
         </div>
       </div>
 
@@ -437,12 +435,12 @@
 
     <!-- 4. MODEL CARD & METRICS SCREEN -->
     <section id="modelcard-screen" class="screen-section">
-      <div class="model-truth-banner">
+      <div class="gov-notice model-truth-banner">
         <h2 class="gov-panel-heading">Truth in Hydrology: Model Attribution &amp; Backtest Integrity</h2>
         <p>
           All river discharge figures in JalSanket are <strong>modelled discharge (GloFAS via Open-Meteo)</strong>, not in-situ gauge observations.
           Backtests are performed strictly <strong>against GloFAS reanalysis</strong>, never against physical CWC gauges.
-          Alert thresholds (Watch, Warning, Danger) are calculated via extreme-value theory (Gumbel distribution) on annual maxima.
+          Alert thresholds (Watch, Warning, Danger) are calculated via extreme-value theory (Gumbel distribution) on annual maxima, and every horizon is benchmarked against a persistence baseline.
         </p>
       </div>
 
@@ -453,17 +451,17 @@
         </div>
 
         <div class="table-scroll">
-          <table class="data-table" id="metrics-table">
+          <table class="data-table gov-table" id="metrics-table">
             <thead>
               <tr>
-                <th>Station</th>
-                <th>Horizon</th>
-                <th>NSE (ML / Persist)</th>
-                <th>Jun–Oct NSE (ML / Persist)</th>
-                <th>RMSE / MAE (m³/s)</th>
-                <th>p10-p90 Cov.</th>
-                <th>Watch POD/FAR/CSI</th>
-                <th>Warn POD/FAR/CSI</th>
+                <th scope="col">Station</th>
+                <th scope="col">Horizon</th>
+                <th scope="col">NSE (ML / Persist)</th>
+                <th scope="col">Jun–Oct NSE (ML / Persist)</th>
+                <th scope="col">RMSE / MAE (m³/s)</th>
+                <th scope="col">p10-p90 Cov.</th>
+                <th scope="col">Watch POD/FAR/CSI</th>
+                <th scope="col">Warn POD/FAR/CSI</th>
               </tr>
             </thead>
             <tbody id="metrics-tbody"></tbody>
@@ -573,6 +571,6 @@
   </footer>
 
   <!-- Frontend Logic -->
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/app.js?v=ux4g2"></script>
 </body>
 </html>
