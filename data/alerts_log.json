@@ -1,6 +1,445 @@
 [
   {
     "success": true,
+    "message_id": "SM999999",
+    "provider": "Twilio (Real SMS)",
+    "timestamp": "2026-12-03T11:07:53.849855+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "warning",
+    "language": "en",
+    "message": "JalSanket WARNING: Darakeswar flood expected at Arambagh in 24-48 hrs. Move children & elderly to shelter. Dial 112.",
+    "char_count": 116,
+    "segments": 1,
+    "encoding": "GSM-7",
+    "status": "LIVE_SMS_QUEUED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 116,
+        "encoding": "GSM-7",
+        "segments": 1,
+        "single_limit": 160,
+        "multi_limit": 153,
+        "remaining_in_segment": 44,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "en-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "admin@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-A216BD1F",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:07:53.833253+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "watch",
+    "language": "bn",
+    "message": "জলসংকেত নজরদারি: Arambagh-এ Darakeswar নদীর জল বাড়ছে। 24-48 hrs-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: 112",
+    "char_count": 126,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "subscriber_id": "SUB-733CD35A",
+      "subscriber_name": "Test Officer",
+      "dispatched_by": "admin@jalsanket.local",
+      "broadcast": true
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-D0F52119",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:07:49.876861+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "operator@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "SM999999",
+    "provider": "Twilio (Real SMS)",
+    "timestamp": "2026-12-03T11:07:19.699493+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "warning",
+    "language": "en",
+    "message": "JalSanket WARNING: Darakeswar flood expected at Arambagh in 24-48 hrs. Move children & elderly to shelter. Dial 112.",
+    "char_count": 116,
+    "segments": 1,
+    "encoding": "GSM-7",
+    "status": "LIVE_SMS_QUEUED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 116,
+        "encoding": "GSM-7",
+        "segments": 1,
+        "single_limit": 160,
+        "multi_limit": 153,
+        "remaining_in_segment": 44,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "en-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "admin@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-CE7C9720",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:07:19.681476+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "watch",
+    "language": "bn",
+    "message": "জলসংকেত নজরদারি: Arambagh-এ Darakeswar নদীর জল বাড়ছে। 24-48 hrs-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: 112",
+    "char_count": 126,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "subscriber_id": "SUB-DBA297FB",
+      "subscriber_name": "Test Officer",
+      "dispatched_by": "admin@jalsanket.local",
+      "broadcast": true
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-68074F53",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:07:15.544850+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "operator@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "SM999999",
+    "provider": "Twilio (Real SMS)",
+    "timestamp": "2026-12-03T11:06:43.725276+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "warning",
+    "language": "en",
+    "message": "JalSanket WARNING: Darakeswar flood expected at Arambagh in 24-48 hrs. Move children & elderly to shelter. Dial 112.",
+    "char_count": 116,
+    "segments": 1,
+    "encoding": "GSM-7",
+    "status": "LIVE_SMS_QUEUED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 116,
+        "encoding": "GSM-7",
+        "segments": 1,
+        "single_limit": 160,
+        "multi_limit": 153,
+        "remaining_in_segment": 44,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "en-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "admin@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-7482A55A",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:06:43.708176+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "watch",
+    "language": "bn",
+    "message": "জলসংকেত নজরদারি: Arambagh-এ Darakeswar নদীর জল বাড়ছে। 24-48 hrs-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: 112",
+    "char_count": 126,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "subscriber_id": "SUB-0977A64B",
+      "subscriber_name": "Test Officer",
+      "dispatched_by": "admin@jalsanket.local",
+      "broadcast": true
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-43F8E2FA",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:06:39.657444+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "operator@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "SM999999",
+    "provider": "Twilio (Real SMS)",
+    "timestamp": "2026-12-03T11:04:47.158337+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "warning",
+    "language": "en",
+    "message": "JalSanket WARNING: Darakeswar flood expected at Arambagh in 24-48 hrs. Move children & elderly to shelter. Dial 112.",
+    "char_count": 116,
+    "segments": 1,
+    "encoding": "GSM-7",
+    "status": "LIVE_SMS_QUEUED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 116,
+        "encoding": "GSM-7",
+        "segments": 1,
+        "single_limit": 160,
+        "multi_limit": 153,
+        "remaining_in_segment": 44,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "en-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "admin@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-2C230D01",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:04:47.137960+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "watch",
+    "language": "bn",
+    "message": "জলসংকেত নজরদারি: Arambagh-এ Darakeswar নদীর জল বাড়ছে। 24-48 hrs-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: 112",
+    "char_count": 126,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "subscriber_id": "SUB-ED49B5D5",
+      "subscriber_name": "Test Officer",
+      "dispatched_by": "admin@jalsanket.local",
+      "broadcast": true
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-296B3F5C",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:04:43.135549+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "operator@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "SM999999",
+    "provider": "Twilio (Real SMS)",
+    "timestamp": "2026-12-03T11:04:11.826571+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "warning",
+    "language": "en",
+    "message": "JalSanket WARNING: Darakeswar flood expected at Arambagh in 24-48 hrs. Move children & elderly to shelter. Dial 112.",
+    "char_count": 116,
+    "segments": 1,
+    "encoding": "GSM-7",
+    "status": "LIVE_SMS_QUEUED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 116,
+        "encoding": "GSM-7",
+        "segments": 1,
+        "single_limit": 160,
+        "multi_limit": 153,
+        "remaining_in_segment": 44,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "en-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "admin@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-03679B03",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T11:04:06.703960+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      },
+      "dispatched_by": "operator@jalsanket.local"
+    }
+  },
+  {
+    "success": true,
+    "message_id": "MOCK-B7F64E69",
+    "provider": "MockProvider (Simulated)",
+    "timestamp": "2026-12-03T08:33:34.555031+00:00",
+    "recipient": "+919876543210",
+    "village": "Arambagh",
+    "station_id": "darakeswar_arambagh",
+    "level": "danger",
+    "language": "hi",
+    "message": "जलसंकेत ख़तरा: 24-48 hrs में Arambagh में Darakeswar की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: 112",
+    "char_count": 130,
+    "segments": 2,
+    "encoding": "UCS-2",
+    "status": "DELIVERED_SIMULATED",
+    "metadata": {
+      "segment_info": {
+        "char_count": 130,
+        "encoding": "UCS-2",
+        "segments": 2,
+        "single_limit": 70,
+        "multi_limit": 67,
+        "remaining_in_segment": 4,
+        "fits_in_two_segments": true
+      },
+      "voice": {
+        "lang_code": "hi-IN",
+        "fallback_note": null
+      }
+    }
+  },
+  {
+    "success": true,
     "message_id": "MOCK-F332FD52",
     "provider": "MockProvider (Simulated)",
     "timestamp": "2026-11-19T15:42:20.953052+00:00",

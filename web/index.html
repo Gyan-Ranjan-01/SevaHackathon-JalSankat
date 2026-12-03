@@ -54,6 +54,9 @@
           <option value="hi">हिन्दी (Hindi)</option>
         </select>
       </div>
+      <button class="auth-pill-btn" id="btn-auth-modal" title="Operator Authentication via Email Whitelist">
+        <span id="auth-pill-icon">🔒</span> <span id="auth-pill-text">Operator Login</span>
+      </button>
       <div class="emergency-pill" title="National Emergency Helpline">
         <span>🚨</span> <span>Help: 112</span>
       </div>
@@ -70,29 +73,29 @@
         <div class="stat-card">
           <div class="stat-icon blue">📍</div>
           <div class="stat-info">
-            <div class="label">Monitored Basins</div>
+            <div class="label" id="lbl-monitored-basins">Monitored Basins</div>
             <div class="val" id="stat-basins-count">4 Basins</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon green">⏱️</div>
           <div class="stat-info">
-            <div class="label">Lead Time Window</div>
-            <div class="val">1 - 3 Days Ahead</div>
+            <div class="label" id="lbl-lead-time">Lead Time Window</div>
+            <div class="val" id="val-lead-time">1 - 3 Days Ahead</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon orange">🛡️</div>
           <div class="stat-info">
-            <div class="label">Highest Basin Status</div>
-            <div class="val" id="stat-highest-status">NORMAL</div>
+            <div class="label" id="lbl-highest-status">Highest Basin Status</div>
+            <div class="val" id="stat-highest-status">CHECKING...</div>
           </div>
         </div>
         <div class="stat-card">
           <div class="stat-icon purple">🛰️</div>
           <div class="stat-info">
-            <div class="label">Data Feed Status</div>
-            <div class="val" style="font-size: 1.1rem; color: #38bdf8;">GloFAS v4 Live</div>
+            <div class="label" id="lbl-data-feed">Data Feed Status</div>
+            <div class="val" style="font-size: 1.05rem; color: #38bdf8;">GloFAS via Open-Meteo</div>
           </div>
         </div>
       </div>
@@ -198,10 +201,13 @@
         <!-- Horizontal Thresholds Legend -->
         <div class="threshold-legend-bar">
           <div class="th-legend-item">
-            <span class="th-line discharge"></span> <span>Historical Modelled Discharge (m³/s)</span>
+            <span class="th-line discharge"></span> <span>Modelled Discharge (GloFAS m³/s)</span>
           </div>
           <div class="th-legend-item">
-            <span class="th-line ml"></span> <span>JalSanket ML 1-3d Forecast (p10-p90 Band)</span>
+            <span class="th-line" style="background: #94a3b8;"></span> <span>GloFAS 7d Ensemble (p25–p75 Band)</span>
+          </div>
+          <div class="th-legend-item">
+            <span class="th-line ml"></span> <span>JalSanket ML 1–3d (p10–p90 Band)</span>
           </div>
           <div class="th-legend-item">
             <span class="th-line watch"></span> <span id="leg-th-watch">Watch Threshold (2-Yr Return)</span>
@@ -212,6 +218,35 @@
           <div class="th-legend-item">
             <span class="th-line danger"></span> <span id="leg-th-danger">Danger Threshold (20-Yr Return)</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Action Window & Ensemble Consensus (Operational Decision Support) -->
+      <div class="action-intel-grid" id="action-intel-panel">
+        <div class="intel-card">
+          <div class="card-title">
+            <span>🧭</span> <span>Ensemble Consensus & Crest Timing</span>
+          </div>
+          <div class="consensus-meter" id="consensus-pills">
+            <span class="consensus-pill">Loading consensus...</span>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);" id="crest-timing-summary">
+            Calculating projected peak crest window...
+          </div>
+          <div>
+            <button class="btn-primary" id="btn-jump-to-composer" style="font-size: 0.85rem; padding: 0.55rem 1rem;">
+              <span>📢</span> <span>Draft Caution Notice for This Basin</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="intel-card">
+          <div class="card-title">
+            <span>✅</span> <span>Panchayat & Block Preparedness Action Window</span>
+          </div>
+          <ul class="checklist-ul" id="action-checklist-ul">
+            <li>Loading preparedness guidance...</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -266,8 +301,20 @@
           </div>
 
           <div class="form-group">
-            <label for="comp-recipient-input">RECIPIENT SUBSCRIBER (Phone/Broadcast ID):</label>
-            <input type="text" id="comp-recipient-input" value="+91-98765-XXXXX">
+            <label for="comp-recipient-input">RECIPIENT PHONE / BROADCAST ID (E.164 e.g. +9198XXXXXXXX):</label>
+            <input type="text" id="comp-recipient-input" value="+919876543210" placeholder="+919876543210">
+          </div>
+
+          <div class="form-group">
+            <label for="comp-provider-select">DELIVERY CHANNEL (.env configured):</label>
+            <select id="comp-provider-select">
+              <option value="mock" selected>MockProvider (Simulated Audit Log)</option>
+              <option value="twilio">Twilio (Real SMS via .env)</option>
+              <option value="msg91">MSG91 (India DLT SMS via .env)</option>
+            </select>
+            <div class="provider-status-row" id="provider-status-chips">
+              <span class="provider-chip ready">Mock: Ready</span>
+            </div>
           </div>
         </div>
 
@@ -302,21 +349,73 @@
             </span>
           </div>
 
+          <!-- Operator Role Lock Notice (shown to public users) -->
+          <div class="admin-lock-box" id="composer-admin-lock">
+            <span>🔒 <strong>Operator Login Required</strong> to dispatch SMS or manage test recipients.</span>
+            <button class="btn-primary" id="btn-composer-signin" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">Sign In (Email Whitelist)</button>
+          </div>
+
           <!-- Action Buttons -->
           <div class="action-buttons-row">
             <button class="btn-voice" id="btn-play-voice">
-              <span>🔊</span> <span>Voice Preview (Web Speech)</span>
+              <span>🔊</span> <span>Voice Preview</span>
             </button>
             <button class="btn-voice" id="btn-stop-voice" style="background: #475569; display: none;">
-              <span>⏹️</span> <span>Stop Voice</span>
+              <span>⏹️</span> <span>Stop</span>
+            </button>
+            <button class="btn-secondary" id="btn-copy-caution">
+              <span>📋</span> <span>Copy Citizen Notice</span>
             </button>
             <button class="btn-primary" id="btn-send-simulated">
-              <span>📤</span> <span>Send Alert (Simulated)</span>
+              <span>📤</span> <span id="btn-send-label">Send Alert</span>
             </button>
           </div>
 
           <div class="voice-note-text" id="voice-fallback-note"></div>
           <div id="send-status-msg" style="font-size: 0.85rem; font-weight: 600; color: #34d399; display: none;"></div>
+        </div>
+      </div>
+
+      <!-- Admin-Only Field Officer / Test Phone Directory -->
+      <div class="log-table-card" id="admin-directory-card" style="display: none; padding: 1.25rem;">
+        <div class="card-header" style="padding: 0 0 1rem 0;">
+          <div class="card-title">
+            <span>👥</span> <span>Operator Field-Officer & Test Phone Directory (Admin Only)</span>
+          </div>
+          <button class="btn-primary" id="btn-broadcast-station" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">
+            <span>📡</span> <span>Broadcast Station Caution to Registered Phones</span>
+          </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+          <input type="text" id="sub-name-input" placeholder="Contact Name (e.g. Soumadipta)" style="background: var(--bg-secondary); color: #fff; border: 1px solid var(--border-color); padding: 0.5rem 0.75rem; border-radius: 8px;">
+          <input type="text" id="sub-phone-input" placeholder="Phone (+9198XXXXXXXX)" style="background: var(--bg-secondary); color: #fff; border: 1px solid var(--border-color); padding: 0.5rem 0.75rem; border-radius: 8px;">
+          <select id="sub-lang-select" style="background: var(--bg-secondary); color: #fff; border: 1px solid var(--border-color); padding: 0.5rem 0.75rem; border-radius: 8px;">
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="bho">भोजपुरी (Bhojpuri)</option>
+            <option value="mai">मैथिली (Maithili)</option>
+            <option value="en">English</option>
+          </select>
+          <button class="btn-primary" id="btn-add-subscriber" style="justify-content: center;">+ Register Phone</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Station</th>
+                <th>Village</th>
+                <th>Language</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="subscribers-tbody">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-dim);">No test numbers registered yet.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -379,15 +478,13 @@
               <thead>
                 <tr>
                   <th>Station</th>
-                  <th>River</th>
                   <th>Horizon</th>
-                  <th>NSE (ML)</th>
-                  <th>NSE (Persistence)</th>
-                  <th>RMSE (m³/s)</th>
-                  <th>MAE (m³/s)</th>
-                  <th>p10-p90 Coverage</th>
-                  <th>Watch CSI</th>
-                  <th>Warning CSI</th>
+                  <th>NSE (ML / Persist)</th>
+                  <th>Jun–Oct NSE (ML / Persist)</th>
+                  <th>RMSE / MAE (m³/s)</th>
+                  <th>p10-p90 Cov.</th>
+                  <th>Watch POD/FAR/CSI</th>
+                  <th>Warn POD/FAR/CSI</th>
                 </tr>
               </thead>
               <tbody id="metrics-tbody">
@@ -465,9 +562,41 @@
 
   </main>
 
+  <!-- Operator Login Modal (Email Whitelist + OTP) -->
+  <div class="modal-overlay" id="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 id="auth-modal-title" style="color: #fff; font-size: 1.05rem;">🔐 Operator Authentication</h3>
+        <button id="btn-close-auth-modal" style="background: transparent; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer;">✕</button>
+      </div>
+      <p style="font-size: 0.82rem; color: var(--text-muted);">
+        Sign in with an email listed in <code>ADMIN_WHITELIST_EMAILS</code> (<code>.env</code>) to unlock live SMS dispatch and the Field-Officer Directory.
+      </p>
+
+      <div id="auth-step-email" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div class="form-group">
+          <label for="auth-email-input">OPERATOR EMAIL:</label>
+          <input type="email" id="auth-email-input" placeholder="admin@jalsanket.local" value="admin@jalsanket.local">
+        </div>
+        <button class="btn-primary" id="btn-request-otp" style="justify-content: center;">Send 6-Digit Verification Code</button>
+      </div>
+
+      <div id="auth-step-otp" style="display: none; flex-direction: column; gap: 0.75rem;">
+        <div class="form-group">
+          <label for="auth-otp-input">6-DIGIT OTP CODE:</label>
+          <input type="text" id="auth-otp-input" maxlength="6" placeholder="123456" style="font-family: var(--font-mono); letter-spacing: 0.25em; text-align: center;">
+        </div>
+        <button class="btn-primary" id="btn-verify-otp" style="justify-content: center;">Verify & Unlock Operator Role</button>
+        <button class="btn-secondary" id="btn-back-to-email" style="justify-content: center; font-size: 0.8rem;">Change Email</button>
+      </div>
+
+      <div id="auth-modal-status" style="font-size: 0.82rem; color: #93c5fd;"></div>
+    </div>
+  </div>
+
   <!-- Control Room Footer -->
   <footer class="control-footer">
-    <div class="footer-disclaimer">
+    <div class="footer-disclaimer" id="footer-disclaimer-text">
       Prototype for demonstration. Not an official warning. Follow IMD, CWC and State Disaster Management Authority advisories.
     </div>
     <div class="footer-attr">

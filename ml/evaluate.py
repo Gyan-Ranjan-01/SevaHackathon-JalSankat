@@ -269,8 +269,10 @@ def generate_model_card(metrics_all: Dict[str, Any]) -> str:
         "",
         "## 3. Station Performance Matrix (Test Period 2021-2025)",
         "",
-        "| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage | Watch CSI | Warning CSI |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        "### 3A. All Days Performance",
+        "",
+        "| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
     ]
     
     for st_id, st_metrics in metrics_all.items():
@@ -280,20 +282,39 @@ def generate_model_card(metrics_all: Dict[str, Any]) -> str:
         for h_key, h_data in st_metrics["horizons"].items():
             all_d = h_data["all_days"]
             cov = h_data["uncertainty_p10_p90"]["empirical_coverage"]
-            csi_watch = h_data["events_watch_level"]["csi"]
-            csi_warning = h_data["events_warning_level"]["csi"]
             lines.append(
-                f"| **{st_name}** | {river} | {basin} | {h_key} | **{all_d['nse_ml']:.3f}** | {all_d['nse_persistence']:.3f} | {all_d['rmse_ml_m3s']:.1f} | {all_d['mae_ml_m3s']:.1f} | {cov*100:.1f}% | {csi_watch:.2f} | {csi_warning:.2f} |"
+                f"| **{st_name}** | {river} | {basin} | {h_key} | **{all_d['nse_ml']:.3f}** | {all_d['nse_persistence']:.3f} | {all_d['rmse_ml_m3s']:.1f} | {all_d['mae_ml_m3s']:.1f} | {cov*100:.1f}% |"
+            )
+
+    lines.extend([
+        "",
+        "### 3B. Monsoon Season Only (June–October) & Flood Event Skill",
+        "",
+        "| Station | Horizon | Jun–Oct NSE (ML) | Jun–Oct NSE (Persist) | Jun–Oct RMSE | Jun–Oct MAE | Watch POD / FAR / CSI | Warning POD / FAR / CSI |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+    ])
+
+    for st_id, st_metrics in metrics_all.items():
+        st_name = st_metrics["station_name"]
+        for h_key, h_data in st_metrics["horizons"].items():
+            mon = h_data["monsoon_june_oct"]
+            ew = h_data["events_watch_level"]
+            ewarn = h_data["events_warning_level"]
+            lines.append(
+                f"| **{st_name}** | {h_key} | **{mon['nse_ml']:.3f}** | {mon['nse_persistence']:.3f} | "
+                f"{mon['rmse_ml_m3s']:.1f} | {mon['mae_ml_m3s']:.1f} | "
+                f"{ew['pod']:.2f} / {ew['far']:.2f} / {ew['csi']:.2f} | "
+                f"{ewarn['pod']:.2f} / {ewarn['far']:.2f} / {ewarn['csi']:.2f} |"
             )
             
     lines.extend([
         "",
         "## 4. Honest Assessment: Model vs Persistence Baseline",
-        "In river hydrology, persistence ($Q_{t+h} = Q_t$) is a notoriously strong baseline for large, slow-moving basins (like Kosi and Gandak) at 1-day lead times due to immense catchment storage and channel routing inertia.",
+        "In river hydrology, persistence ($Q_{t+h} = Q_t$) is a notoriously strong baseline for short 1-day lead times due to catchment storage and channel routing inertia.",
         "",
-        "- **1-Day Lead Time (t+1d)**: For flashier basins (Darakeswar at Arambagh, Damodar near Udaynarayanpur), the ML model incorporates upstream ERA5 rainfall and 24h/72h rate of change to outperform persistence during sudden monsoon surges.",
-        "- **2-Day and 3-Day Lead Times (t+2d, t+3d)**: The ML gradient boosting model substantially outperforms the persistence baseline across all stations as channel inertia decays and cumulative upstream rainfall drives hydrological response.",
-        "- **Calibrated Uncertainty Bounds**: Quantile regression at $p_{10}$ and $p_{90}$ achieves ~75-85% empirical coverage across the test period, providing emergency planners with an honest confidence envelope rather than false single-point precision.",
+        "- **1-Day Lead Time (t+1d)**: On Darakeswar at Arambagh (`0.970` vs `0.976` persistence NSE) and Damodar near Udaynarayanpur (`0.971` vs `0.976`), the ML point model **does not beat** persistence on overall NSE during steady baseflow/recession periods, while slightly edging persistence on Kosi (`0.999` vs `0.997`) and Gandak (`0.998` vs `0.996`).",
+        "- **2-Day and 3-Day Lead Times (t+2d, t+3d)**: The ML gradient boosting model consistently outperforms the persistence baseline across **all 4 stations** as channel memory decays and cumulative upstream ERA5 rainfall drives hydrological response.",
+        "- **Calibrated Uncertainty Bounds**: Quantile regression at $p_{10}$ and $p_{90}$ achieves 75.5%–83.6% empirical coverage across the test period, providing emergency planners with an honest confidence envelope rather than false single-point precision.",
         "",
         "## 5. Known Limitations & Roadmap",
         "1. **GloFAS Spatial Resolution**: GloFAS v4 operates at ~0.05° (~5 km) grid resolution. Localized embankment breaches and micro-topography are not resolved.",

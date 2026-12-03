@@ -123,6 +123,91 @@ class ForecastService:
             "rationale": " ".join(rationale_parts)
         }
 
+    def compute_action_intelligence(
+        self,
+        alert_info: Dict[str, Any],
+        glofas_forecast: List[Dict[str, Any]],
+        jalsanket_forecast: List[Dict[str, Any]],
+        thresholds: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Builds operational lead-time intelligence & ensemble consensus from real model tracks.
+        Helps local authorities convert river discharge forecasts into concrete evacuation windows.
+        """
+        watch_th = float(thresholds.get("watch", 1000.0))
+        warning_th = float(thresholds.get("warning", 2000.0))
+        danger_th = float(thresholds.get("danger", 3000.0))
+
+        # Check 4 forecast tracks over the next 72 hours:
+        # GloFAS median, GloFAS p75, JalSanket median, JalSanket p90
+        g_med = max([float(x.get("median_m3s") or 0.0) for x in glofas_forecast[:3]], default=0.0)
+        g_p75 = max([float(x.get("p75_m3s") or 0.0) for x in glofas_forecast[:3]], default=0.0)
+        m_med = max([float(x.get("discharge_median_m3s", x.get("pred_median_m3s")) or 0.0) for x in jalsanket_forecast[:3]], default=0.0)
+        m_p90 = max([float(x.get("p90_m3s") or 0.0) for x in jalsanket_forecast[:3]], default=0.0)
+
+        tracks = [g_med, g_p75, m_med, m_p90]
+        watch_agree = sum(1 for v in tracks if v >= watch_th)
+        warning_agree = sum(1 for v in tracks if v >= warning_th)
+        danger_agree = sum(1 for v in tracks if v >= danger_th)
+
+        # Find projected peak date over next 3 days
+        peak_date = None
+        peak_val = -1.0
+        for item in jalsanket_forecast[:3]:
+            val = float(item.get("discharge_median_m3s", item.get("pred_median_m3s")) or 0.0)
+            if val > peak_val:
+                peak_val = val
+                peak_date = item.get("date")
+        for item in glofas_forecast[:3]:
+            val = float(item.get("median_m3s") or 0.0)
+            if val > peak_val:
+                peak_val = val
+                peak_date = item.get("date")
+
+        level = alert_info.get("level", "NORMAL")
+        if level == "DANGER":
+            checklist = [
+                "Immediate evacuation of low-lying wards to designated elevated shelters",
+                "Prioritize elderly, children, pregnant women, and persons with disabilities",
+                "Restrict all ferry/boat movement and barricade inundated approach roads",
+                "Broadcast multilingual Danger SMS + Voice alerts; coordinate 112 response teams"
+            ]
+            recommended_sms_level = "danger"
+        elif level == "WARNING":
+            checklist = [
+                "Move livestock, food grain, and critical documents to higher ground",
+                "Pre-position rescue boats, tarpaulins, and emergency rations at block hubs",
+                "Ready cyclone/flood shelters and verify backup generator fuel",
+                "Dispatch Warning-level SMS notices in local languages (Bengali/Hindi/Bhojpuri/Maithili)"
+            ]
+            recommended_sms_level = "warning"
+        elif level == "WATCH":
+            checklist = [
+                "Alert Gram Panchayat volunteers and embankment watchmen for 24h patrol",
+                "Advise farmers near riverbanks to secure livestock and pump sets",
+                "Verify public shelter keys and drinking water storage",
+                "Prepare draft Watch SMS notices for vulnerable villages"
+            ]
+            recommended_sms_level = "watch"
+        else:
+            checklist = [
+                "Maintain routine daily GloFAS & rainfall monitoring",
+                "Verify field-officer contact numbers in the Operator Directory",
+                "Run periodic Replay Hindcast drills before monsoon onset"
+            ]
+            recommended_sms_level = "watch"
+
+        return {
+            "ensemble_tracks_total": 4,
+            "tracks_above_watch": watch_agree,
+            "tracks_above_warning": warning_agree,
+            "tracks_above_danger": danger_agree,
+            "projected_peak_date": peak_date,
+            "projected_peak_m3s": round(max(peak_val, 0.0), 1),
+            "recommended_sms_level": recommended_sms_level,
+            "preparedness_checklist": checklist,
+        }
+
     def get_live_forecast(self, station_id: str) -> Dict[str, Any]:
         station = self.station_service.get_station(station_id)
         if not station:
@@ -150,6 +235,9 @@ class ForecastService:
         rain_vals = rain_data.get("precipitation_sum", [])
         rain_lookup = dict(zip(rain_times, rain_vals))
         
+        if not times:
+            raise ValueError("No daily discharge time-series available from Open-Meteo or cache")
+
         # Find today's index in the returned times
         today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         today_idx = None
@@ -158,7 +246,10 @@ class ForecastService:
                 today_idx = idx
                 break
         if today_idx is None:
-            today_idx = min(30, len(times) - 8)
+            if len(times) > 8:
+                today_idx = min(30, len(times) - 8)
+            else:
+                today_idx = len(times) - 1
             
         # Historical series: up to today_idx
         hist_series = []
@@ -227,8 +318,12 @@ class ForecastService:
             jalsanket_medians = glofas_medians[:3]
             
         # Current discharge
-        curr_q = hist_series[-1]["discharge_m3s"] or 0.0
-        prev_q = hist_series[-2]["discharge_m3s"] if len(hist_series) > 1 and hist_series[-2]["discharge_m3s"] else curr_q
+        curr_q = (hist_series[-1]["discharge_m3s"] or 0.0) if hist_series else 0.0
+        prev_q = (
+            hist_series[-2]["discharge_m3s"]
+            if len(hist_series) > 1 and hist_series[-2]["discharge_m3s"] is not None
+            else curr_q
+        )
         
         # 4. Alert Level Calculation
         alert_info = self.determine_alert_level(
@@ -237,6 +332,12 @@ class ForecastService:
             current_discharge=curr_q,
             prev_discharge=prev_q,
             thresholds=thresholds
+        )
+        action_intel = self.compute_action_intelligence(
+            alert_info=alert_info,
+            glofas_forecast=glofas_forecast,
+            jalsanket_forecast=jalsanket_forecast,
+            thresholds=thresholds,
         )
         
         return {
@@ -253,6 +354,7 @@ class ForecastService:
                 "error": flood_res.get("error") or rain_res.get("error")
             },
             "alert": alert_info,
+            "action_intelligence": action_intel,
             "thresholds": thresholds,
             "history_30d": hist_series,
             "glofas_7d_forecast": glofas_forecast,
@@ -350,6 +452,12 @@ class ForecastService:
             prev_discharge=prev_q,
             thresholds=thresholds
         )
+        action_intel = self.compute_action_intelligence(
+            alert_info=alert_info,
+            glofas_forecast=[],
+            jalsanket_forecast=ml_preds,
+            thresholds=thresholds,
+        )
         
         # Top test peaks for 1-click exploration
         metrics_data = self._get_metrics()
@@ -363,6 +471,7 @@ class ForecastService:
             "asof_date": asof_date,
             "persistence_value_m3s": round(persistence_val, 2),
             "alert": alert_info,
+            "action_intelligence": action_intel,
             "thresholds": thresholds,
             "hydrograph": hydrograph,
             "predictions_1_to_3d": ml_preds,

@@ -1,48 +1,61 @@
 /**
  * JalSanket Frontend Application Logic
- * Clean, modular, responsive control-room interface.
+ * Control-room UI with email-whitelisted operator authentication, live/replay
+ * hydrographs (with GloFAS p25-p75, ML p10-p90, and return-period threshold lines),
+ * ensemble consensus action planner, and real/simulated SMS dispatch.
  */
 
 let stationsData = [];
 let currentStationId = null;
 let currentMode = "live"; // "live" or "replay"
+let currentAuth = { authenticated: false, email: null, role: "public" };
+let lastAlertLevelByStation = {};
 let hydrographChart = null;
 let leafletMap = null;
 let mapMarkers = {};
 let speechSynth = window.speechSynthesis;
 let currentUtterance = null;
 
-// UI Translations Dictionary
+// UI Translations Dictionary (EN / BN / HI)
 const I18N = {
   en: {
-    brandTitle: "JalSanket",
     overview: "Overview",
     hydrographs: "Hydrographs & Forecast",
     alerts: "Alert Composer",
     modelcard: "Model Card & Skill",
     about: "About & Roadmap",
-    leadTime: "1 - 3 Days Ahead",
-    monitoredBasins: "Monitored Basins"
+    monitoredBasins: "Monitored Basins",
+    leadTimeLabel: "Lead Time Window",
+    leadTimeVal: "1 - 3 Days Ahead",
+    highestStatus: "Highest Basin Status",
+    dataFeed: "Data Feed Status",
+    footerDisclaimer: "Prototype for demonstration. Not an official warning. Follow IMD, CWC and State Disaster Management Authority advisories."
   },
   bn: {
-    brandTitle: "জলসংকেত (JalSanket)",
     overview: "সামগ্রিক চিত্র",
     hydrographs: "হাইড্রোগ্রাফ ও পূর্বাভাস",
-    alerts: "সতর্কবার্তা প্রস্তুতকারক",
+    alerts: "সতর্কবার্তা প্রেরণ",
     modelcard: "মডেল কার্ড ও দক্ষতা",
-    about: "বিবরণ ও ভবিষ্যৎ রূপরেখা",
-    leadTime: "১ - ৩ দিন আগে পূর্বাভাস",
-    monitoredBasins: "নজরদারিকৃত নদী অববাহিকা"
+    about: "বিবরণ ও রোডম্যাপ",
+    monitoredBasins: "নজরদারি অববাহিকা",
+    leadTimeLabel: "পূর্বাভাস সময়সীমা",
+    leadTimeVal: "১ - ৩ দিন আগে",
+    highestStatus: "সর্বোচ্চ সতর্কতা স্তর",
+    dataFeed: "তথ্য উৎসের অবস্থা",
+    footerDisclaimer: "প্রদর্শনের জন্য প্রোটোটাইপ। এটি সরকারি সতর্কতা নয়। IMD, CWC এবং রাজ্য দুর্যোগ ব্যবস্থাপনা কর্তৃপক্ষের নির্দেশিকা অনুসরণ করুন।"
   },
   hi: {
-    brandTitle: "जलसंकेत (JalSanket)",
-    overview: "अवलोकन (Overview)",
+    overview: "अवलोकन",
     hydrographs: "हाइड्रोग्राफ और पूर्वानुमान",
-    alerts: "चेतावनी संदेश निर्माता",
+    alerts: "चेतावनी प्रेषण",
     modelcard: "मॉडल कार्ड और क्षमता",
-    about: "विवरण और कार्ययोजना",
-    leadTime: "1 - 3 दिन पूर्व चेतावनी",
-    monitoredBasins: "निगरानी वाले नदी बेसिन"
+    about: "विवरण और रोडमैप",
+    monitoredBasins: "निगरानी वाले बेसिन",
+    leadTimeLabel: "पूर्वानुमान अवधि",
+    leadTimeVal: "1 - 3 दिन पहले",
+    highestStatus: "उच्चतम बेसिन स्थिति",
+    dataFeed: "डेटा फ़ीड स्थिति",
+    footerDisclaimer: "प्रदर्शन के लिए प्रोटोटाइप। यह आधिकारिक चेतावनी नहीं है। IMD, CWC और राज्य आपदा प्रबंधन प्राधिकरण की सलाह का पालन करें।"
   }
 };
 
@@ -50,7 +63,10 @@ const I18N = {
 document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
   setupLanguageSelector();
+  setupAuthUI();
   initMap();
+  checkAuthStatus();
+  loadProvidersStatus();
   loadStations().then(() => {
     checkUrlParams();
   });
@@ -101,10 +117,12 @@ function setupNavigation() {
       if (targetId === "overview-screen" && leafletMap) {
         setTimeout(() => leafletMap.invalidateSize(), 200);
       }
+      if (targetId === "composer-screen") {
+        triggerAlertPreview();
+      }
     });
   });
 
-  // Mode buttons (Live vs Replay)
   document.getElementById("btn-mode-live").addEventListener("click", () => switchMode("live"));
   document.getElementById("btn-mode-replay").addEventListener("click", () => switchMode("replay"));
   document.getElementById("btn-run-replay").addEventListener("click", () => {
@@ -119,56 +137,187 @@ function setupLanguageSelector() {
   sel.addEventListener("change", (e) => {
     const lang = e.target.value;
     const t = I18N[lang] || I18N.en;
-    
+
     document.querySelector(".nav-txt-overview").textContent = t.overview;
     document.querySelector(".nav-txt-hydrographs").textContent = t.hydrographs;
     document.querySelector(".nav-txt-alerts").textContent = t.alerts;
     document.querySelector(".nav-txt-modelcard").textContent = t.modelcard;
     document.querySelector(".nav-txt-about").textContent = t.about;
+
+    document.getElementById("lbl-monitored-basins").textContent = t.monitoredBasins;
+    document.getElementById("lbl-lead-time").textContent = t.leadTimeLabel;
+    document.getElementById("val-lead-time").textContent = t.leadTimeVal;
+    document.getElementById("lbl-highest-status").textContent = t.highestStatus;
+    document.getElementById("lbl-data-feed").textContent = t.dataFeed;
+    document.getElementById("footer-disclaimer-text").textContent = t.footerDisclaimer;
   });
 }
 
-// 3. Map Initialization
+// 2B. Operator Auth (Email Whitelist + OTP)
+function setupAuthUI() {
+  const modal = document.getElementById("auth-modal-overlay");
+  const openModal = () => {
+    modal.classList.add("open");
+    document.getElementById("auth-modal-status").textContent = "";
+  };
+  const closeModal = () => modal.classList.remove("open");
+
+  document.getElementById("btn-auth-modal").addEventListener("click", () => {
+    if (currentAuth.authenticated) {
+      logoutOperator();
+    } else {
+      openModal();
+    }
+  });
+  document.getElementById("btn-composer-signin").addEventListener("click", openModal);
+  document.getElementById("btn-close-auth-modal").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  document.getElementById("btn-back-to-email").addEventListener("click", () => {
+    document.getElementById("auth-step-otp").style.display = "none";
+    document.getElementById("auth-step-email").style.display = "flex";
+    document.getElementById("auth-modal-status").textContent = "";
+  });
+
+  document.getElementById("btn-request-otp").addEventListener("click", requestOperatorOtp);
+  document.getElementById("btn-verify-otp").addEventListener("click", verifyOperatorOtp);
+}
+
+async function checkAuthStatus() {
+  try {
+    const res = await fetch("/api/auth/me");
+    const data = await res.json();
+    currentAuth = data;
+    applyAuthUIState();
+  } catch (err) {
+    console.error("Auth check failed:", err);
+  }
+}
+
+function applyAuthUIState() {
+  const pillBtn = document.getElementById("btn-auth-modal");
+  const pillIcon = document.getElementById("auth-pill-icon");
+  const pillText = document.getElementById("auth-pill-text");
+  const lockBox = document.getElementById("composer-admin-lock");
+  const sendBtn = document.getElementById("btn-send-simulated");
+  const dirCard = document.getElementById("admin-directory-card");
+
+  if (currentAuth.authenticated && currentAuth.role === "admin") {
+    pillBtn.classList.add("authenticated");
+    pillIcon.textContent = "✅";
+    pillText.textContent = `Admin: ${currentAuth.email} (Sign Out)`;
+    if (lockBox) lockBox.style.display = "none";
+    if (sendBtn) sendBtn.disabled = false;
+    if (dirCard) dirCard.style.display = "block";
+    loadSubscribers();
+  } else {
+    pillBtn.classList.remove("authenticated");
+    pillIcon.textContent = "🔒";
+    pillText.textContent = "Operator Login";
+    if (lockBox) lockBox.style.display = "flex";
+    if (sendBtn) sendBtn.disabled = true;
+    if (dirCard) dirCard.style.display = "none";
+  }
+  loadAlertLogs();
+}
+
+async function requestOperatorOtp() {
+  const email = document.getElementById("auth-email-input").value.trim();
+  const statusEl = document.getElementById("auth-modal-status");
+  statusEl.style.color = "#93c5fd";
+  statusEl.textContent = "Verifying email against whitelist...";
+
+  try {
+    const res = await fetch("/api/auth/request-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Email not authorized");
+    }
+    statusEl.style.color = "#34d399";
+    statusEl.textContent = data.message;
+    document.getElementById("auth-step-email").style.display = "none";
+    document.getElementById("auth-step-otp").style.display = "flex";
+    document.getElementById("auth-otp-input").focus();
+  } catch (err) {
+    statusEl.style.color = "#f87171";
+    statusEl.textContent = `Access Denied: ${err.message}`;
+  }
+}
+
+async function verifyOperatorOtp() {
+  const email = document.getElementById("auth-email-input").value.trim();
+  const otp = document.getElementById("auth-otp-input").value.trim();
+  const statusEl = document.getElementById("auth-modal-status");
+  statusEl.style.color = "#93c5fd";
+  statusEl.textContent = "Verifying OTP...";
+
+  try {
+    const res = await fetch("/api/auth/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Invalid verification code");
+    }
+    currentAuth = { authenticated: true, email: data.email, role: data.role };
+    applyAuthUIState();
+    document.getElementById("auth-modal-overlay").classList.remove("open");
+    document.getElementById("auth-otp-input").value = "";
+    document.getElementById("auth-step-otp").style.display = "none";
+    document.getElementById("auth-step-email").style.display = "flex";
+  } catch (err) {
+    statusEl.style.color = "#f87171";
+    statusEl.textContent = err.message;
+  }
+}
+
+async function logoutOperator() {
+  await fetch("/api/auth/logout", { method: "POST" });
+  currentAuth = { authenticated: false, email: null, role: "public" };
+  applyAuthUIState();
+}
+
+// 3. Map Initialization (Zero API Key Basemaps)
 function initMap() {
-  // Center between Bengal and Bihar
   leafletMap = L.map("leaflet-map").setView([24.2, 86.8], 7);
 
-  // 1. Dark Canvas Base + Reference (100% Free, Zero API Key Required)
   const esriDark = L.layerGroup([
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16,
-      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+      attribution: "Tiles &copy; Esri"
     }),
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16
     })
   ]);
 
-  // 2. OpenStreetMap Standard (100% Free, Zero API Key Required)
   const osmStandard = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   });
 
-  // 3. Satellite Imagery (100% Free, Zero API Key Required)
   const esriSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 18,
-    attribution: 'Tiles &copy; Esri &mdash; Earthstar Geographics'
+    attribution: "Tiles &copy; Esri &mdash; Earthstar Geographics"
   });
 
-  // Add default Dark Canvas layer to match control room theme
   esriDark.addTo(leafletMap);
-
-  // Layer control switcher for judges and operators
-  const baseMaps = {
+  L.control.layers({
     "🌙 Dark Canvas": esriDark,
     "🗺️ OpenStreetMap": osmStandard,
     "🛰️ Satellite View": esriSat
-  };
-  L.control.layers(baseMaps, null, { position: "topright" }).addTo(leafletMap);
+  }, null, { position: "topright" }).addTo(leafletMap);
 }
 
-// 4. Load Stations
+// 4. Load Stations & All-Basin Live Statuses
 async function loadStations() {
   try {
     const res = await fetch("/api/stations");
@@ -183,8 +332,7 @@ async function loadStations() {
     const listContainer = document.getElementById("stations-list-container");
     listContainer.innerHTML = "";
 
-    stationsData.forEach((st, idx) => {
-      // Add option to dropdowns
+    stationsData.forEach((st) => {
       const opt1 = document.createElement("option");
       opt1.value = st.id;
       opt1.textContent = `${st.name} (${st.river}, ${st.state})`;
@@ -195,7 +343,6 @@ async function loadStations() {
       opt2.textContent = `${st.name} (${st.state})`;
       compStSelect.appendChild(opt2);
 
-      // Add map marker
       const lat = st.snapped_lat;
       const lon = st.snapped_lon;
       const marker = L.circleMarker([lat, lon], {
@@ -214,20 +361,20 @@ async function loadStations() {
           <b>Basin:</b> ${st.basin}<br>
           <b>Location:</b> ${st.district}, ${st.state}<br>
           <b>Snapped Coords:</b> ${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E<br>
-          <b>Watch Threshold (2yr):</b> ${st.thresholds?.watch || "N/A"} m³/s<br>
+          <b>Watch (2yr):</b> ${st.thresholds?.watch || "N/A"} m³/s<br>
+          <small style="color:#475569;">Modelled discharge (GloFAS via Open-Meteo)</small><br>
           <a href="#hydrograph" onclick="selectStationFromMap('${st.id}')" style="color: #2563eb; font-weight: bold; display: inline-block; margin-top: 5px;">View Forecast Hydrograph &rarr;</a>
         </div>
       `);
       mapMarkers[st.id] = marker;
 
-      // Add Station Card to Overview List
       const card = document.createElement("div");
       card.className = "station-badge-card";
       card.innerHTML = `
         <div class="st-top">
           <div>
             <div class="st-name">${st.name}</div>
-            <div class="st-basin">${st.basin} • ${st.district}, ${st.state}</div>
+            <div class="st-basin">${st.basin} • ${st.district}, ${st.state} • Modelled (GloFAS)</div>
           </div>
           <span class="badge-level badge-normal" id="card-badge-${st.id}">🟢 NORMAL</span>
         </div>
@@ -246,19 +393,16 @@ async function loadStations() {
           </div>
         </div>
       `;
-      card.addEventListener("click", () => {
-        selectStation(st.id);
-      });
+      card.addEventListener("click", () => selectStation(st.id));
       listContainer.appendChild(card);
     });
 
     if (stationsData.length > 0) {
       currentStationId = stationsData[0].id;
-      loadStationForecast(currentStationId, "live");
       updateComposerVillages();
+      refreshAllStationsOverview();
     }
 
-    // Change listeners
     stSelect.addEventListener("change", (e) => {
       currentStationId = e.target.value;
       loadStationForecast(currentStationId, currentMode);
@@ -268,10 +412,41 @@ async function loadStations() {
       updateComposerVillages();
       triggerAlertPreview();
     });
-
   } catch (err) {
     console.error("Failed to load stations:", err);
   }
+}
+
+async function refreshAllStationsOverview() {
+  const rank = { NORMAL: 0, WATCH: 1, WARNING: 2, DANGER: 3 };
+  let highest = "NORMAL";
+
+  await Promise.all(
+    stationsData.map(async (st, idx) => {
+      try {
+        const res = await fetch(`/api/station/${st.id}/live`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const lvl = data.alert?.level || "NORMAL";
+        lastAlertLevelByStation[st.id] = lvl;
+        if ((rank[lvl] || 0) > (rank[highest] || 0)) highest = lvl;
+
+        applyBadgeStyle(document.getElementById(`card-badge-${st.id}`), lvl);
+        updateMapMarker(st.id, lvl);
+
+        if (idx === 0) {
+          updateAlertSummary(data);
+          renderHydrograph(data);
+          renderActionIntelligence(data);
+        }
+      } catch (e) {
+        console.warn(`Live status check failed for ${st.id}:`, e);
+      }
+    })
+  );
+
+  const highEl = document.getElementById("stat-highest-status");
+  if (highEl) highEl.textContent = highest;
 }
 
 window.selectStationFromMap = function(stationId) {
@@ -281,8 +456,6 @@ window.selectStationFromMap = function(stationId) {
 function selectStation(stationId) {
   currentStationId = stationId;
   document.getElementById("station-select").value = stationId;
-  
-  // Switch to hydrograph tab
   const hydroTab = document.querySelector('[data-tab="hydrograph-screen"]');
   if (hydroTab) hydroTab.click();
   loadStationForecast(currentStationId, currentMode);
@@ -312,8 +485,8 @@ function switchMode(mode) {
 async function loadStationForecast(stationId, mode = "live", asofDate = null) {
   if (!stationId) return;
 
-  const url = mode === "live" 
-    ? `/api/station/${stationId}/live` 
+  const url = mode === "live"
+    ? `/api/station/${stationId}/live`
     : `/api/station/${stationId}/replay?asof=${asofDate || "2021-08-01"}`;
 
   try {
@@ -326,30 +499,43 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
 
     updateAlertSummary(data);
     renderHydrograph(data);
+    renderActionIntelligence(data);
 
-    // If in replay mode, render quick peaks
     if (mode === "replay" && data.top_peaks) {
       renderQuickPeaks(data.top_peaks);
     }
-
-    // Update marker color on map
     updateMapMarker(stationId, data.alert?.level);
-
   } catch (err) {
     console.error("Failed to fetch forecast:", err);
     document.getElementById("asb-rationale-text").textContent = `Error: ${err.message}`;
   }
 }
 
+function applyBadgeStyle(badgeEl, level) {
+  if (!badgeEl) return;
+  if (level === "DANGER") {
+    badgeEl.className = "badge-level badge-danger";
+    badgeEl.textContent = "🚨 DANGER (20-Yr Flood)";
+  } else if (level === "WARNING") {
+    badgeEl.className = "badge-level badge-warning";
+    badgeEl.textContent = "⚠️ WARNING (5-Yr Flood)";
+  } else if (level === "WATCH") {
+    badgeEl.className = "badge-level badge-watch";
+    badgeEl.textContent = "👁️ WATCH (2-Yr Flood)";
+  } else {
+    badgeEl.className = "badge-level badge-normal";
+    badgeEl.textContent = "🟢 NORMAL";
+  }
+}
+
 function updateAlertSummary(data) {
-  // Data feed notice for rate limits or API key advisory
   const noticeBox = document.getElementById("live-feed-notice");
   const noticeText = document.getElementById("live-feed-notice-text");
   const feedStatus = data.open_meteo_status;
   if (noticeBox && noticeText && feedStatus && (feedStatus.flood === "stale_cache" || feedStatus.rain === "stale_cache" || feedStatus.error)) {
     noticeBox.style.display = "block";
     const ageMin = feedStatus.flood_cache_age_min ? ` (last cached ${feedStatus.flood_cache_age_min} min ago)` : "";
-    noticeText.innerHTML = `Open-Meteo public free-tier rate limit active${ageMin}. Displaying verified last cached GloFAS observations. <strong>No API key is required to evaluate JalSanket!</strong> You can also switch to <strong>Replay Hindcast</strong> mode to test historical flood peaks with full ML predictions.`;
+    noticeText.innerHTML = `Open-Meteo public feed fallback active${ageMin}. Displaying last cached GloFAS observations. <strong>No API key is required!</strong> Switch to <strong>Replay Hindcast</strong> to simulate historical floods.`;
   } else if (noticeBox) {
     noticeBox.style.display = "none";
   }
@@ -360,39 +546,55 @@ function updateAlertSummary(data) {
   const cardBanner = document.getElementById("alert-summary-banner");
   const risingPill = document.getElementById("asb-rising-pill");
 
-  // Reset classes
   cardBanner.className = "alert-summary-box";
-  badge.className = "badge-level";
+  if (level === "DANGER") cardBanner.classList.add("alert-danger");
+  else if (level === "WARNING") cardBanner.classList.add("alert-warning");
+  else if (level === "WATCH") cardBanner.classList.add("alert-watch");
 
-  if (level === "DANGER") {
-    cardBanner.classList.add("alert-danger");
-    badge.className = "badge-level badge-danger";
-    badge.innerHTML = "🚨 DANGER (20-Yr Flood)";
-  } else if (level === "WARNING") {
-    cardBanner.classList.add("alert-warning");
-    badge.className = "badge-level badge-warning";
-    badge.innerHTML = "⚠️ WARNING (5-Yr Flood)";
-  } else if (level === "WATCH") {
-    cardBanner.classList.add("alert-watch");
-    badge.className = "badge-level badge-watch";
-    badge.innerHTML = "👁️ WATCH (2-Yr Flood)";
-  } else {
-    badge.className = "badge-level badge-normal";
-    badge.innerHTML = "🟢 NORMAL";
-  }
-
-  // Rising fast pill
+  applyBadgeStyle(badge, level);
   risingPill.style.display = alert.is_rising_fast ? "inline-block" : "none";
 
   document.getElementById("asb-station-title").textContent = `${data.station?.name} (${data.station?.river})`;
   document.getElementById("asb-window-text").textContent = `Expected Window: ${alert.expected_window || "Normal conditions"}`;
   document.getElementById("asb-rationale-text").textContent = alert.rationale || "";
 
-  // Update card badge in overview list
-  const cardBadge = document.getElementById(`card-badge-${data.station?.id}`);
-  if (cardBadge) {
-    cardBadge.className = badge.className;
-    cardBadge.innerHTML = badge.innerHTML;
+  applyBadgeStyle(document.getElementById(`card-badge-${data.station?.id}`), level);
+}
+
+function renderActionIntelligence(data) {
+  const intel = data.action_intelligence;
+  const pillsEl = document.getElementById("consensus-pills");
+  const crestEl = document.getElementById("crest-timing-summary");
+  const listEl = document.getElementById("action-checklist-ul");
+  const jumpBtn = document.getElementById("btn-jump-to-composer");
+
+  if (!intel || !pillsEl || !crestEl || !listEl) return;
+
+  pillsEl.innerHTML = `
+    <span class="consensus-pill">Watch Consensus: <strong>${intel.tracks_above_watch}/${intel.ensemble_tracks_total}</strong> tracks</span>
+    <span class="consensus-pill">Warning Consensus: <strong>${intel.tracks_above_warning}/${intel.ensemble_tracks_total}</strong> tracks</span>
+    <span class="consensus-pill">Danger Consensus: <strong>${intel.tracks_above_danger}/${intel.ensemble_tracks_total}</strong> tracks</span>
+  `;
+
+  crestEl.textContent = intel.projected_peak_date
+    ? `Projected 72h Peak Crest: ${intel.projected_peak_m3s} m³/s on ${intel.projected_peak_date}.`
+    : "No elevated crest projected.";
+
+  listEl.innerHTML = "";
+  (intel.preparedness_checklist || []).forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    listEl.appendChild(li);
+  });
+
+  if (jumpBtn) {
+    jumpBtn.onclick = () => {
+      document.getElementById("comp-station-select").value = data.station.id;
+      updateComposerVillages();
+      document.getElementById("comp-level-select").value = intel.recommended_sms_level || "watch";
+      const compTab = document.querySelector('[data-tab="composer-screen"]');
+      if (compTab) compTab.click();
+    };
   }
 }
 
@@ -400,7 +602,7 @@ function updateMapMarker(stationId, level) {
   const marker = mapMarkers[stationId];
   if (!marker) return;
 
-  let color = "#10b981"; // normal
+  let color = "#10b981";
   if (level === "WATCH") color = "#f59e0b";
   else if (level === "WARNING") color = "#f97316";
   else if (level === "DANGER") color = "#ef4444";
@@ -424,7 +626,7 @@ function renderQuickPeaks(peaks) {
   });
 }
 
-// 6. Chart.js Hydrograph Rendering
+// 6. Chart.js Hydrograph Rendering (with GloFAS p25-p75 + ML p10-p90 + Threshold Lines)
 function renderHydrograph(data) {
   const canvas = document.getElementById("hydrograph-canvas");
   const ctx = canvas.getContext("2d");
@@ -438,31 +640,33 @@ function renderHydrograph(data) {
   document.getElementById("leg-th-warning").textContent = `Warning: ${warningTh.toFixed(1)} m³/s`;
   document.getElementById("leg-th-danger").textContent = `Danger: ${dangerTh.toFixed(1)} m³/s`;
 
-  let labels = [];
-  let dischargeValues = [];
-  let glofasMedianValues = [];
-  let mlMedianValues = [];
-  let mlP10Values = [];
-  let mlP90Values = [];
-  let rainfallValues = [];
+  const labels = [];
+  const dischargeValues = [];
+  const glofasMedianValues = [];
+  const glofasP25Values = [];
+  const glofasP75Values = [];
+  const mlMedianValues = [];
+  const mlP10Values = [];
+  const mlP90Values = [];
+  const rainfallValues = [];
 
   if (data.mode === "live") {
     const history = data.history_30d || [];
     const glofas = data.glofas_7d_forecast || [];
     const ml = data.jalsanket_ml_3d_forecast || [];
 
-    // Historical points
     history.forEach(h => {
       labels.push(h.date);
       dischargeValues.push(h.discharge_m3s);
       glofasMedianValues.push(null);
+      glofasP25Values.push(null);
+      glofasP75Values.push(null);
       mlMedianValues.push(null);
       mlP10Values.push(null);
       mlP90Values.push(null);
       rainfallValues.push(h.rain_mm || 0);
     });
 
-    // Forecast points
     const mlMap = {};
     ml.forEach(m => { mlMap[m.date] = m; });
 
@@ -470,6 +674,8 @@ function renderHydrograph(data) {
       labels.push(g.date);
       dischargeValues.push(null);
       glofasMedianValues.push(g.median_m3s);
+      glofasP25Values.push(g.p25_m3s);
+      glofasP75Values.push(g.p75_m3s);
       rainfallValues.push(g.rain_forecast_mm || 0);
 
       const m = mlMap[g.date];
@@ -483,14 +689,14 @@ function renderHydrograph(data) {
         mlP90Values.push(null);
       }
     });
-
   } else {
-    // Replay mode hydrograph
     const hydro = data.hydrograph || [];
     hydro.forEach(h => {
       labels.push(h.date);
       dischargeValues.push(h.actual_discharge_m3s);
       glofasMedianValues.push(h.persistence_m3s);
+      glofasP25Values.push(null);
+      glofasP75Values.push(null);
       mlMedianValues.push(h.pred_median_m3s);
       mlP10Values.push(h.p10_m3s);
       mlP90Values.push(h.p90_m3s);
@@ -498,85 +704,142 @@ function renderHydrograph(data) {
     });
   }
 
+  const watchLine = labels.map(() => watchTh);
+  const warningLine = labels.map(() => warningTh);
+  const dangerLine = labels.map(() => dangerTh);
+
   if (hydrographChart) {
     hydrographChart.destroy();
   }
 
+  const datasets = [
+    {
+      label: data.mode === "live" ? "Modelled Discharge (GloFAS m³/s)" : "Actual River Discharge (m³/s)",
+      data: dischargeValues,
+      borderColor: "#38bdf8",
+      backgroundColor: "rgba(56, 189, 248, 0.08)",
+      borderWidth: 2.5,
+      tension: 0.25,
+      pointRadius: 2,
+      yAxisID: "y"
+    },
+    {
+      label: "JalSanket ML Forecast (Median m³/s)",
+      data: mlMedianValues,
+      borderColor: "#c084fc",
+      borderDash: [6, 4],
+      borderWidth: 3,
+      tension: 0.2,
+      pointRadius: 4,
+      pointBackgroundColor: "#c084fc",
+      yAxisID: "y"
+    },
+    {
+      label: "JalSanket p90 Upper",
+      data: mlP90Values,
+      borderColor: "rgba(192, 132, 252, 0.45)",
+      borderWidth: 1,
+      pointRadius: 0,
+      fill: "+1",
+      backgroundColor: "rgba(192, 132, 252, 0.16)",
+      yAxisID: "y"
+    },
+    {
+      label: "JalSanket p10 Lower",
+      data: mlP10Values,
+      borderColor: "rgba(192, 132, 252, 0.45)",
+      borderWidth: 1,
+      pointRadius: 0,
+      fill: false,
+      yAxisID: "y"
+    },
+    {
+      label: data.mode === "live" ? "GloFAS 7d Median (m³/s)" : "Persistence Baseline (m³/s)",
+      data: glofasMedianValues,
+      borderColor: "#94a3b8",
+      borderDash: [3, 3],
+      borderWidth: 2,
+      pointRadius: 2,
+      yAxisID: "y"
+    }
+  ];
+
+  if (data.mode === "live") {
+    datasets.push(
+      {
+        label: "GloFAS p75 Upper",
+        data: glofasP75Values,
+        borderColor: "rgba(148, 163, 184, 0.35)",
+        borderWidth: 1,
+        pointRadius: 0,
+        fill: "+1",
+        backgroundColor: "rgba(148, 163, 184, 0.14)",
+        yAxisID: "y"
+      },
+      {
+        label: "GloFAS p25 Lower",
+        data: glofasP25Values,
+        borderColor: "rgba(148, 163, 184, 0.35)",
+        borderWidth: 1,
+        pointRadius: 0,
+        fill: false,
+        yAxisID: "y"
+      }
+    );
+  }
+
+  datasets.push(
+    {
+      label: "Watch Threshold (2-Yr)",
+      data: watchLine,
+      borderColor: "rgba(245, 158, 11, 0.75)",
+      borderDash: [5, 5],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+      yAxisID: "y"
+    },
+    {
+      label: "Warning Threshold (5-Yr)",
+      data: warningLine,
+      borderColor: "rgba(249, 115, 22, 0.8)",
+      borderDash: [5, 5],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+      yAxisID: "y"
+    },
+    {
+      label: "Danger Threshold (20-Yr)",
+      data: dangerLine,
+      borderColor: "rgba(239, 68, 68, 0.85)",
+      borderDash: [4, 4],
+      borderWidth: 1.75,
+      pointRadius: 0,
+      fill: false,
+      yAxisID: "y"
+    },
+    {
+      type: "bar",
+      label: "Precipitation (mm)",
+      data: rainfallValues,
+      backgroundColor: "rgba(14, 165, 233, 0.35)",
+      yAxisID: "yRain",
+      barThickness: 6
+    }
+  );
+
   hydrographChart = new Chart(ctx, {
     type: "line",
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: data.mode === "live" ? "Historical Discharge (GloFAS m³/s)" : "Actual River Discharge (m³/s)",
-          data: dischargeValues,
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56, 189, 248, 0.08)",
-          borderWidth: 2.5,
-          tension: 0.25,
-          pointRadius: 2,
-          yAxisID: "y"
-        },
-        {
-          label: "JalSanket ML Forecast (Median m³/s)",
-          data: mlMedianValues,
-          borderColor: "#c084fc",
-          borderDash: [6, 4],
-          borderWidth: 3,
-          tension: 0.2,
-          pointRadius: 4,
-          pointBackgroundColor: "#c084fc",
-          yAxisID: "y"
-        },
-        {
-          label: "JalSanket p90 Upper Bound",
-          data: mlP90Values,
-          borderColor: "rgba(192, 132, 252, 0.4)",
-          borderWidth: 1,
-          pointRadius: 0,
-          fill: "+1",
-          backgroundColor: "rgba(192, 132, 252, 0.15)",
-          yAxisID: "y"
-        },
-        {
-          label: "JalSanket p10 Lower Bound",
-          data: mlP10Values,
-          borderColor: "rgba(192, 132, 252, 0.4)",
-          borderWidth: 1,
-          pointRadius: 0,
-          fill: false,
-          yAxisID: "y"
-        },
-        {
-          label: data.mode === "live" ? "GloFAS 7-Day Ensemble Median (m³/s)" : "Persistence Baseline (m³/s)",
-          data: glofasMedianValues,
-          borderColor: "#94a3b8",
-          borderDash: [3, 3],
-          borderWidth: 2,
-          pointRadius: 2,
-          yAxisID: "y"
-        },
-        {
-          type: "bar",
-          label: "Precipitation (mm)",
-          data: rainfallValues,
-          backgroundColor: "rgba(14, 165, 233, 0.35)",
-          yAxisID: "yRain",
-          barThickness: 6
-        }
-      ]
-    },
+    data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: {
-        mode: "index",
-        intersect: false
-      },
+      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: {
           display: true,
-          labels: { color: "#cbd5e1", font: { size: 11 } }
+          labels: { color: "#cbd5e1", font: { size: 10.5 } }
         },
         tooltip: {
           backgroundColor: "#0f172a",
@@ -587,7 +850,7 @@ function renderHydrograph(data) {
       scales: {
         x: {
           grid: { color: "rgba(255, 255, 255, 0.05)" },
-          ticks: { color: "#94a3b8", maxTicksLimit: 12 }
+          ticks: { color: "#94a3b8", maxTicksLimit: 10 }
         },
         y: {
           type: "linear",
@@ -610,9 +873,39 @@ function renderHydrograph(data) {
   });
 }
 
-// 7. Alert Composer Logic
+// 7. Alert Composer, Providers & Admin Directory
+async function loadProvidersStatus() {
+  try {
+    const res = await fetch("/api/providers/status");
+    if (!res.ok) return;
+    const data = await res.json();
+    const providers = data.providers || {};
+    const chipsEl = document.getElementById("provider-status-chips");
+    if (!chipsEl) return;
+
+    chipsEl.innerHTML = "";
+    const makeChip = (label, ready) => {
+      const span = document.createElement("span");
+      span.className = ready ? "provider-chip ready" : "provider-chip";
+      span.textContent = label;
+      chipsEl.appendChild(span);
+    };
+
+    makeChip("Mock: Ready (Default)", true);
+    makeChip(
+      providers.twilio?.ready ? "Twilio SMS: LIVE ARMED" : "Twilio SMS: Disabled (.env)",
+      Boolean(providers.twilio?.ready)
+    );
+    makeChip(
+      providers.msg91?.ready ? "MSG91 DLT: LIVE ARMED" : "MSG91 DLT: Disabled (.env)",
+      Boolean(providers.msg91?.ready)
+    );
+  } catch (err) {
+    console.warn("Provider status check failed:", err);
+  }
+}
+
 function setupAlertComposer() {
-  const stSelect = document.getElementById("comp-station-select");
   const vilSelect = document.getElementById("comp-village-select");
   const lvlSelect = document.getElementById("comp-level-select");
   const langSelect = document.getElementById("comp-lang-select");
@@ -623,13 +916,13 @@ function setupAlertComposer() {
     elem.addEventListener("input", triggerAlertPreview);
   });
 
-  // Audio voice synthesis
   document.getElementById("btn-play-voice").addEventListener("click", playVoiceAlert);
   document.getElementById("btn-stop-voice").addEventListener("click", stopVoiceAlert);
-
-  // Send simulated alert
-  document.getElementById("btn-send-simulated").addEventListener("click", sendSimulatedAlert);
+  document.getElementById("btn-copy-caution").addEventListener("click", copyCitizenNotice);
+  document.getElementById("btn-send-simulated").addEventListener("click", sendAlertDispatch);
   document.getElementById("btn-refresh-logs").addEventListener("click", loadAlertLogs);
+  document.getElementById("btn-add-subscriber").addEventListener("click", addSubscriber);
+  document.getElementById("btn-broadcast-station").addEventListener("click", broadcastStationAlerts);
 }
 
 function updateComposerVillages() {
@@ -663,9 +956,9 @@ async function triggerAlertPreview() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        level: level,
+        level,
         language: lang,
-        village: village,
+        village,
         river: st.river,
         window: windowStr
       })
@@ -674,19 +967,15 @@ async function triggerAlertPreview() {
     if (!res.ok) throw new Error("Failed to preview alert");
     const data = await res.json();
 
-    // Render message body
     const bodyBox = document.getElementById("composer-rendered-body");
     bodyBox.textContent = data.rendered_text;
 
-    // Apply font family based on script
     if (data.script === "Bengali") bodyBox.style.fontFamily = "var(--font-bengali)";
     else if (data.script === "Devanagari") bodyBox.style.fontFamily = "var(--font-devanagari)";
     else bodyBox.style.fontFamily = "var(--font-sans)";
 
-    // Update segment meter
     updateSegmentMeter(data.segment_info);
 
-    // Voice fallback note
     const voiceNote = document.getElementById("voice-fallback-note");
     if (data.voice?.fallback_note) {
       voiceNote.textContent = data.voice.fallback_note;
@@ -694,7 +983,6 @@ async function triggerAlertPreview() {
     } else {
       voiceNote.style.display = "none";
     }
-
   } catch (err) {
     console.error("Alert preview error:", err);
   }
@@ -710,7 +998,6 @@ function updateSegmentMeter(info) {
   countText.textContent = `Characters: ${info.char_count} / ${info.segments * info.multi_limit || 134}`;
   badge.textContent = `${info.segments} Segment${info.segments > 1 ? "s" : ""} (${info.encoding})`;
 
-  // Progress bar percentage relative to 2-segment maximum (134 chars for UCS-2, 306 for GSM-7)
   const maxChars = info.encoding === "UCS-2" ? 134 : 306;
   const pct = Math.min(100, Math.round((info.char_count / maxChars) * 100));
   fill.style.width = `${pct}%`;
@@ -728,6 +1015,18 @@ function updateSegmentMeter(info) {
   }
 }
 
+function copyCitizenNotice() {
+  const msg = document.getElementById("composer-rendered-body").textContent.trim();
+  const fullNotice = `${msg}\n\n[Prototype for demonstration. Not an official warning. Follow IMD, CWC and SDMA advisories.]`;
+  navigator.clipboard.writeText(fullNotice).then(() => {
+    const statusMsg = document.getElementById("send-status-msg");
+    statusMsg.style.display = "block";
+    statusMsg.style.color = "#38bdf8";
+    statusMsg.textContent = "✓ Citizen caution notice copied to clipboard for WhatsApp/SMS sharing.";
+    setTimeout(() => { statusMsg.style.display = "none"; }, 4000);
+  });
+}
+
 function playVoiceAlert() {
   const text = document.getElementById("composer-rendered-body").textContent.trim();
   const lang = document.getElementById("comp-lang-select").value;
@@ -740,16 +1039,11 @@ function playVoiceAlert() {
   stopVoiceAlert();
 
   currentUtterance = new SpeechSynthesisUtterance(text);
-  if (lang === "bn") {
-    currentUtterance.lang = "bn-IN";
-  } else if (lang === "hi" || lang === "bho" || lang === "mai") {
-    currentUtterance.lang = "hi-IN"; // fallback as documented
-  } else {
-    currentUtterance.lang = "en-IN";
-  }
+  if (lang === "bn") currentUtterance.lang = "bn-IN";
+  else if (lang === "hi" || lang === "bho" || lang === "mai") currentUtterance.lang = "hi-IN";
+  else currentUtterance.lang = "en-IN";
 
-  currentUtterance.rate = 0.95; // clear cadenced speaking for emergency alert
-
+  currentUtterance.rate = 0.95;
   currentUtterance.onend = () => {
     document.getElementById("btn-stop-voice").style.display = "none";
   };
@@ -765,7 +1059,7 @@ function stopVoiceAlert() {
   document.getElementById("btn-stop-voice").style.display = "none";
 }
 
-async function sendSimulatedAlert() {
+async function sendAlertDispatch() {
   const stId = document.getElementById("comp-station-select").value;
   const st = stationsData.find(s => s.id === stId);
   const village = document.getElementById("comp-village-select").value;
@@ -773,35 +1067,141 @@ async function sendSimulatedAlert() {
   const lang = document.getElementById("comp-lang-select").value;
   const recipient = document.getElementById("comp-recipient-input").value;
   const windowStr = document.getElementById("comp-window-input").value;
+  const provider = document.getElementById("comp-provider-select").value;
+
+  const statusMsg = document.getElementById("send-status-msg");
 
   try {
     const res = await fetch("/api/alerts/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        recipient: recipient,
+        recipient,
         station_id: stId,
-        village: village,
+        village,
         river: st.river,
-        level: level,
+        level,
         language: lang,
         window: windowStr,
-        provider: "mock"
+        provider
       })
     });
 
-    if (!res.ok) throw new Error("Failed to dispatch alert");
     const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.detail || "Dispatch failed");
+    }
+
+    statusMsg.style.display = "block";
+    if (json.success) {
+      statusMsg.style.color = "#34d399";
+      statusMsg.textContent = `✓ Dispatched via ${json.provider}! ID: ${json.message_id} (${json.segments} segment(s))`;
+    } else {
+      statusMsg.style.color = "#f87171";
+      statusMsg.textContent = `✗ ${json.provider}: ${json.error}`;
+    }
+
+    setTimeout(() => { statusMsg.style.display = "none"; }, 6000);
+    loadAlertLogs();
+  } catch (err) {
+    statusMsg.style.display = "block";
+    statusMsg.style.color = "#f87171";
+    statusMsg.textContent = `✗ Dispatch blocked: ${err.message}`;
+  }
+}
+
+async function loadSubscribers() {
+  if (!currentAuth.authenticated) return;
+  try {
+    const res = await fetch("/api/subscribers");
+    if (!res.ok) return;
+    const data = await res.json();
+    const tbody = document.getElementById("subscribers-tbody");
+    tbody.innerHTML = "";
+
+    const subs = data.subscribers || [];
+    if (subs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-dim);">No test numbers registered yet. Add your phone above to test real SMS broadcasts.</td></tr>`;
+      return;
+    }
+
+    subs.forEach(s => {
+      const tr = document.createElement("tr");
+      const tdName = document.createElement("td");
+      tdName.textContent = s.name;
+      const tdPhone = document.createElement("td");
+      tdPhone.textContent = s.phone;
+      const tdSt = document.createElement("td");
+      tdSt.textContent = s.station_id;
+      const tdVil = document.createElement("td");
+      tdVil.textContent = s.village;
+      const tdLang = document.createElement("td");
+      tdLang.textContent = s.language;
+      const tdAct = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-secondary";
+      delBtn.style.padding = "0.2rem 0.5rem";
+      delBtn.style.fontSize = "0.75rem";
+      delBtn.textContent = "Remove";
+      delBtn.onclick = async () => {
+        await fetch(`/api/subscribers/${s.id}`, { method: "DELETE" });
+        loadSubscribers();
+      };
+      tdAct.appendChild(delBtn);
+
+      tr.append(tdName, tdPhone, tdSt, tdVil, tdLang, tdAct);
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.warn("Failed to load subscribers:", err);
+  }
+}
+
+async function addSubscriber() {
+  const name = document.getElementById("sub-name-input").value.trim();
+  const phone = document.getElementById("sub-phone-input").value.trim();
+  const station_id = document.getElementById("comp-station-select").value;
+  const village = document.getElementById("comp-village-select").value;
+  const language = document.getElementById("sub-lang-select").value;
+
+  try {
+    const res = await fetch("/api/subscribers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, phone, station_id, village, language })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || "Failed to add contact");
+    document.getElementById("sub-name-input").value = "";
+    document.getElementById("sub-phone-input").value = "";
+    loadSubscribers();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function broadcastStationAlerts() {
+  const station_id = document.getElementById("comp-station-select").value;
+  const level = document.getElementById("comp-level-select").value;
+  const windowStr = document.getElementById("comp-window-input").value;
+  const provider = document.getElementById("comp-provider-select").value;
+
+  try {
+    const res = await fetch("/api/alerts/broadcast", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ station_id, level, window: windowStr, provider })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || "Broadcast failed");
 
     const statusMsg = document.getElementById("send-status-msg");
     statusMsg.style.display = "block";
-    statusMsg.textContent = `✓ Alert dispatched successfully! Message ID: ${json.message_id} (${json.segments} segment(s))`;
-
-    setTimeout(() => { statusMsg.style.display = "none"; }, 5000);
+    statusMsg.style.color = json.succeeded > 0 ? "#34d399" : "#f87171";
+    statusMsg.textContent = `Broadcast complete via ${json.provider}: ${json.succeeded}/${json.total_targeted} delivered.`;
     loadAlertLogs();
-
   } catch (err) {
-    alert(`Dispatch error: ${err.message}`);
+    alert(err.message);
   }
 }
 
@@ -814,33 +1214,63 @@ async function loadAlertLogs() {
 
     const logs = json.logs || [];
     if (logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-dim);">No alerts dispatched yet. Use the composer above to simulate an emergency alert.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-dim);">No alerts dispatched yet.</td></tr>`;
       return;
     }
 
     logs.forEach(log => {
       const tr = document.createElement("tr");
       const tsShort = log.timestamp ? log.timestamp.split("T")[1].substring(0, 8) : "";
-      tr.innerHTML = `
-        <td><code style="color: #38bdf8;">${log.message_id}</code></td>
-        <td>${tsShort}</td>
-        <td>${log.station_id}</td>
-        <td><strong>${log.village}</strong></td>
-        <td><span class="badge-level badge-${log.level.toLowerCase()}">${log.level}</span></td>
-        <td>${log.language}</td>
-        <td>${log.segments} (${log.encoding})</td>
-        <td style="max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${log.message}">${log.message}</td>
-        <td><span style="color: #34d399; font-weight: 600;">SIMULATED</span></td>
-      `;
+
+      const tdId = document.createElement("td");
+      tdId.innerHTML = `<code style="color:#38bdf8;"></code>`;
+      tdId.querySelector("code").textContent = log.message_id;
+
+      const tdTs = document.createElement("td");
+      tdTs.textContent = tsShort;
+
+      const tdSt = document.createElement("td");
+      tdSt.textContent = log.station_id;
+
+      const tdVil = document.createElement("td");
+      const strongVil = document.createElement("strong");
+      strongVil.textContent = `${log.village} (${log.recipient})`;
+      tdVil.appendChild(strongVil);
+
+      const tdLvl = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = `badge-level badge-${String(log.level || "watch").toLowerCase()}`;
+      badge.textContent = log.level;
+      tdLvl.appendChild(badge);
+
+      const tdLang = document.createElement("td");
+      tdLang.textContent = log.language;
+
+      const tdSeg = document.createElement("td");
+      tdSeg.textContent = `${log.segments} (${log.encoding})`;
+
+      const tdMsg = document.createElement("td");
+      tdMsg.style.maxWidth = "260px";
+      tdMsg.style.overflow = "hidden";
+      tdMsg.style.textOverflow = "ellipsis";
+      tdMsg.style.whiteSpace = "nowrap";
+      tdMsg.title = log.message;
+      tdMsg.textContent = log.message;
+
+      const tdStatus = document.createElement("td");
+      tdStatus.style.color = "#34d399";
+      tdStatus.style.fontWeight = "600";
+      tdStatus.textContent = log.status || "SIMULATED";
+
+      tr.append(tdId, tdTs, tdSt, tdVil, tdLvl, tdLang, tdSeg, tdMsg, tdStatus);
       tbody.appendChild(tr);
     });
-
   } catch (err) {
     console.error("Failed to load alert logs:", err);
   }
 }
 
-// 8. Model Card & Metrics Table
+// 8. Model Card & Metrics Table (All-Days + Jun-Oct + POD/FAR/CSI)
 async function loadMetricsTable() {
   try {
     const res = await fetch("/api/metrics");
@@ -848,29 +1278,27 @@ async function loadMetricsTable() {
     const tbody = document.getElementById("metrics-tbody");
     tbody.innerHTML = "";
 
-    for (const [stId, st] of Object.entries(metricsData)) {
+    for (const st of Object.values(metricsData)) {
       const stName = st.station_name;
-      const river = st.river;
       const horizons = st.horizons || {};
 
       for (const [hKey, hData] of Object.entries(horizons)) {
         const allD = hData.all_days || {};
+        const mon = hData.monsoon_june_oct || {};
         const cov = hData.uncertainty_p10_p90?.empirical_coverage || 0;
-        const csiWatch = hData.events_watch_level?.csi || 0;
-        const csiWarning = hData.events_warning_level?.csi || 0;
+        const ew = hData.events_watch_level || {};
+        const ewarn = hData.events_warning_level || {};
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${stName}</strong></td>
-          <td>${river}</td>
           <td><code style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">${hKey}</code></td>
-          <td style="color: #34d399; font-weight: bold;">${allD.nse_ml?.toFixed(3)}</td>
-          <td style="color: #94a3b8;">${allD.nse_persistence?.toFixed(3)}</td>
-          <td>${allD.rmse_ml_m3s?.toFixed(1)}</td>
-          <td>${allD.mae_ml_m3s?.toFixed(1)}</td>
+          <td><span style="color:#34d399;font-weight:700;">${allD.nse_ml?.toFixed(3)}</span> / <span style="color:#94a3b8;">${allD.nse_persistence?.toFixed(3)}</span></td>
+          <td><span style="color:#38bdf8;font-weight:700;">${mon.nse_ml?.toFixed(3)}</span> / <span style="color:#94a3b8;">${mon.nse_persistence?.toFixed(3)}</span></td>
+          <td>${allD.rmse_ml_m3s?.toFixed(1)} / ${allD.mae_ml_m3s?.toFixed(1)}</td>
           <td style="color: #38bdf8; font-weight: 600;">${(cov * 100).toFixed(1)}%</td>
-          <td>${csiWatch.toFixed(2)}</td>
-          <td>${csiWarning.toFixed(2)}</td>
+          <td>${ew.pod?.toFixed(2)} / ${ew.far?.toFixed(2)} / <b>${ew.csi?.toFixed(2)}</b></td>
+          <td>${ewarn.pod?.toFixed(2)} / ${ewarn.far?.toFixed(2)} / <b>${ewarn.csi?.toFixed(2)}</b></td>
         `;
         tbody.appendChild(tr);
       }
