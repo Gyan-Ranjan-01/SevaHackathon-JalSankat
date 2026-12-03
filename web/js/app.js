@@ -62,6 +62,7 @@ const I18N = {
 // Initialize Application
 document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
+  setupAccessibilityUtilities();
   setupLanguageSelector();
   setupAuthUI();
   initMap();
@@ -73,13 +74,95 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAlertComposer();
   loadAlertLogs();
   loadMetricsTable();
+  const updatedEl = document.getElementById("footer-last-updated");
+  if (updatedEl) {
+    updatedEl.textContent = new Date().toLocaleString();
+  }
 });
+
+function setupAccessibilityUtilities() {
+  const sizeBtns = document.querySelectorAll(".text-size-btn[data-size]");
+  sizeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      sizeBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const px = btn.getAttribute("data-size") || "16";
+      document.documentElement.style.fontSize = `${px}px`;
+    });
+  });
+
+  const themeBtns = document.querySelectorAll(".text-size-btn[data-theme-choice]");
+  const applyTheme = (theme) => {
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    themeBtns.forEach(b => {
+      const active = b.getAttribute("data-theme-choice") === theme;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    try {
+      localStorage.setItem("jalsanket_theme", theme);
+    } catch (_e) {
+      // ignore storage errors
+    }
+    if (hydrographChart) {
+      const isDark = theme === "dark";
+      const tickColor = isDark ? "#B8C0CC" : "#4A5260";
+      const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(26, 26, 26, 0.08)";
+      hydrographChart.options.plugins.legend.labels.color = tickColor;
+      hydrographChart.options.scales.x.ticks.color = tickColor;
+      hydrographChart.options.scales.x.grid.color = gridColor;
+      hydrographChart.options.scales.y.ticks.color = tickColor;
+      hydrographChart.options.scales.y.title.color = tickColor;
+      hydrographChart.options.scales.y.grid.color = gridColor;
+      hydrographChart.update();
+    }
+  };
+
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem("jalsanket_theme") || "light";
+  } catch (_e) {
+    savedTheme = "light";
+  }
+  applyTheme(savedTheme);
+
+  themeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.getAttribute("data-theme-choice") || "light");
+    });
+  });
+
+  const a11yModal = document.getElementById("a11y-modal-overlay");
+  const openA11y = document.getElementById("btn-open-a11y");
+  const closeA11y = document.getElementById("btn-close-a11y-modal");
+  if (openA11y && a11yModal) {
+    openA11y.addEventListener("click", (e) => {
+      e.preventDefault();
+      a11yModal.classList.add("open");
+    });
+  }
+  if (closeA11y && a11yModal) {
+    closeA11y.addEventListener("click", () => a11yModal.classList.remove("open"));
+    a11yModal.addEventListener("click", (e) => {
+      if (e.target === a11yModal) a11yModal.classList.remove("open");
+    });
+  }
+}
 
 function checkUrlParams() {
   const urlParams = new URLSearchParams(window.location.search);
   const tab = urlParams.get("tab");
   const mode = urlParams.get("mode");
   const asof = urlParams.get("asof");
+  const themeParam = urlParams.get("theme");
+  if (themeParam === "dark" || themeParam === "light") {
+    const themeBtn = document.querySelector(`.text-size-btn[data-theme-choice="${themeParam}"]`);
+    if (themeBtn) themeBtn.click();
+  }
 
   if (tab === "hydrograph") {
     const hydroBtn = document.querySelector('[data-tab="hydrograph-screen"]');
@@ -106,13 +189,23 @@ function setupNavigation() {
   const tabs = document.querySelectorAll(".tab-btn");
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
-      tabs.forEach(t => t.classList.remove("active"));
+      tabs.forEach(t => {
+        t.classList.remove("active");
+        t.setAttribute("aria-selected", "false");
+      });
       tab.classList.add("active");
+      tab.setAttribute("aria-selected", "true");
 
       const targetId = tab.getAttribute("data-tab");
       document.querySelectorAll(".screen-section").forEach(sec => sec.classList.remove("active"));
       const targetSec = document.getElementById(targetId);
       if (targetSec) targetSec.classList.add("active");
+
+      const pageTitle = tab.textContent.trim();
+      const bcEl = document.getElementById("breadcrumb-current");
+      const h1El = document.getElementById("page-title-h1");
+      if (bcEl) bcEl.textContent = pageTitle;
+      if (h1El) h1El.textContent = pageTitle;
 
       if (targetId === "overview-screen" && leafletMap) {
         setTimeout(() => leafletMap.invalidateSize(), 200);
@@ -198,25 +291,25 @@ async function checkAuthStatus() {
 
 function applyAuthUIState() {
   const pillBtn = document.getElementById("btn-auth-modal");
-  const pillIcon = document.getElementById("auth-pill-icon");
   const pillText = document.getElementById("auth-pill-text");
+  const userStatus = document.getElementById("auth-user-status");
   const lockBox = document.getElementById("composer-admin-lock");
   const sendBtn = document.getElementById("btn-send-simulated");
   const dirCard = document.getElementById("admin-directory-card");
 
   if (currentAuth.authenticated && currentAuth.role === "admin") {
     pillBtn.classList.add("authenticated");
-    pillIcon.textContent = "✅";
-    pillText.textContent = `Admin: ${currentAuth.email} (Sign Out)`;
+    pillText.textContent = "Sign out";
+    if (userStatus) userStatus.textContent = `Signed in: ${currentAuth.email}`;
     if (lockBox) lockBox.style.display = "none";
     if (sendBtn) sendBtn.disabled = false;
     if (dirCard) dirCard.style.display = "block";
     loadSubscribers();
   } else {
     pillBtn.classList.remove("authenticated");
-    pillIcon.textContent = "🔒";
-    pillText.textContent = "Operator Login";
-    if (lockBox) lockBox.style.display = "flex";
+    pillText.textContent = "Operator sign in";
+    if (userStatus) userStatus.textContent = "Public viewer";
+    if (lockBox) lockBox.style.display = "block";
     if (sendBtn) sendBtn.disabled = true;
     if (dirCard) dirCard.style.display = "none";
   }
@@ -311,9 +404,9 @@ function initMap() {
 
   esriDark.addTo(leafletMap);
   L.control.layers({
-    "🌙 Dark Canvas": esriDark,
-    "🗺️ OpenStreetMap": osmStandard,
-    "🛰️ Satellite View": esriSat
+    "Dark Canvas": esriDark,
+    "OpenStreetMap": osmStandard,
+    "Satellite View": esriSat
   }, null, { position: "topright" }).addTo(leafletMap);
 }
 
@@ -376,7 +469,7 @@ async function loadStations() {
             <div class="st-name">${st.name}</div>
             <div class="st-basin">${st.basin} • ${st.district}, ${st.state} • Modelled (GloFAS)</div>
           </div>
-          <span class="badge-level badge-normal" id="card-badge-${st.id}">🟢 NORMAL</span>
+          <span class="severity-tag severity-normal" id="card-badge-${st.id}">NORMAL</span>
         </div>
         <div class="st-metrics-preview">
           <div class="st-m-item">
@@ -514,17 +607,17 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
 function applyBadgeStyle(badgeEl, level) {
   if (!badgeEl) return;
   if (level === "DANGER") {
-    badgeEl.className = "badge-level badge-danger";
-    badgeEl.textContent = "🚨 DANGER (20-Yr Flood)";
+    badgeEl.className = "severity-tag severity-danger";
+    badgeEl.textContent = "DANGER (20-Yr Flood)";
   } else if (level === "WARNING") {
-    badgeEl.className = "badge-level badge-warning";
-    badgeEl.textContent = "⚠️ WARNING (5-Yr Flood)";
+    badgeEl.className = "severity-tag severity-warning";
+    badgeEl.textContent = "WARNING (5-Yr Flood)";
   } else if (level === "WATCH") {
-    badgeEl.className = "badge-level badge-watch";
-    badgeEl.textContent = "👁️ WATCH (2-Yr Flood)";
+    badgeEl.className = "severity-tag severity-watch";
+    badgeEl.textContent = "WATCH (2-Yr Flood)";
   } else {
-    badgeEl.className = "badge-level badge-normal";
-    badgeEl.textContent = "🟢 NORMAL";
+    badgeEl.className = "severity-tag severity-normal";
+    badgeEl.textContent = "NORMAL";
   }
 }
 
@@ -829,6 +922,11 @@ function renderHydrograph(data) {
     }
   );
 
+  const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark";
+  const tickColor = isDarkTheme ? "#B8C0CC" : "#4A5260";
+  const gridColor = isDarkTheme ? "rgba(255, 255, 255, 0.08)" : "rgba(26, 26, 26, 0.08)";
+  const rainColor = isDarkTheme ? "#7CC0FF" : "#0B5CAD";
+
   hydrographChart = new Chart(ctx, {
     type: "line",
     data: { labels, datasets },
@@ -839,32 +937,34 @@ function renderHydrograph(data) {
       plugins: {
         legend: {
           display: true,
-          labels: { color: "#cbd5e1", font: { size: 10.5 } }
+          labels: { color: tickColor, font: { size: 11 } }
         },
         tooltip: {
-          backgroundColor: "#0f172a",
-          borderColor: "#334155",
+          backgroundColor: isDarkTheme ? "#1B2028" : "#FFFFFF",
+          titleColor: isDarkTheme ? "#F3F4F6" : "#1A1A1A",
+          bodyColor: isDarkTheme ? "#B8C0CC" : "#4A5260",
+          borderColor: isDarkTheme ? "#363E4A" : "#C9CED6",
           borderWidth: 1
         }
       },
       scales: {
         x: {
-          grid: { color: "rgba(255, 255, 255, 0.05)" },
-          ticks: { color: "#94a3b8", maxTicksLimit: 10 }
+          grid: { color: gridColor },
+          ticks: { color: tickColor, maxTicksLimit: 10 }
         },
         y: {
           type: "linear",
           position: "left",
-          grid: { color: "rgba(255, 255, 255, 0.06)" },
-          ticks: { color: "#cbd5e1" },
-          title: { display: true, text: "Discharge (m³/s)", color: "#94a3b8" }
+          grid: { color: gridColor },
+          ticks: { color: tickColor },
+          title: { display: true, text: "Discharge (m³/s)", color: tickColor }
         },
         yRain: {
           type: "linear",
           position: "right",
           grid: { display: false },
-          ticks: { color: "#38bdf8" },
-          title: { display: true, text: "Rainfall (mm)", color: "#38bdf8" },
+          ticks: { color: rainColor },
+          title: { display: true, text: "Rainfall (mm)", color: rainColor },
           min: 0,
           suggestedMax: 100
         }
@@ -874,35 +974,82 @@ function renderHydrograph(data) {
 }
 
 // 7. Alert Composer, Providers & Admin Directory
+let pendingConfirmAction = null;
+let cachedSubscribersCount = 0;
+
 async function loadProvidersStatus() {
   try {
     const res = await fetch("/api/providers/status");
     if (!res.ok) return;
     const data = await res.json();
     const providers = data.providers || {};
-    const chipsEl = document.getElementById("provider-status-chips");
-    if (!chipsEl) return;
+    const tbody = document.getElementById("provider-status-tbody");
+    if (!tbody) return;
 
-    chipsEl.innerHTML = "";
-    const makeChip = (label, ready) => {
-      const span = document.createElement("span");
-      span.className = ready ? "provider-chip ready" : "provider-chip";
-      span.textContent = label;
-      chipsEl.appendChild(span);
+    tbody.innerHTML = "";
+    const addRow = (channel, statusText, statusClass) => {
+      const tr = document.createElement("tr");
+      const tdCh = document.createElement("td");
+      tdCh.textContent = channel;
+      const tdSt = document.createElement("td");
+      tdSt.className = statusClass;
+      tdSt.textContent = statusText;
+      tr.append(tdCh, tdSt);
+      tbody.appendChild(tr);
     };
 
-    makeChip("Mock: Ready (Default)", true);
-    makeChip(
-      providers.twilio?.ready ? "Twilio SMS: LIVE ARMED" : "Twilio SMS: Disabled (.env)",
-      Boolean(providers.twilio?.ready)
+    addRow("MockProvider (Simulated)", "Ready (Default)", "status-text-ready");
+    addRow(
+      "Twilio (Live SMS)",
+      providers.twilio?.ready ? "Ready (Armed via .env)" : "Disabled (.env)",
+      providers.twilio?.ready ? "status-text-ready" : "status-text-off"
     );
-    makeChip(
-      providers.msg91?.ready ? "MSG91 DLT: LIVE ARMED" : "MSG91 DLT: Disabled (.env)",
-      Boolean(providers.msg91?.ready)
+    addRow(
+      "MSG91 (India DLT SMS)",
+      providers.msg91?.ready ? "Ready (Armed via .env)" : "Disabled (.env)",
+      providers.msg91?.ready ? "status-text-ready" : "status-text-off"
     );
   } catch (err) {
     console.warn("Provider status check failed:", err);
   }
+}
+
+function updateLiveChannelWarning() {
+  const providerSel = document.getElementById("comp-provider-select");
+  const warningEl = document.getElementById("live-channel-warning");
+  if (!providerSel || !warningEl) return;
+  const isLive = providerSel.value === "twilio" || providerSel.value === "msg91";
+  warningEl.style.display = isLive ? "block" : "none";
+}
+
+function openDispatchConfirmation({ severity, channelLabel, recipientCountText, messageText, onConfirm }) {
+  const modal = document.getElementById("confirm-dispatch-modal");
+  const summaryEl = document.getElementById("confirm-dispatch-summary");
+  if (!modal || !summaryEl) {
+    onConfirm();
+    return;
+  }
+
+  summaryEl.innerHTML = "";
+  const lines = [
+    ["Severity", severity.toUpperCase()],
+    ["Channel", channelLabel],
+    ["Recipients", recipientCountText],
+    ["Full message", messageText]
+  ];
+  lines.forEach(([k, v]) => {
+    const p = document.createElement("p");
+    p.style.marginBottom = "6px";
+    const strong = document.createElement("strong");
+    strong.textContent = `${k}: `;
+    const span = document.createElement("span");
+    span.textContent = v;
+    p.append(strong, span);
+    summaryEl.appendChild(p);
+  });
+
+  pendingConfirmAction = onConfirm;
+  modal.classList.add("open");
 }
 
 function setupAlertComposer() {
@@ -910,10 +1057,28 @@ function setupAlertComposer() {
   const lvlSelect = document.getElementById("comp-level-select");
   const langSelect = document.getElementById("comp-lang-select");
   const winInput = document.getElementById("comp-window-input");
+  const provSelect = document.getElementById("comp-provider-select");
 
   [vilSelect, lvlSelect, langSelect, winInput].forEach(elem => {
     elem.addEventListener("change", triggerAlertPreview);
     elem.addEventListener("input", triggerAlertPreview);
+  });
+  if (provSelect) {
+    provSelect.addEventListener("change", updateLiveChannelWarning);
+    updateLiveChannelWarning();
+  }
+
+  const confirmModal = document.getElementById("confirm-dispatch-modal");
+  const closeConfirm = () => {
+    if (confirmModal) confirmModal.classList.remove("open");
+    pendingConfirmAction = null;
+  };
+  document.getElementById("btn-close-confirm-modal")?.addEventListener("click", closeConfirm);
+  document.getElementById("btn-cancel-confirm")?.addEventListener("click", closeConfirm);
+  document.getElementById("btn-confirm-send")?.addEventListener("click", async () => {
+    const action = pendingConfirmAction;
+    closeConfirm();
+    if (action) await action();
   });
 
   document.getElementById("btn-play-voice").addEventListener("click", playVoiceAlert);
@@ -991,28 +1156,20 @@ async function triggerAlertPreview() {
 function updateSegmentMeter(info) {
   if (!info) return;
 
-  const countText = document.getElementById("seg-counter-text");
-  const badge = document.getElementById("seg-count-badge");
-  const fill = document.getElementById("seg-progress-fill");
-
-  countText.textContent = `Characters: ${info.char_count} / ${info.segments * info.multi_limit || 134}`;
-  badge.textContent = `${info.segments} Segment${info.segments > 1 ? "s" : ""} (${info.encoding})`;
+  const summaryEl = document.getElementById("sms-length-summary");
+  if (!summaryEl) return;
 
   const maxChars = info.encoding === "UCS-2" ? 134 : 306;
-  const pct = Math.min(100, Math.round((info.char_count / maxChars) * 100));
-  fill.style.width = `${pct}%`;
-
-  fill.className = "seg-progress-fill";
+  const encLabel = info.encoding === "UCS-2" ? "Unicode" : "GSM-7";
+  const segLabel = `${info.segments} ${info.segments === 1 ? "segment" : "segments"}`;
+  let line = `${info.char_count} / ${maxChars} characters, ${segLabel} (${encLabel})`;
   if (info.segments > 2) {
-    fill.classList.add("over-limit");
-    badge.textContent += " ⚠️ EXCEEDS 2-SEGMENT BUDGET";
-    badge.style.color = "#ef4444";
-  } else if (info.segments === 2) {
-    fill.classList.add("two-seg");
-    badge.style.color = "#f59e0b";
+    line += " - exceeds 2-segment limit";
+    summaryEl.className = "sms-length-line status-text-danger";
   } else {
-    badge.style.color = "#10b981";
+    summaryEl.className = "sms-length-line";
   }
+  summaryEl.textContent = line;
 }
 
 function copyCitizenNotice() {
@@ -1021,8 +1178,8 @@ function copyCitizenNotice() {
   navigator.clipboard.writeText(fullNotice).then(() => {
     const statusMsg = document.getElementById("send-status-msg");
     statusMsg.style.display = "block";
-    statusMsg.style.color = "#38bdf8";
-    statusMsg.textContent = "✓ Citizen caution notice copied to clipboard for WhatsApp/SMS sharing.";
+    statusMsg.className = "gov-notice gov-notice-success";
+    statusMsg.textContent = "Citizen caution notice copied to clipboard.";
     setTimeout(() => { statusMsg.style.display = "none"; }, 4000);
   });
 }
@@ -1067,46 +1224,62 @@ async function sendAlertDispatch() {
   const lang = document.getElementById("comp-lang-select").value;
   const recipient = document.getElementById("comp-recipient-input").value;
   const windowStr = document.getElementById("comp-window-input").value;
-  const provider = document.getElementById("comp-provider-select").value;
+  const providerSel = document.getElementById("comp-provider-select");
+  const provider = providerSel.value;
+  const channelLabel = providerSel.options[providerSel.selectedIndex]?.text || provider;
+  const messageText = document.getElementById("composer-rendered-body").textContent.trim();
 
-  const statusMsg = document.getElementById("send-status-msg");
+  const executeSend = async () => {
+    const statusMsg = document.getElementById("send-status-msg");
+    try {
+      const res = await fetch("/api/alerts/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient,
+          station_id: stId,
+          village,
+          river: st.river,
+          level,
+          language: lang,
+          window: windowStr,
+          provider
+        })
+      });
 
-  try {
-    const res = await fetch("/api/alerts/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        recipient,
-        station_id: stId,
-        village,
-        river: st.river,
-        level,
-        language: lang,
-        window: windowStr,
-        provider
-      })
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.detail || "Dispatch failed");
+      }
+
+      statusMsg.style.display = "block";
+      if (json.success) {
+        statusMsg.className = "gov-notice gov-notice-success";
+        statusMsg.textContent = `Dispatched via ${json.provider}. ID: ${json.message_id} (${json.segments} segment(s))`;
+      } else {
+        statusMsg.className = "gov-notice gov-notice-danger";
+        statusMsg.textContent = `${json.provider}: ${json.error}`;
+      }
+
+      setTimeout(() => { statusMsg.style.display = "none"; }, 6000);
+      loadAlertLogs();
+    } catch (err) {
+      statusMsg.style.display = "block";
+      statusMsg.className = "gov-notice gov-notice-danger";
+      statusMsg.textContent = `Dispatch blocked: ${err.message}`;
+    }
+  };
+
+  if (provider === "twilio" || provider === "msg91") {
+    openDispatchConfirmation({
+      severity: level,
+      channelLabel,
+      recipientCountText: `1 recipient (${recipient})`,
+      messageText,
+      onConfirm: executeSend
     });
-
-    const json = await res.json();
-    if (!res.ok) {
-      throw new Error(json.detail || "Dispatch failed");
-    }
-
-    statusMsg.style.display = "block";
-    if (json.success) {
-      statusMsg.style.color = "#34d399";
-      statusMsg.textContent = `✓ Dispatched via ${json.provider}! ID: ${json.message_id} (${json.segments} segment(s))`;
-    } else {
-      statusMsg.style.color = "#f87171";
-      statusMsg.textContent = `✗ ${json.provider}: ${json.error}`;
-    }
-
-    setTimeout(() => { statusMsg.style.display = "none"; }, 6000);
-    loadAlertLogs();
-  } catch (err) {
-    statusMsg.style.display = "block";
-    statusMsg.style.color = "#f87171";
-    statusMsg.textContent = `✗ Dispatch blocked: ${err.message}`;
+  } else {
+    await executeSend();
   }
 }
 
@@ -1120,8 +1293,9 @@ async function loadSubscribers() {
     tbody.innerHTML = "";
 
     const subs = data.subscribers || [];
+    cachedSubscribersCount = subs.length;
     if (subs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-dim);">No test numbers registered yet. Add your phone above to test real SMS broadcasts.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6">No test numbers registered yet. Add your phone above to test SMS broadcasts.</td></tr>`;
       return;
     }
 
@@ -1139,9 +1313,8 @@ async function loadSubscribers() {
       tdLang.textContent = s.language;
       const tdAct = document.createElement("td");
       const delBtn = document.createElement("button");
-      delBtn.className = "btn-secondary";
-      delBtn.style.padding = "0.2rem 0.5rem";
-      delBtn.style.fontSize = "0.75rem";
+      delBtn.type = "button";
+      delBtn.className = "btn-gov-outline btn-gov-sm";
       delBtn.textContent = "Remove";
       delBtn.onclick = async () => {
         await fetch(`/api/subscribers/${s.id}`, { method: "DELETE" });
@@ -1184,24 +1357,41 @@ async function broadcastStationAlerts() {
   const station_id = document.getElementById("comp-station-select").value;
   const level = document.getElementById("comp-level-select").value;
   const windowStr = document.getElementById("comp-window-input").value;
-  const provider = document.getElementById("comp-provider-select").value;
+  const providerSel = document.getElementById("comp-provider-select");
+  const provider = providerSel.value;
+  const channelLabel = providerSel.options[providerSel.selectedIndex]?.text || provider;
+  const messageText = document.getElementById("composer-rendered-body").textContent.trim();
 
-  try {
-    const res = await fetch("/api/alerts/broadcast", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ station_id, level, window: windowStr, provider })
+  const executeBroadcast = async () => {
+    try {
+      const res = await fetch("/api/alerts/broadcast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ station_id, level, window: windowStr, provider })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Broadcast failed");
+
+      const statusMsg = document.getElementById("send-status-msg");
+      statusMsg.style.display = "block";
+      statusMsg.className = json.succeeded > 0 ? "gov-notice gov-notice-success" : "gov-notice gov-notice-danger";
+      statusMsg.textContent = `Broadcast complete via ${json.provider}: ${json.succeeded}/${json.total_targeted} delivered.`;
+      loadAlertLogs();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  if (provider === "twilio" || provider === "msg91") {
+    openDispatchConfirmation({
+      severity: level,
+      channelLabel,
+      recipientCountText: `${cachedSubscribersCount} registered station recipient(s) (in each recipient's preferred language; preview shown below)`,
+      messageText,
+      onConfirm: executeBroadcast
     });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.detail || "Broadcast failed");
-
-    const statusMsg = document.getElementById("send-status-msg");
-    statusMsg.style.display = "block";
-    statusMsg.style.color = json.succeeded > 0 ? "#34d399" : "#f87171";
-    statusMsg.textContent = `Broadcast complete via ${json.provider}: ${json.succeeded}/${json.total_targeted} delivered.`;
-    loadAlertLogs();
-  } catch (err) {
-    alert(err.message);
+  } else {
+    await executeBroadcast();
   }
 }
 
@@ -1214,7 +1404,7 @@ async function loadAlertLogs() {
 
     const logs = json.logs || [];
     if (logs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-dim);">No alerts dispatched yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9">No alerts dispatched yet.</td></tr>`;
       return;
     }
 
@@ -1223,8 +1413,9 @@ async function loadAlertLogs() {
       const tsShort = log.timestamp ? log.timestamp.split("T")[1].substring(0, 8) : "";
 
       const tdId = document.createElement("td");
-      tdId.innerHTML = `<code style="color:#38bdf8;"></code>`;
-      tdId.querySelector("code").textContent = log.message_id;
+      const code = document.createElement("code");
+      code.textContent = log.message_id;
+      tdId.appendChild(code);
 
       const tdTs = document.createElement("td");
       tdTs.textContent = tsShort;
@@ -1233,14 +1424,13 @@ async function loadAlertLogs() {
       tdSt.textContent = log.station_id;
 
       const tdVil = document.createElement("td");
-      const strongVil = document.createElement("strong");
-      strongVil.textContent = `${log.village} (${log.recipient})`;
-      tdVil.appendChild(strongVil);
+      tdVil.textContent = `${log.village} (${log.recipient})`;
 
       const tdLvl = document.createElement("td");
       const badge = document.createElement("span");
-      badge.className = `badge-level badge-${String(log.level || "watch").toLowerCase()}`;
-      badge.textContent = log.level;
+      const lvlKey = String(log.level || "watch").toLowerCase();
+      badge.className = `severity-tag severity-${lvlKey}`;
+      badge.textContent = String(log.level || "WATCH").toUpperCase();
       tdLvl.appendChild(badge);
 
       const tdLang = document.createElement("td");
@@ -1251,15 +1441,11 @@ async function loadAlertLogs() {
 
       const tdMsg = document.createElement("td");
       tdMsg.style.maxWidth = "260px";
-      tdMsg.style.overflow = "hidden";
-      tdMsg.style.textOverflow = "ellipsis";
-      tdMsg.style.whiteSpace = "nowrap";
       tdMsg.title = log.message;
       tdMsg.textContent = log.message;
 
       const tdStatus = document.createElement("td");
-      tdStatus.style.color = "#34d399";
-      tdStatus.style.fontWeight = "600";
+      tdStatus.className = "status-text-ready";
       tdStatus.textContent = log.status || "SIMULATED";
 
       tr.append(tdId, tdTs, tdSt, tdVil, tdLvl, tdLang, tdSeg, tdMsg, tdStatus);
