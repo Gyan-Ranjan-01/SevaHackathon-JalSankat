@@ -18,7 +18,13 @@ import pandas as pd
 
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.station_service import StationService
-from ml.features import build_features_df, extract_features_at_date, FEATURE_COLUMNS, EPSILON
+from ml.features import (
+    build_features_df,
+    enforce_quantile_order,
+    extract_features_at_date,
+    FEATURE_COLUMNS,
+    EPSILON,
+)
 
 logger = logging.getLogger("jalsanket.forecast")
 
@@ -47,6 +53,22 @@ class ForecastService:
             else:
                 self._metrics_cache = {}
         return self._metrics_cache
+
+    @staticmethod
+    def _first_crossing_day(
+        series_a: List[float], series_b: List[float], threshold: float
+    ) -> int:
+        """Returns earliest 0-based forecast day index (0=0-24h, 1=24-48h, 2=48-72h) >= threshold."""
+        candidates = []
+        for idx, val in enumerate(series_a[:3]):
+            if val is not None and val >= threshold:
+                candidates.append(idx)
+                break
+        for idx, val in enumerate(series_b[:3]):
+            if val is not None and val >= threshold:
+                candidates.append(idx)
+                break
+        return min(candidates) if candidates else 0
 
     def determine_alert_level(
         self,
@@ -77,38 +99,31 @@ class ForecastService:
         
         if peak_forecast >= danger_th:
             level = "DANGER"
-            # find first crossing day
-            for day_idx, q_val in enumerate(next_3d_jalsanket + next_3d_glofas):
-                if q_val >= danger_th:
-                    lead_h = (min(day_idx, 2) + 1) * 24
-                    expected_window = f"Within {lead_h-24} to {lead_h} hours"
-                    break
+            earliest_day = self._first_crossing_day(next_3d_jalsanket, next_3d_glofas, danger_th)
+            lead_h = (earliest_day + 1) * 24
+            expected_window = f"Within {lead_h-24} to {lead_h} hours"
             rationale_parts.append(
-                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 20-year Danger threshold ({danger_th:.1f} m³/s)."
+                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 20-year model Danger threshold ({danger_th:.1f} m³/s)."
             )
         elif peak_forecast >= warning_th:
             level = "WARNING"
-            for day_idx, q_val in enumerate(next_3d_jalsanket + next_3d_glofas):
-                if q_val >= warning_th:
-                    lead_h = (min(day_idx, 2) + 1) * 24
-                    expected_window = f"Within {lead_h-24} to {lead_h} hours"
-                    break
+            earliest_day = self._first_crossing_day(next_3d_jalsanket, next_3d_glofas, warning_th)
+            lead_h = (earliest_day + 1) * 24
+            expected_window = f"Within {lead_h-24} to {lead_h} hours"
             rationale_parts.append(
-                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 5-year Warning threshold ({warning_th:.1f} m³/s)."
+                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 5-year model Warning threshold ({warning_th:.1f} m³/s)."
             )
         elif peak_forecast >= watch_th:
             level = "WATCH"
-            for day_idx, q_val in enumerate(next_3d_jalsanket + next_3d_glofas):
-                if q_val >= watch_th:
-                    lead_h = (min(day_idx, 2) + 1) * 24
-                    expected_window = f"Within {lead_h-24} to {lead_h} hours"
-                    break
+            earliest_day = self._first_crossing_day(next_3d_jalsanket, next_3d_glofas, watch_th)
+            lead_h = (earliest_day + 1) * 24
+            expected_window = f"Within {lead_h-24} to {lead_h} hours"
             rationale_parts.append(
-                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 2-year Watch threshold ({watch_th:.1f} m³/s)."
+                f"Peak projected discharge of {peak_forecast:.1f} m³/s exceeds the 2-year model Watch threshold ({watch_th:.1f} m³/s)."
             )
         else:
             rationale_parts.append(
-                f"Projected discharge peak ({peak_forecast:.1f} m³/s) remains comfortably below the 2-year Watch threshold ({watch_th:.1f} m³/s)."
+                f"Projected discharge peak ({peak_forecast:.1f} m³/s) remains below the 2-year model Watch threshold ({watch_th:.1f} m³/s)."
             )
             
         if is_rising_fast:
@@ -167,10 +182,10 @@ class ForecastService:
         level = alert_info.get("level", "NORMAL")
         if level == "DANGER":
             checklist = [
-                "Immediate evacuation of low-lying wards to designated elevated shelters",
-                "Prioritize elderly, children, pregnant women, and persons with disabilities",
-                "Restrict all ferry/boat movement and barricade inundated approach roads",
-                "Broadcast multilingual Danger SMS + Voice alerts; coordinate 112 response teams"
+                "Coordinate immediately with District Administration / SDMA / 112 on any official evacuation orders",
+                "Assist elderly, children, pregnant women, and persons with disabilities toward designated elevated shelters",
+                "Advise communities against ferry/boat crossings and inundated low approach roads",
+                "Send Danger-level community caution alerts in local languages and activate Panchayat/volunteer fallbacks"
             ]
             recommended_sms_level = "danger"
         elif level == "WARNING":
@@ -199,6 +214,7 @@ class ForecastService:
 
         return {
             "ensemble_tracks_total": 4,
+            "tracks_note": "4 model/ensemble tracks (GloFAS median, GloFAS p75, JalSanket point, JalSanket p90)",
             "tracks_above_watch": watch_agree,
             "tracks_above_warning": warning_agree,
             "tracks_above_danger": danger_agree,
@@ -206,6 +222,42 @@ class ForecastService:
             "projected_peak_m3s": round(max(peak_val, 0.0), 1),
             "recommended_sms_level": recommended_sms_level,
             "preparedness_checklist": checklist,
+        }
+
+    @staticmethod
+    def compute_rainfall_caveat(
+        hist_series: List[Dict[str, Any]],
+        glofas_forecast: List[Dict[str, Any]],
+        alert_level: str,
+    ) -> Dict[str, Any]:
+        """
+        Surfaces supplementary heavy-rainfall context and explicit flash-flood caveats.
+        Does NOT claim to predict localized flash floods.
+        """
+        recent_rains = [float(h.get("rain_mm") or 0.0) for h in hist_series[-1:]]
+        forecast_3d_rains = [float(g.get("rain_forecast_mm") or 0.0) for g in glofas_forecast[:3]]
+        window_rains = recent_rains + forecast_3d_rains
+        max_24h = max(window_rains) if window_rains else 0.0
+        cum_72h = sum(forecast_3d_rains)
+        elevated = (max_24h >= 50.0) or (cum_72h >= 100.0)
+
+        if elevated and alert_level == "NORMAL":
+            note = (
+                f"Heavy rainfall signal ({max_24h:.1f} mm/day peak, {cum_72h:.1f} mm/72h forecast) "
+                "while ~5 km GloFAS river discharge stays below 2-yr Watch. Global river grids cannot "
+                "guarantee detection of localized flash flooding or drainage overflow; follow IMD nowcasts & local advisories."
+            )
+        else:
+            note = (
+                "Global ~5 km GloFAS discharge cannot guarantee detection of localized rapid-onset rainfall, "
+                "embankment breaches, or unannounced dam gate releases. Always verify IMD & CWC advisories."
+            )
+
+        return {
+            "elevated_local_rain": elevated,
+            "max_24h_rain_mm": round(max_24h, 1),
+            "cum_72h_rain_mm": round(cum_72h, 1),
+            "caveat_note": note,
         }
 
     def get_live_forecast(self, station_id: str) -> Dict[str, Any]:
@@ -251,15 +303,23 @@ class ForecastService:
             else:
                 today_idx = len(times) - 1
             
-        # Historical series: up to today_idx
+        # Historical series: up to today_idx (avoid silently turning None into 0.0)
+        raw_past_q = [discharges[i] if i < len(discharges) else None for i in range(today_idx + 1)]
+        missing_q_days = sum(1 for v in raw_past_q if v is None)
+        if raw_past_q and missing_q_days < len(raw_past_q):
+            filled_q = pd.Series(raw_past_q, dtype="float64").ffill().bfill().tolist()
+        else:
+            filled_q = [None for _ in raw_past_q]
+
         hist_series = []
         for i in range(today_idx + 1):
             t_str = times[i]
-            q_val = discharges[i] if i < len(discharges) else None
+            q_val = filled_q[i]
+            r_val = rain_lookup.get(t_str)
             hist_series.append({
                 "date": t_str,
                 "discharge_m3s": round(float(q_val), 2) if q_val is not None else None,
-                "rain_mm": round(float(rain_lookup.get(t_str, 0.0)), 1)
+                "rain_mm": round(float(r_val), 1) if r_val is not None else 0.0
             })
             
         # GloFAS forecast series: 7 days after today
@@ -267,24 +327,27 @@ class ForecastService:
         glofas_medians = []
         for i in range(today_idx + 1, min(today_idx + 8, len(times))):
             t_str = times[i]
-            med = medians[i] if i < len(medians) and medians[i] is not None else (discharges[i] if i < len(discharges) else 0.0)
+            med = medians[i] if i < len(medians) and medians[i] is not None else (discharges[i] if i < len(discharges) else None)
+            if med is None:
+                continue
             p25 = p25s[i] if i < len(p25s) and p25s[i] is not None else med * 0.9
             p75 = p75s[i] if i < len(p75s) and p75s[i] is not None else med * 1.1
-            glofas_medians.append(float(med) if med else 0.0)
+            glofas_medians.append(float(med))
+            r_fcst = rain_lookup.get(t_str)
             glofas_forecast.append({
                 "date": t_str,
-                "median_m3s": round(float(med), 2) if med is not None else None,
-                "p25_m3s": round(float(p25), 2) if p25 is not None else None,
-                "p75_m3s": round(float(p75), 2) if p75 is not None else None,
-                "rain_forecast_mm": round(float(rain_lookup.get(t_str, 0.0)), 1)
+                "median_m3s": round(float(med), 2),
+                "p25_m3s": round(float(p25), 2),
+                "p75_m3s": round(float(p75), 2),
+                "rain_forecast_mm": round(float(r_fcst), 1) if r_fcst is not None else 0.0
             })
             
-        # 3. JalSanket ML 1-3 day forecast
-        # Build features from the recent 30-day history DataFrame
+        # 3. JalSanket ML 1-3 day forecast (uses strictly past <= today_ts lag features)
+        valid_hist = [h for h in hist_series if h["discharge_m3s"] is not None]
         df_recent = pd.DataFrame({
-            "date": [h["date"] for h in hist_series],
-            "river_discharge": [h["discharge_m3s"] if h["discharge_m3s"] is not None else 0.0 for h in hist_series],
-            "precipitation_sum": [h["rain_mm"] for h in hist_series]
+            "date": [h["date"] for h in valid_hist],
+            "river_discharge": [h["discharge_m3s"] for h in valid_hist],
+            "precipitation_sum": [h["rain_mm"] for h in valid_hist]
         })
         
         jalsanket_forecast = []
@@ -303,6 +366,7 @@ class ForecastService:
                 point_val = float(np.maximum(0.0, np.exp(log_point) - EPSILON))
                 q10_val = float(np.maximum(0.0, np.exp(log_q10) - EPSILON))
                 q90_val = float(np.maximum(0.0, np.exp(log_q90) - EPSILON))
+                q10_val, point_val, q90_val = enforce_quantile_order(q10_val, point_val, q90_val)
                 
                 target_date = (today_ts + pd.Timedelta(days=h)).strftime("%Y-%m-%d")
                 jalsanket_medians.append(point_val)
@@ -318,10 +382,10 @@ class ForecastService:
             jalsanket_medians = glofas_medians[:3]
             
         # Current discharge
-        curr_q = (hist_series[-1]["discharge_m3s"] or 0.0) if hist_series else 0.0
+        curr_q = (valid_hist[-1]["discharge_m3s"] or 0.0) if valid_hist else 0.0
         prev_q = (
-            hist_series[-2]["discharge_m3s"]
-            if len(hist_series) > 1 and hist_series[-2]["discharge_m3s"] is not None
+            valid_hist[-2]["discharge_m3s"]
+            if len(valid_hist) > 1 and valid_hist[-2]["discharge_m3s"] is not None
             else curr_q
         )
         
@@ -339,21 +403,43 @@ class ForecastService:
             jalsanket_forecast=jalsanket_forecast,
             thresholds=thresholds,
         )
+        rainfall_caveat = self.compute_rainfall_caveat(
+            hist_series=hist_series,
+            glofas_forecast=glofas_forecast,
+            alert_level=alert_info["level"],
+        )
+
+        is_seeded_archive = flood_res.get("source") == "seeded_archive"
+        is_live_data = flood_res.get("source") in ("live_api", "cache", "stale_cache")
+        data_as_of = times[today_idx]
+        feed_mode = "seeded_archive" if is_seeded_archive else ("stale_cache" if flood_res.get("is_stale") else "live")
+        disclaimer_text = (
+            f"Historical local archive seed (data ending {flood_res.get('archive_end_date') or data_as_of}; NOT current live observations). "
+            if is_seeded_archive
+            else "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation."
+        )
         
         return {
             "mode": "live",
+            "feed_mode": feed_mode,
+            "is_live_data": is_live_data,
+            "data_as_of": data_as_of,
             "station": station,
             "current_time_utc": datetime.now(timezone.utc).isoformat(),
-            "data_source_disclaimer": "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation.",
+            "data_source_disclaimer": disclaimer_text,
             "attribution": "Open-Meteo.com, Copernicus / GloFAS",
             "open_meteo_status": {
                 "flood": flood_res["source"],
                 "flood_cache_age_min": flood_res.get("cache_age_minutes"),
+                "is_seeded_archive": is_seeded_archive,
+                "archive_end_date": flood_res.get("archive_end_date"),
+                "missing_discharge_days": missing_q_days,
                 "rain": rain_res["source"],
                 "rain_cache_age_min": rain_res.get("cache_age_minutes"),
                 "error": flood_res.get("error") or rain_res.get("error")
             },
             "alert": alert_info,
+            "rainfall_caveat": rainfall_caveat,
             "action_intelligence": action_intel,
             "thresholds": thresholds,
             "history_30d": hist_series,
@@ -402,6 +488,7 @@ class ForecastService:
             point_val = float(np.maximum(0.0, np.exp(log_point) - EPSILON))
             q10_val = float(np.maximum(0.0, np.exp(log_q10) - EPSILON))
             q90_val = float(np.maximum(0.0, np.exp(log_q90) - EPSILON))
+            q10_val, point_val, q90_val = enforce_quantile_order(q10_val, point_val, q90_val)
             
             t_date = (asof_ts + pd.Timedelta(days=h)).strftime("%Y-%m-%d")
             ml_medians.append(point_val)

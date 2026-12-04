@@ -22,10 +22,12 @@ CANDIDATE_STATIONS = [
         "basin": "Rupnarayan-Darakeswar Basin",
         "district": "Hooghly",
         "state": "West Bengal",
-        "approx_lat": 22.88,
-        "approx_lon": 87.78,
+        "approx_lat": 22.98,
+        "approx_lon": 87.72,
+        "grid_radius": 1,
         "villages": ["Arambagh", "Goghat", "Khanakul", "Pursurah"],
-        "min_expected_mean_q": 20.0
+        "min_expected_mean_q": 20.0,
+        "channel_note": "Snapped upstream of the Mundeswari-Damodar confluence so Darakeswar discharge remains distinct from Lower Damodar."
     },
     {
         "id": "damodar_udaynarayanpur",
@@ -36,8 +38,10 @@ CANDIDATE_STATIONS = [
         "state": "West Bengal",
         "approx_lat": 22.65,
         "approx_lon": 87.95,
+        "grid_radius": 2,
         "villages": ["Udaynarayanpur", "Amta"],
-        "min_expected_mean_q": 30.0
+        "min_expected_mean_q": 30.0,
+        "channel_note": "Lower Damodar / Mundeswari reach; heavily influenced by DVC reservoir gate releases (Maithon, Panchet, Durgapur)."
     },
     {
         "id": "kosi_kursela",
@@ -48,8 +52,10 @@ CANDIDATE_STATIONS = [
         "state": "Bihar",
         "approx_lat": 25.50,
         "approx_lon": 87.20,
+        "grid_radius": 2,
         "villages": ["Kursela", "Baltara"],
-        "min_expected_mean_q": 500.0
+        "min_expected_mean_q": 500.0,
+        "channel_note": "Snapped to Kosi main stem near Kursela; global ~5 km grids do not resolve local embankment breaches."
     },
     {
         "id": "gandak_hajipur",
@@ -60,8 +66,10 @@ CANDIDATE_STATIONS = [
         "state": "Bihar",
         "approx_lat": 25.69,
         "approx_lon": 85.21,
+        "grid_radius": 2,
         "villages": ["Hajipur", "Sonepur"],
-        "min_expected_mean_q": 400.0
+        "min_expected_mean_q": 400.0,
+        "channel_note": "Snapped to Gandak main stem near Hajipur/Sonepur."
     }
 ]
 
@@ -73,6 +81,7 @@ def snap_station(station: Dict[str, Any], grid_radius: int = 2, step: float = 0.
     Search a (2*grid_radius + 1) x (2*grid_radius + 1) grid around approx coords.
     Returns the cell with the highest mean discharge.
     """
+    grid_radius = int(station.get("grid_radius", grid_radius))
     c_lat = station["approx_lat"]
     c_lon = station["approx_lon"]
     
@@ -164,6 +173,7 @@ def snap_station(station: Dict[str, Any], grid_radius: int = 2, step: float = 0.
         "grid_search_max_q": best["max_discharge"],
         "flagged": flagged,
         "flag_reason": flag_reason,
+        "channel_note": station.get("channel_note"),
         "villages": station["villages"]
     }
     return result

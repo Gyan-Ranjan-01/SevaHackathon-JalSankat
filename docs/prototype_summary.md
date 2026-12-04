@@ -23,27 +23,27 @@ JalSanket turns public river-discharge and ERA5 reanalysis rainfall data into vi
 
 ## 2. Out-of-Sample Performance Matrix (Test Period 2021-2025)
 
-Models were trained strictly on **1984-2016** (~33 years, 12,040 days), tuned on **2017-2020** (1,461 days), and evaluated on the out-of-sample test period **2021-2025** (1,823 days).
+Models were trained on **1984-2016**, config-selected on **2017-2020**, refit on **1984-2020** (alongside pre-test Gumbel thresholds fit on 1984-2020), and evaluated strictly out-of-sample on **2021-2025** (1,823 days).
 
-| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage | Watch CSI | Warning CSI |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+1d | **0.970** | 0.976 | 70.1 | 18.1 | 81.7% | 0.91 | 0.48 |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+2d | **0.942** | 0.928 | 96.5 | 29.4 | 76.5% | 0.86 | 0.21 |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+3d | **0.908** | 0.875 | 121.6 | 39.7 | 75.6% | 0.79 | 0.00 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+1d | **0.971** | 0.976 | 68.5 | 17.9 | 80.3% | 0.93 | 0.48 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+2d | **0.939** | 0.929 | 99.1 | 29.4 | 75.6% | 0.85 | 0.16 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+3d | **0.900** | 0.876 | 127.2 | 40.9 | 75.5% | 0.76 | 0.00 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+1d | **0.999** | 0.997 | 558.3 | 250.7 | 80.5% | 0.93 | 0.75 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+2d | **0.995** | 0.989 | 1096.7 | 488.6 | 83.6% | 0.90 | 0.38 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+3d | **0.989** | 0.977 | 1597.5 | 734.1 | 82.0% | 0.89 | 0.27 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+1d | **0.998** | 0.996 | 567.1 | 214.3 | 81.0% | 0.96 | 0.68 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+2d | **0.994** | 0.987 | 984.0 | 399.4 | 80.0% | 0.91 | 0.63 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+3d | **0.986** | 0.974 | 1468.3 | 619.4 | 81.9% | 0.86 | 0.56 |
+| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage | Mean Width (m³/s) | Watch CSI | Warning CSI |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+1d | **0.900** | 0.872 | 31.0 | 7.0 | 78.1% | 36.3 | 0.59 | 0.38 |
+| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+2d | **0.790** | 0.665 | 45.0 | 10.9 | 78.8% | 44.6 | 0.43 | 0.00 |
+| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+3d | **0.696** | 0.519 | 54.1 | 13.9 | 76.9% | 39.9 | 0.28 | 0.00 |
+| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+1d | **0.971** | 0.976 | 69.0 | 18.1 | 79.0% | 171.9 | 0.94 | 0.65 |
+| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+2d | **0.935** | 0.929 | 102.1 | 30.8 | 78.9% | 205.3 | 0.88 | 0.25 |
+| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+3d | **0.899** | 0.876 | 127.8 | 41.2 | 76.4% | 194.7 | 0.85 | 0.03 |
+| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+1d | **0.999** | 0.997 | 572.1 | 254.7 | 83.7% | 4954.7 | 0.96 | 0.80 |
+| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+2d | **0.995** | 0.989 | 1103.1 | 493.2 | 84.7% | 9489.3 | 0.90 | 0.65 |
+| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+3d | **0.989** | 0.977 | 1601.2 | 741.9 | 82.8% | 7520.8 | 0.85 | 0.47 |
+| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+1d | **0.998** | 0.996 | 532.9 | 212.7 | 84.0% | 3575.7 | 0.94 | 0.72 |
+| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+2d | **0.994** | 0.987 | 973.5 | 400.9 | 81.2% | 4502.1 | 0.91 | 0.65 |
+| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+3d | **0.986** | 0.974 | 1442.9 | 622.5 | 82.0% | 4902.8 | 0.86 | 0.43 |
 
 ### Persistence Baseline Analysis
-- **At 1-Day Lead Time (t+1d):** In large Himalayan rivers (Kosi, Gandak), channel inertia is very high, making persistence ($Q_{t+1} \approx Q_t$) an extremely strong baseline. In the flashier Bengal deltaic tributaries (Darakeswar, Damodar), persistence achieves 0.976 NSE during steady recessions, while the ML model captures rapid monsoon surges from upstream ERA5 rainfall.
-- **At 2-Day and 3-Day Lead Times (t+2d, t+3d):** The ML gradient boosting model beats the persistence baseline across all 4 stations, reducing RMSE by up to 25-30% as channel memory decays and cumulative rainfall routing takes effect.
-- **Uncertainty Calibration:** Empirical test coverage of the $[p_{10}, p_{90}]$ prediction interval ranges from **75.5% to 83.6%**, confirming nominal calibration around the targeted 80% coverage.
+- **At 1-Day Lead Time (t+1d):** Channel inertia makes persistence ($Q_{t+1} \approx Q_t$) strong on Lower Damodar (`0.976` persistence vs `0.971` ML NSE), while ML improves on the flashier Darakeswar (`0.900` vs `0.872`) and slightly edges Kosi (`0.999` vs `0.997`) and Gandak (`0.998` vs `0.996`).
+- **At 2-Day and 3-Day Lead Times (t+2d, t+3d):** The ML gradient boosting model beats the persistence baseline across all 4 stations (8/8 station-horizon pairs).
+- **Uncertainty Calibration:** Enforcing monotonic bounds ($p_{10} \le \hat{y} \le p_{90}$) yields zero crossing violations and empirical coverage of **76.4% to 84.7%** (and **75.2% to 82.1%** during June–October monsoon months).
 
 ---
 

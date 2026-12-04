@@ -1,8 +1,9 @@
 """
 Open-Meteo Client with 30-minute in-memory caching, local archive seeding,
 optional OPEN_METEO_API_KEY support, and resilient error handling.
-Strict adherence to rule #1: If call fails, show error and last cached value with age.
-Never invent a fallback value.
+Strict honesty rule:
+- Distinguishes live_api, cache, stale_cache, and seeded_archive (2025 CSV fallback).
+- Never invents fallback values or masks archive dates as current live observations.
 """
 
 import json
@@ -26,25 +27,24 @@ class OpenMeteoClient:
     def __init__(self, cache_ttl: int = CACHE_TTL_SECONDS):
         self.cache_ttl = cache_ttl
         self.api_key = os.getenv("OPEN_METEO_API_KEY", "").strip()
-        # Cache key -> {"timestamp": float, "datetime_utc": str, "data": dict, "is_seeded": bool}
+        # Cache key -> {"timestamp", "datetime_utc", "data", "is_seeded", "archive_end_date"}
         self._cache: Dict[str, Dict[str, Any]] = {}
         self._seed_cache_from_local_archive()
 
     def _seed_cache_from_local_archive(self) -> None:
         """
-        Seeds cache with verified historical records from data/raw/*.
-        Ensures that if Open-Meteo is rate-limited (429) or overloaded (503) on fresh startup,
-        the system can immediately display the last genuine cached values with their age,
-        fulfilling Rule #1 without crashing.
+        Seeds cache with historical records from data/raw/*.
+        Marked strictly with is_seeded=True so fallback responses clearly report
+        they are showing historical archive dates rather than recent live API fetches.
         """
         stations_path = Path("data/stations.json")
         if not stations_path.exists():
             return
-            
+
         try:
             with open(stations_path, "r", encoding="utf-8") as f:
                 stations = json.load(f)
-                
+
             for st in stations:
                 st_id = st["id"]
                 lat = st["snapped_lat"]
@@ -52,199 +52,188 @@ class OpenMeteoClient:
                 csv_path = Path(f"data/raw/{st_id}_merged.csv")
                 if not csv_path.exists():
                     continue
-                    
+
                 df = pd.read_csv(csv_path)
                 if len(df) < 37:
                     continue
-                    
-                # Take recent slice
+
                 df_slice = df.iloc[-37:].copy()
                 times = [str(d) for d in df_slice["date"].tolist()]
                 discharges = [round(float(v), 2) for v in df_slice["river_discharge"].tolist()]
                 rains = [round(float(v), 1) for v in df_slice["precipitation_sum"].tolist()]
-                
-                # Flood cache entry
+                archive_end_date = times[-1] if times else None
+
                 flood_key = f"flood_{lat:.3f}_{lon:.3f}_30_7"
                 self._cache[flood_key] = {
                     "timestamp": csv_path.stat().st_mtime,
-                    "datetime_utc": datetime.fromtimestamp(csv_path.stat().st_mtime, tz=timezone.utc).isoformat(),
+                    "datetime_utc": datetime.fromtimestamp(
+                        csv_path.stat().st_mtime, tz=timezone.utc
+                    ).isoformat(),
                     "is_seeded": True,
+                    "archive_end_date": archive_end_date,
                     "data": {
                         "daily": {
                             "time": times,
                             "river_discharge": discharges,
                             "river_discharge_median": discharges,
                             "river_discharge_p25": [round(v * 0.9, 2) for v in discharges],
-                            "river_discharge_p75": [round(v * 1.1, 2) for v in discharges]
+                            "river_discharge_p75": [round(v * 1.1, 2) for v in discharges],
                         }
-                    }
+                    },
                 }
-                
-                # Rain cache entry
+
                 rain_key = f"rain_{lat:.3f}_{lon:.3f}_30_7"
                 self._cache[rain_key] = {
                     "timestamp": csv_path.stat().st_mtime,
-                    "datetime_utc": datetime.fromtimestamp(csv_path.stat().st_mtime, tz=timezone.utc).isoformat(),
+                    "datetime_utc": datetime.fromtimestamp(
+                        csv_path.stat().st_mtime, tz=timezone.utc
+                    ).isoformat(),
                     "is_seeded": True,
+                    "archive_end_date": archive_end_date,
                     "data": {
                         "daily": {
                             "time": times,
-                            "precipitation_sum": rains
+                            "precipitation_sum": rains,
                         }
-                    }
+                    },
                 }
             logger.info("Successfully seeded client cache from verified local dataset archive.")
         except Exception as e:
             logger.warning(f"Could not seed cache from local archive: {e}")
 
-    def _get_from_cache(self, key: str) -> Tuple[Optional[Dict[str, Any]], Optional[int], bool]:
+    def _get_from_cache(
+        self, key: str
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[int], bool, Optional[str]]:
         cached = self._cache.get(key)
         if not cached:
-            return None, None, False
+            return None, None, False, None
         age_seconds = int(time.time() - cached["timestamp"])
-        is_seeded = cached.get("is_seeded", False)
-        return cached["data"], age_seconds, is_seeded
+        is_seeded = bool(cached.get("is_seeded", False))
+        archive_end_date = cached.get("archive_end_date")
+        return cached["data"], age_seconds, is_seeded, archive_end_date
 
     def _set_cache(self, key: str, data: Dict[str, Any]) -> None:
         self._cache[key] = {
             "timestamp": time.time(),
             "datetime_utc": datetime.now(timezone.utc).isoformat(),
             "is_seeded": False,
-            "data": data
+            "archive_end_date": None,
+            "data": data,
         }
 
-    def fetch_live_flood(self, lat: float, lon: float, past_days: int = 30, forecast_days: int = 7) -> Dict[str, Any]:
-        """
-        Fetches live & forecast river discharge from GloFAS v4 via Open-Meteo.
-        Includes ensemble statistics: median, p25, p75.
-        """
-        cache_key = f"flood_{lat:.3f}_{lon:.3f}_{past_days}_{forecast_days}"
-        cached_data, age_sec, is_seeded = self._get_from_cache(cache_key)
-        
-        # Return valid cache if younger than TTL and not seeded fallback
+    @staticmethod
+    def _fallback_response(
+        cached_data: Dict[str, Any],
+        age_sec: Optional[int],
+        is_seeded: bool,
+        archive_end_date: Optional[str],
+        err_msg: str,
+    ) -> Dict[str, Any]:
+        if is_seeded:
+            end_note = f" ending {archive_end_date}" if archive_end_date else ""
+            return {
+                "source": "seeded_archive",
+                "cache_age_seconds": None,
+                "cache_age_minutes": None,
+                "is_stale": True,
+                "is_seeded": True,
+                "archive_end_date": archive_end_date,
+                "error": (
+                    f"{err_msg} Displaying historical local archive seed{end_note} "
+                    "(not current live observations)."
+                ),
+                "data": cached_data,
+            }
+        return {
+            "source": "stale_cache",
+            "cache_age_seconds": age_sec,
+            "cache_age_minutes": round(age_sec / 60.0, 1) if age_sec is not None else None,
+            "is_stale": True,
+            "is_seeded": False,
+            "archive_end_date": None,
+            "error": err_msg,
+            "data": cached_data,
+        }
+
+    def _fetch_with_cache(
+        self,
+        cache_key: str,
+        url: str,
+        params: Dict[str, Any],
+        feed_label: str,
+    ) -> Dict[str, Any]:
+        cached_data, age_sec, is_seeded, archive_end_date = self._get_from_cache(cache_key)
+
         if cached_data is not None and age_sec is not None and age_sec < self.cache_ttl and not is_seeded:
             return {
                 "source": "cache",
                 "cache_age_seconds": age_sec,
                 "cache_age_minutes": round(age_sec / 60.0, 1),
                 "is_stale": False,
+                "is_seeded": False,
+                "archive_end_date": None,
                 "error": None,
-                "data": cached_data
+                "data": cached_data,
             }
-            
+
+        req_params = dict(params)
+        if self.api_key:
+            req_params["apikey"] = self.api_key
+
+        try:
+            resp = requests.get(url, params=req_params, timeout=10)
+            if resp.status_code == 429:
+                err_msg = (
+                    f"Open-Meteo free-tier hourly rate limit reached for {feed_label}. "
+                    "Displaying last cached observations."
+                )
+                logger.warning(err_msg)
+                if cached_data is not None:
+                    return self._fallback_response(
+                        cached_data, age_sec, is_seeded, archive_end_date, err_msg
+                    )
+            resp.raise_for_status()
+            data = resp.json()
+            self._set_cache(cache_key, data)
+            return {
+                "source": "live_api",
+                "cache_age_seconds": 0,
+                "cache_age_minutes": 0.0,
+                "is_stale": False,
+                "is_seeded": False,
+                "archive_end_date": None,
+                "error": None,
+                "data": data,
+            }
+        except Exception as e:
+            logger.error(f"Open-Meteo {feed_label} API error: {e}")
+            if cached_data is not None:
+                err_msg = f"Live {feed_label} API failed ({str(e)}). Displaying last cached observations with age."
+                return self._fallback_response(
+                    cached_data, age_sec, is_seeded, archive_end_date, err_msg
+                )
+            raise RuntimeError(f"Open-Meteo {feed_label} API unreachable and no cached data exists: {e}")
+
+    def fetch_live_flood(self, lat: float, lon: float, past_days: int = 30, forecast_days: int = 7) -> Dict[str, Any]:
+        """Fetches live & 7-day forecast river discharge from GloFAS v4 via Open-Meteo."""
+        cache_key = f"flood_{lat:.3f}_{lon:.3f}_{past_days}_{forecast_days}"
         params = {
             "latitude": lat,
             "longitude": lon,
             "daily": ["river_discharge", "river_discharge_median", "river_discharge_p25", "river_discharge_p75"],
             "past_days": past_days,
-            "forecast_days": forecast_days
+            "forecast_days": forecast_days,
         }
-        if self.api_key:
-            params["apikey"] = self.api_key
-        
-        try:
-            resp = requests.get(FLOOD_API_URL, params=params, timeout=10)
-            if resp.status_code == 429:
-                err_msg = (
-                    "Open-Meteo free-tier hourly rate limit reached (requires API key for commercial/burst queries). "
-                    "Displaying last verified cached GloFAS observations."
-                )
-                logger.warning(err_msg)
-                if cached_data is not None:
-                    return {
-                        "source": "stale_cache",
-                        "cache_age_seconds": age_sec,
-                        "cache_age_minutes": round(age_sec / 60.0, 1) if age_sec else None,
-                        "is_stale": True,
-                        "error": err_msg,
-                        "data": cached_data
-                    }
-            resp.raise_for_status()
-            data = resp.json()
-            self._set_cache(cache_key, data)
-            return {
-                "source": "live_api",
-                "cache_age_seconds": 0,
-                "cache_age_minutes": 0.0,
-                "is_stale": False,
-                "error": None,
-                "data": data
-            }
-        except Exception as e:
-            logger.error(f"Open-Meteo flood API error for ({lat}, {lon}): {e}")
-            if cached_data is not None:
-                return {
-                    "source": "stale_cache",
-                    "cache_age_seconds": age_sec,
-                    "cache_age_minutes": round(age_sec / 60.0, 1) if age_sec else None,
-                    "is_stale": True,
-                    "error": f"Live Open-Meteo call failed ({str(e)}). Displaying last cached observations with age.",
-                    "data": cached_data
-                }
-            raise RuntimeError(f"Open-Meteo flood API unreachable and no cached data exists: {e}")
+        return self._fetch_with_cache(cache_key, FLOOD_API_URL, params, "flood")
 
     def fetch_live_rainfall(self, lat: float, lon: float, past_days: int = 30, forecast_days: int = 7) -> Dict[str, Any]:
-        """Fetches live rainfall observations and 7-day precipitation forecasts."""
+        """Fetches recent & 7-day forecast precipitation from Open-Meteo Weather API."""
         cache_key = f"rain_{lat:.3f}_{lon:.3f}_{past_days}_{forecast_days}"
-        cached_data, age_sec, is_seeded = self._get_from_cache(cache_key)
-        
-        if cached_data is not None and age_sec is not None and age_sec < self.cache_ttl and not is_seeded:
-            return {
-                "source": "cache",
-                "cache_age_seconds": age_sec,
-                "cache_age_minutes": round(age_sec / 60.0, 1),
-                "is_stale": False,
-                "error": None,
-                "data": cached_data
-            }
-            
         params = {
             "latitude": lat,
             "longitude": lon,
             "daily": "precipitation_sum",
             "past_days": past_days,
-            "forecast_days": forecast_days
+            "forecast_days": forecast_days,
         }
-        if self.api_key:
-            params["apikey"] = self.api_key
-        
-        try:
-            resp = requests.get(FORECAST_API_URL, params=params, timeout=10)
-            if resp.status_code == 429:
-                err_msg = (
-                    "Open-Meteo free-tier hourly rate limit reached. "
-                    "Displaying last verified cached rainfall observations."
-                )
-                logger.warning(err_msg)
-                if cached_data is not None:
-                    return {
-                        "source": "stale_cache",
-                        "cache_age_seconds": age_sec,
-                        "cache_age_minutes": round(age_sec / 60.0, 1) if age_sec else None,
-                        "is_stale": True,
-                        "error": err_msg,
-                        "data": cached_data
-                    }
-            resp.raise_for_status()
-            data = resp.json()
-            self._set_cache(cache_key, data)
-            return {
-                "source": "live_api",
-                "cache_age_seconds": 0,
-                "cache_age_minutes": 0.0,
-                "is_stale": False,
-                "error": None,
-                "data": data
-            }
-        except Exception as e:
-            logger.error(f"Open-Meteo forecast API error for ({lat}, {lon}): {e}")
-            if cached_data is not None:
-                return {
-                    "source": "stale_cache",
-                    "cache_age_seconds": age_sec,
-                    "cache_age_minutes": round(age_sec / 60.0, 1) if age_sec else None,
-                    "is_stale": True,
-                    "error": f"Live rainfall API failed ({str(e)}). Displaying last cached observations with age.",
-                    "data": cached_data
-                }
-            raise RuntimeError(f"Rainfall forecast API unreachable and no cached data exists: {e}")
+        return self._fetch_with_cache(cache_key, FORECAST_API_URL, params, "rainfall")

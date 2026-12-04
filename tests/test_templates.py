@@ -20,42 +20,54 @@ def test_all_templates_render_and_fit_two_segments(alert_service):
     Checks all combinations of:
     - Levels: watch, warning, danger
     - Languages: en, bn, hi, bho, mai
-    - Villages: sample villages from WB and Bihar
+    - Configured station villages + rivers + localized forecast windows
     """
+    with open(Path("data/stations.json"), "r", encoding="utf-8") as f:
+        stations = json.load(f)
+
     levels = ["watch", "warning", "danger"]
     languages = ["en", "bn", "hi", "bho", "mai"]
-    test_villages = ["Arambagh", "Udaynarayanpur", "Khanakul", "Kursela", "Hajipur"]
-    rivers = ["Darakeswar", "Damodar", "Kosi", "Gandak"]
-    
-    for level in levels:
-        for lang in languages:
-            for village, river in zip(test_villages, rivers):
-                result = alert_service.render(
-                    level=level,
-                    lang=lang,
-                    village=village,
-                    river=river,
-                    window="24-48 hrs",
-                    emergency="112"
-                )
-                
-                rendered = result["rendered_text"]
-                seg_info = result["segment_info"]
-                
-                # 1. No leftover unpopulated placeholders
-                assert "{" not in rendered and "}" not in rendered, (
-                    f"Unfilled placeholder in {level}/{lang}: {rendered}"
-                )
-                
-                # 2. National emergency number present
-                assert "112" in rendered, f"Emergency number 112 missing from {level}/{lang}: {rendered}"
-                
-                # 3. Fits in <= 2 segments
-                assert seg_info["segments"] <= 2, (
-                    f"Template exceeded 2 SMS segments ({seg_info['segments']} segments, "
-                    f"{seg_info['char_count']} chars, encoding={seg_info['encoding']}) for {level}/{lang}: {rendered}"
-                )
-                assert seg_info["fits_in_two_segments"] is True
+    windows = ["Within 0 to 24 hours", "Within 24 to 48 hours", "Within 48 to 72 hours"]
+
+    for st in stations:
+        river = st["river"]
+        for village in st["villages"]:
+            for level in levels:
+                for lang in languages:
+                    for win in windows:
+                        result = alert_service.render(
+                            level=level,
+                            lang=lang,
+                            village=village,
+                            river=river,
+                            window=win,
+                            emergency="112"
+                        )
+
+                        rendered = result["rendered_text"]
+                        seg_info = result["segment_info"]
+
+                        # 1. No leftover unpopulated placeholders
+                        assert "{" not in rendered and "}" not in rendered, (
+                            f"Unfilled placeholder in {level}/{lang}: {rendered}"
+                        )
+
+                        # 2. National emergency number present and DRAFT label preserved
+                        assert "112" in rendered, f"Emergency number 112 missing from {level}/{lang}: {rendered}"
+                        assert "DRAFT" in result["status_banner"], f"Missing DRAFT review notice on {level}/{lang}"
+
+                        # 3. Non-English scripts must not inject English 'hrs'
+                        if lang != "en":
+                            assert "hrs" not in rendered.lower(), (
+                                f"Unlocalized English 'hrs' found in {level}/{lang}: {rendered}"
+                            )
+
+                        # 4. Fits in <= 2 segments
+                        assert seg_info["segments"] <= 2, (
+                            f"Template exceeded 2 SMS segments ({seg_info['segments']} segments, "
+                            f"{seg_info['char_count']} chars, encoding={seg_info['encoding']}) for {level}/{lang}: {rendered}"
+                        )
+                        assert seg_info["fits_in_two_segments"] is True
 
 
 def test_ucs2_character_counter_exactness():

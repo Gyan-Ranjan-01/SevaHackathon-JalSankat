@@ -5,7 +5,11 @@ Trains:
 2. Gradient Boosting point model: HistGradientBoostingRegressor (squared error)
 3. Quantile Gradient Boosting models for uncertainty: quantiles = [0.1, 0.5, 0.9]
 Horizons: t+1, t+2, t+3 days.
-Splits: Train (1984-2016), Validation (2017-2020), Test (2021-2025).
+Splits:
+- Train: 1984-2016
+- Validation (config selection): 2017-2020
+- Final pre-test fit: 1984-2020 (Train + Val)
+- Out-of-sample test (evaluated in ml/evaluate.py): 2021-2025
 """
 
 import json
@@ -30,6 +34,19 @@ VAL_START = pd.Timestamp("2017-01-01")
 VAL_END = pd.Timestamp("2020-12-31")
 TEST_START = pd.Timestamp("2021-01-01")
 TEST_END = pd.Timestamp("2025-12-31")
+
+POINT_CANDIDATES = [
+    {"max_iter": 120, "learning_rate": 0.06, "max_depth": 5, "min_samples_leaf": 25, "l2_regularization": 1.0},
+    {"max_iter": 150, "learning_rate": 0.08, "max_depth": 6, "min_samples_leaf": 20, "l2_regularization": 1.0},
+    {"max_iter": 200, "learning_rate": 0.05, "max_depth": 6, "min_samples_leaf": 20, "l2_regularization": 2.0},
+]
+
+
+def _calc_nse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    denom = float(np.sum((y_true - np.mean(y_true)) ** 2))
+    if denom < 1e-9:
+        return 0.0
+    return float(1.0 - np.sum((y_true - y_pred) ** 2) / denom)
 
 
 def train_station_models(station_id: str, csv_path: Path) -> Dict[str, Any]:
@@ -64,23 +81,39 @@ def train_station_models(station_id: str, csv_path: Path) -> Dict[str, Any]:
     trained_artifacts = {
         "station_id": station_id,
         "feature_columns": FEATURE_COLUMNS,
-        "horizons": {}
+        "horizons": {},
+        "validation_summary": {}
     }
     
+    y_val_raw_map = {h: df_val[f"target_raw_h{h}"].values for h in [1, 2, 3]}
+
     for h in [1, 2, 3]:
         y_train_log = df_train[f"target_log_h{h}"]
         y_val_log = df_val[f"target_log_h{h}"]
         y_train_val_log = pd.concat([y_train_log, y_val_log])
-        
-        # 1. Point model (squared error)
+
+        # Select point hyperparameters on 2017-2020 validation split
+        best_cfg = POINT_CANDIDATES[1]
+        best_val_nse = -1e9
+        for cfg in POINT_CANDIDATES:
+            cand = HistGradientBoostingRegressor(loss="squared_error", random_state=42, **cfg)
+            cand.fit(X_train, y_train_log)
+            val_pred_raw = np.maximum(0.0, np.exp(cand.predict(X_val)) - EPSILON)
+            val_nse = _calc_nse(y_val_raw_map[h], val_pred_raw)
+            if val_nse > best_val_nse:
+                best_val_nse = val_nse
+                best_cfg = cfg
+
+        trained_artifacts["validation_summary"][f"t+{h}d"] = {
+            "val_nse_selected": round(best_val_nse, 4),
+            "selected_params": best_cfg,
+        }
+
+        # 1. Refit final point model on full pre-test window (1984-2020)
         point_model = HistGradientBoostingRegressor(
             loss="squared_error",
-            max_iter=150,
-            learning_rate=0.08,
-            max_depth=6,
-            min_samples_leaf=20,
-            l2_regularization=1.0,
-            random_state=42
+            random_state=42,
+            **best_cfg,
         )
         point_model.fit(X_train_val, y_train_val_log)
         
@@ -124,7 +157,10 @@ def train_station_models(station_id: str, csv_path: Path) -> Dict[str, Any]:
             "q50": q50_model,
             "q90": q90_model
         }
-        logger.info(f"Station {station_id} Horizon t+{h} models successfully trained.")
+        logger.info(
+            f"Station {station_id} Horizon t+{h} trained (val NSE={best_val_nse:.4f}, "
+            f"params={best_cfg})."
+        )
         
     # Save artifacts to joblib
     artifact_path = MODELS_DIR / f"{station_id}_models.joblib"

@@ -38,7 +38,7 @@ def plot_station_peaks(station_id: str, st_metrics: dict):
         
     fig.suptitle(
         f"JalSanket Out-of-Sample Peak Backtest: {st_name} ({river})\n"
-        f"Against GloFAS Reanalysis (2021-2025 Test Period)",
+        f"Against GloFAS v4 Reanalysis (2021-2025 Test Period)",
         fontsize=13, fontweight="bold", y=0.99
     )
     
@@ -49,8 +49,8 @@ def plot_station_peaks(station_id: str, st_metrics: dict):
         df_h["date"] = pd.to_datetime(df_h["date"])
         
         # Plot lines
-        ax.plot(df_h["date"], df_h["actual"], color="#0284c7", linewidth=2.5, label="Actual Discharge (GloFAS)", zorder=4)
-        ax.plot(df_h["date"], df_h["pred_h1"], color="#9333ea", linestyle="--", linewidth=2, label="JalSanket ML (t+1d Median)", zorder=5)
+        ax.plot(df_h["date"], df_h["actual"], color="#0284c7", linewidth=2.5, label="GloFAS Reanalysis Discharge", zorder=4)
+        ax.plot(df_h["date"], df_h["pred_h1"], color="#9333ea", linestyle="--", linewidth=2, label="JalSanket ML (t+1d Forecast)", zorder=5)
         ax.fill_between(
             df_h["date"], df_h["pred_q10_h1"], df_h["pred_q90_h1"],
             color="#9333ea", alpha=0.18, label="JalSanket 80% Uncertainty Band [p10, p90]", zorder=2

@@ -1,6 +1,8 @@
 """
 Threshold calculation module for JalSanket.
-Fits Gumbel distribution (scipy.stats.gumbel_r) to annual maximum daily discharge (1984-2025).
+Fits Gumbel distribution (scipy.stats.gumbel_r) to PRE-TEST annual maximum
+daily discharge (1984-2020) so 2021-2025 out-of-sample test metrics never suffer
+from threshold leakage.
 Computes return periods:
 - Watch: >= 2-year return level (T=2, non-exceedance p=0.50)
 - Warning: >= 5-year return level (T=5, non-exceedance p=0.80)
@@ -19,6 +21,8 @@ from scipy import stats
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("jalsanket.thresholds")
 
+THRESHOLD_END_DATE = pd.Timestamp("2020-12-31")
+
 
 def compute_station_thresholds(station_id: str, csv_path: Path) -> Dict[str, Any]:
     if not csv_path.exists():
@@ -26,6 +30,8 @@ def compute_station_thresholds(station_id: str, csv_path: Path) -> Dict[str, Any
         
     df = pd.read_csv(csv_path)
     df["date"] = pd.to_datetime(df["date"])
+    # Strictly exclude the 2021-2025 out-of-sample test period when fitting thresholds
+    df = df[df["date"] <= THRESHOLD_END_DATE].copy()
     df["year"] = df["date"].dt.year
     
     # 1. Extract annual maximum discharge
@@ -69,7 +75,8 @@ def compute_station_thresholds(station_id: str, csv_path: Path) -> Dict[str, Any
     
     return {
         "station_id": station_id,
-        "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
+        "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
+        "fit_period": "1984-01-01 to 2020-12-31",
         "loc": round(float(loc), 3),
         "scale": round(float(scale), 3),
         "years_analyzed": int(years_count),
@@ -79,7 +86,10 @@ def compute_station_thresholds(station_id: str, csv_path: Path) -> Dict[str, Any
         "warning_threshold_5yr": round(q_5yr, 2),
         "danger_threshold_20yr": round(q_20yr, 2),
         "rising_fast_threshold_24h": round(rising_fast_threshold, 2),
-        "cwc_gauge_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+        "cwc_gauge_note": (
+            "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). "
+            "Not official CWC gauge warning/danger levels."
+        )
     }
 
 

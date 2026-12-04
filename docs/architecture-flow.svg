@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370" role="img" aria-label="JalSanket End-to-End Architecture Flow">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <style>
+      .flow-connector {
+        stroke-dasharray: 8 6;
+        animation: flowRight 1.4s linear infinite;
+      }
+      .node-pulse {
+        animation: nodeGlow 2.6s ease-in-out infinite;
+      }
+      @keyframes flowRight {
+        to { stroke-dashoffset: -28; }
+      }
+      @keyframes nodeGlow {
+        0%, 100% { opacity: 0.7; }
+        50% { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1200" height="370" rx="12" fill="url(#archBg)"/>
+
+  <!-- Header -->
+  <text x="40" y="42" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">JalSanket Architecture &amp; Real-Time Data Pipeline</text>
+  <text x="40" y="64" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="13">Zero paid weather API keys • Strict temporal isolation (≤ t) • Non-authoritative community alerts</text>
+
+  <!-- Animated Connectors -->
+  <g fill="none" stroke-width="2.5" stroke-linecap="round">
+    <line class="flow-connector" x1="278" y1="185" x2="330" y2="185" stroke="#38BDF8"/>
+    <line class="flow-connector" x1="582" y1="185" x2="634" y2="185" stroke="#A855F7"/>
+    <line class="flow-connector" x1="886" y1="185" x2="938" y2="185" stroke="#10B981"/>
+  </g>
+  <polygon points="330,185 320,179 320,191" fill="#38BDF8"/>
+  <polygon points="634,185 624,179 624,191" fill="#A855F7"/>
+  <polygon points="938,185 928,179 928,191" fill="#10B981"/>
+
+  <!-- Stage 1: Public Feeds -->
+  <g transform="translate(36, 92)">
+    <rect width="242" height="196" rx="8" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+    <rect width="242" height="34" rx="8" fill="#0369A1"/>
+    <circle class="node-pulse" cx="18" cy="17" r="4.5" fill="#7DD3FC"/>
+    <text x="32" y="22" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">1. PUBLIC HYDRO FEEDS</text>
+    <text x="16" y="60" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Open-Meteo Flood &amp; Weather</text>
+    <text x="16" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• GloFAS v4 (~5 km grid)</text>
+    <text x="16" y="102" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• ERA5 archive + live rain</text>
+    <text x="16" y="122" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• 30-min cache + CSV seed</text>
+    <rect x="16" y="146" width="210" height="34" rx="5" fill="#0F172A" stroke="#334155"/>
+    <text x="121" y="167" text-anchor="middle" fill="#38BDF8" font-family="ui-monospace, Consolas, monospace" font-size="11">ml/snap.py (5×5 River Snap)</text>
+  </g>
+
+  <!-- Stage 2: Leak-Free ML -->
+  <g transform="translate(340, 92)">
+    <rect width="242" height="196" rx="8" fill="#1E293B" stroke="#A855F7" stroke-width="1.5"/>
+    <rect width="242" height="34" rx="8" fill="#6B21A8"/>
+    <circle class="node-pulse" cx="18" cy="17" r="4.5" fill="#E9D5FF"/>
+    <text x="32" y="22" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">2. LEAK-FREE ML ENGINE</text>
+    <text x="16" y="60" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">HistGradientBoosting (t+1..3)</text>
+    <text x="16" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• 21 strictly causal lags (≤ t)</text>
+    <text x="16" y="102" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Monotonic p10 ≤ ŷ ≤ p90</text>
+    <text x="16" y="122" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Gumbel fit (1984–2020)</text>
+    <rect x="16" y="146" width="210" height="34" rx="5" fill="#0F172A" stroke="#334155"/>
+    <text x="121" y="167" text-anchor="middle" fill="#D8B4FE" font-family="ui-monospace, Consolas, monospace" font-size="11">models/*.joblib + metrics.json</text>
+  </g>
+
+  <!-- Stage 3: FastAPI Backend -->
+  <g transform="translate(644, 92)">
+    <rect width="242" height="196" rx="8" fill="#1E293B" stroke="#10B981" stroke-width="1.5"/>
+    <rect width="242" height="34" rx="8" fill="#047857"/>
+    <circle class="node-pulse" cx="18" cy="17" r="4.5" fill="#A7F3D0"/>
+    <text x="32" y="22" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">3. FASTAPI CONTROL CORE</text>
+    <text x="16" y="60" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Forecast, Replay &amp; Guardrails</text>
+    <text x="16" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Live / Replay Hindcast API</text>
+    <text x="16" y="102" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Rain flash-flood caveat</text>
+    <text x="16" y="122" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Snapshot log + OTP RBAC</text>
+    <rect x="16" y="146" width="210" height="34" rx="5" fill="#0F172A" stroke="#334155"/>
+    <text x="121" y="167" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="11">UCS-2 SMS Engine (≤134 chars)</text>
+  </g>
+
+  <!-- Stage 4: Community Layer -->
+  <g transform="translate(948, 92)">
+    <rect width="216" height="196" rx="8" fill="#1E293B" stroke="#F59E0B" stroke-width="1.5"/>
+    <rect width="216" height="34" rx="8" fill="#B45309"/>
+    <circle class="node-pulse" cx="18" cy="17" r="4.5" fill="#FDE68A"/>
+    <text x="32" y="22" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">4. LAST-MILE ACTION</text>
+    <text x="16" y="60" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Accessible UI &amp; Village Alerts</text>
+    <text x="16" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• 3-Tab Portal (EN/HI/BN)</text>
+    <text x="16" y="102" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• 5-Lang SMS (BN/HI/BHO/MAI)</text>
+    <text x="16" y="122" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11.5">• Voice Preview + 112 Help</text>
+    <rect x="16" y="146" width="184" height="34" rx="5" fill="#0F172A" stroke="#334155"/>
+    <text x="108" y="167" text-anchor="middle" fill="#FCD34D" font-family="ui-monospace, Consolas, monospace" font-size="11">Mock (Default) / Twilio / MSG91</text>
+  </g>
+
+  <!-- Footer Honesty Strip -->
+  <rect x="36" y="310" width="1128" height="36" rx="6" fill="#0F172A" stroke="#334155"/>
+  <text x="600" y="333" text-anchor="middle" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12.5">Honest Prototype Boundary: Complements CWC, IMD, NDMA &amp; SDMA advisories • Backtested on GloFAS reanalysis • SMS simulated by default • 2027 Village Pilot Planned</text>
+</svg>

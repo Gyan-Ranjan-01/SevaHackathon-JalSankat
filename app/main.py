@@ -36,6 +36,7 @@ from app.services.alert_service import AlertService
 from app.services.auth_service import AuthService, SESSION_TTL_SECONDS
 from app.services.forecast_service import ForecastService
 from app.services.open_meteo_client import OpenMeteoClient
+from app.services.snapshot_service import SnapshotService
 from app.services.station_service import StationService
 from app.services.subscriber_service import SubscriberService
 
@@ -63,6 +64,7 @@ forecast_service = ForecastService(station_service=station_service, client=open_
 alert_service = AlertService()
 auth_service = AuthService()
 subscriber_service = SubscriberService()
+snapshot_service = SnapshotService()
 
 # Alert Providers
 mock_provider = MockProvider()
@@ -133,12 +135,28 @@ def get_stations():
 @app.get("/api/station/{station_id}/live")
 def get_station_live(station_id: str):
     try:
-        return forecast_service.get_live_forecast(station_id)
+        res = forecast_service.get_live_forecast(station_id)
+        if res.get("is_live_data"):
+            snapshot_service.record_snapshot(res)
+        return res
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except Exception as e:
         logger.error(f"Live forecast failed for {station_id}: {e}")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+
+@app.get("/api/forecasts/snapshots")
+def get_forecast_snapshots(
+    station_id: Optional[str] = Query(None, description="Optional station ID filter"),
+    limit: int = Query(30, ge=1, le=200),
+):
+    items = snapshot_service.list_snapshots(station_id=station_id, limit=limit)
+    return {
+        "count": len(items),
+        "note": "Prospective daily snapshots logging JalSanket vs GloFAS operational forecasts for future verification.",
+        "snapshots": items,
+    }
 
 
 @app.get("/api/station/{station_id}/replay")

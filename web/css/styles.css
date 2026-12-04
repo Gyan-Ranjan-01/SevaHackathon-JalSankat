@@ -1098,3 +1098,249 @@ a:hover {
     overflow: hidden;
   }
 }
+
+.pilot-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 680px) {
+  .pilot-sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Collapsible Dropdown Boxes (Progressive Disclosure) */
+.gov-accordion {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+}
+
+.gov-accordion-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+  background-color: var(--color-bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  user-select: none;
+}
+
+.gov-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.gov-accordion-summary::after {
+  content: "▸";
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.gov-accordion[open] > .gov-accordion-summary::after {
+  transform: rotate(90deg);
+}
+
+.gov-accordion[open] > .gov-accordion-summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.gov-accordion-summary:hover {
+  background-color: var(--color-bg-page);
+}
+
+.gov-accordion-body {
+  padding: var(--space-4);
+}
+
+.gov-accordion-compact {
+  margin-top: var(--space-2);
+  margin-bottom: 0;
+  border-radius: var(--radius-sm);
+}
+
+.gov-accordion-compact > .gov-accordion-summary {
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+}
+
+.gov-accordion-compact > .gov-accordion-body {
+  padding: var(--space-2);
+}
+
+.gov-accordion-warning {
+  border-color: var(--color-warning-border);
+}
+
+.gov-accordion-warning > .gov-accordion-summary {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+/* Normal-Person Friendly Status Flow */
+.station-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 680px) {
+  .station-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.station-pick-card {
+  background-color: var(--color-bg-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  font-family: var(--font-family-base);
+}
+
+.station-pick-card:hover {
+  border-color: var(--color-link);
+  background-color: var(--color-bg-subtle);
+}
+
+.station-pick-card.selected {
+  border-color: var(--color-navy);
+  background-color: var(--color-bg-subtle);
+  box-shadow: inset 3px 0 0 var(--color-navy);
+}
+
+.station-pick-name {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+}
+
+.station-pick-sub {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.outlook-3day-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+@media (max-width: 620px) {
+  .outlook-3day-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.outlook-day-card {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.outlook-day-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+  margin-bottom: var(--space-1);
+}
+
+.outlook-day-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+}
+
+.plain-tips-list {
+  padding-left: 20px;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.plain-tips-list li {
+  margin-bottom: 4px;
+}
+
+.map-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
+}
+
+.map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-dot-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.map-dot-green { background-color: #10b981; }
+.map-dot-yellow { background-color: #f59e0b; }
+.map-dot-orange { background-color: #f97316; }
+.map-dot-red { background-color: #ef4444; }
+.map-dot-ring {
+  background-color: transparent;
+  border: 3px solid var(--color-navy);
+}
+
+.map-river-label {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid #0B3D6E;
+  color: #1A1A1A;
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.map-river-label::before {
+  display: none;
+}
+
+@media print {
+  .utility-bar,
+  .primary-nav,
+  .btn-row,
+  #btn-refresh-logs,
+  #btn-refresh-snapshots {
+    display: none !important;
+  }
+}

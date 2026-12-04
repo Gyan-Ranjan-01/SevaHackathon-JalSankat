@@ -20,7 +20,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from ml.features import build_features_df, FEATURE_COLUMNS, EPSILON
+from ml.features import build_features_df, enforce_quantile_order, FEATURE_COLUMNS, EPSILON
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("jalsanket.evaluate")
@@ -126,6 +126,11 @@ def evaluate_station(station: Dict[str, Any]) -> Dict[str, Any]:
         
         pred_log_q90 = h_models["q90"].predict(X_test)
         pred_raw_q90 = np.maximum(0.0, np.exp(pred_log_q90) - EPSILON)
+
+        # Enforce strict monotonic ordering p10 <= point <= p90 (zero quantile crossings)
+        pred_raw_q10, pred_raw_point, pred_raw_q90 = enforce_quantile_order(
+            pred_raw_q10, pred_raw_point, pred_raw_q90
+        )
         
         df_test[f"pred_ml_h{h}"] = pred_raw_point
         df_test[f"pred_q10_h{h}"] = pred_raw_q10
@@ -133,9 +138,15 @@ def evaluate_station(station: Dict[str, Any]) -> Dict[str, Any]:
         df_test[f"pred_q90_h{h}"] = pred_raw_q90
         df_test[f"pred_persist_h{h}"] = y_pred_persist
         
-        # Uncertainty coverage: % of obs within [q10, q90]
+        # Uncertainty coverage & sharpness/width: [p10, p90]
         in_interval = (y_true_raw >= pred_raw_q10) & (y_true_raw <= pred_raw_q90)
         coverage_all = float(np.mean(in_interval))
+        coverage_monsoon = float(np.mean(in_interval[monsoon_mask]))
+        interval_widths = pred_raw_q90 - pred_raw_q10
+        mean_width_all = float(np.mean(interval_widths))
+        median_width_all = float(np.median(interval_widths))
+        mean_width_monsoon = float(np.mean(interval_widths[monsoon_mask]))
+        crossing_count = int(np.sum((pred_raw_q10 > pred_raw_point) | (pred_raw_point > pred_raw_q90)))
         
         # 1. Overall Metrics
         nse_ml = calc_nse(y_true_raw, pred_raw_point)
@@ -185,7 +196,12 @@ def evaluate_station(station: Dict[str, Any]) -> Dict[str, Any]:
             },
             "uncertainty_p10_p90": {
                 "nominal_coverage": 0.80,
-                "empirical_coverage": round(coverage_all, 3)
+                "empirical_coverage": round(coverage_all, 3),
+                "monsoon_coverage": round(coverage_monsoon, 3),
+                "mean_width_m3s": round(mean_width_all, 1),
+                "median_width_m3s": round(median_width_all, 1),
+                "monsoon_mean_width_m3s": round(mean_width_monsoon, 1),
+                "crossing_violations": crossing_count,
             },
             "events_watch_level": events_watch,
             "events_warning_level": events_warning
@@ -263,16 +279,18 @@ def generate_model_card(metrics_all: Dict[str, Any]) -> str:
         "",
         "## 2. Temporal Splitting Protocol",
         "Temporal splits are used to prevent time-series data leakage:",
-        "- **Training Period**: 1984-01-01 to 2016-12-31 (~33 years, 12,053 daily records)",
-        "- **Validation Period (Hyperparameter Tuning)**: 2017-01-01 to 2020-12-31 (4 years, 1,461 daily records)",
-        "- **Out-of-Sample Test Period (Backtest)**: 2021-01-01 to 2025-12-31 (5 years, 1,826 daily records)",
+        "- **Training Period**: 1984-01-01 to 2016-12-31 (~33 years)",
+        "- **Validation Period (Config Selection)**: 2017-01-01 to 2020-12-31 (4 years)",
+        "- **Final Pre-Test Fit**: 1984-01-01 to 2020-12-31 (Train + Val combined after selection)",
+        "- **Gumbel Threshold Calibration**: 1984-01-01 to 2020-12-31 (strictly pre-test; 37 annual maxima)",
+        "- **Out-of-Sample Test Period (Backtest)**: 2021-01-01 to 2025-12-31 (5 years, 1,823 evaluated test days)",
         "",
         "## 3. Station Performance Matrix (Test Period 2021-2025)",
         "",
-        "### 3A. All Days Performance",
+        "### 3A. All Days Performance & Interval Width",
         "",
-        "| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
+        "| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Cov. | Mean Width (m³/s) |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     ]
     
     for st_id, st_metrics in metrics_all.items():
@@ -281,46 +299,76 @@ def generate_model_card(metrics_all: Dict[str, Any]) -> str:
         basin = st_metrics.get("basin", "Basin")
         for h_key, h_data in st_metrics["horizons"].items():
             all_d = h_data["all_days"]
-            cov = h_data["uncertainty_p10_p90"]["empirical_coverage"]
+            unc = h_data["uncertainty_p10_p90"]
+            cov = unc["empirical_coverage"]
+            width = unc.get("mean_width_m3s", 0.0)
             lines.append(
-                f"| **{st_name}** | {river} | {basin} | {h_key} | **{all_d['nse_ml']:.3f}** | {all_d['nse_persistence']:.3f} | {all_d['rmse_ml_m3s']:.1f} | {all_d['mae_ml_m3s']:.1f} | {cov*100:.1f}% |"
+                f"| **{st_name}** | {river} | {basin} | {h_key} | **{all_d['nse_ml']:.3f}** | {all_d['nse_persistence']:.3f} | {all_d['rmse_ml_m3s']:.1f} | {all_d['mae_ml_m3s']:.1f} | {cov*100:.1f}% | {width:.1f} |"
             )
 
     lines.extend([
         "",
         "### 3B. Monsoon Season Only (June–October) & Flood Event Skill",
         "",
-        "| Station | Horizon | Jun–Oct NSE (ML) | Jun–Oct NSE (Persist) | Jun–Oct RMSE | Jun–Oct MAE | Watch POD / FAR / CSI | Warning POD / FAR / CSI |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        "| Station | Horizon | Jun–Oct NSE (ML) | Jun–Oct NSE (Persist) | Jun–Oct RMSE | Jun–Oct MAE | Jun–Oct Cov. | Watch POD / FAR / CSI | Warning POD / FAR / CSI |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     ])
 
     for st_id, st_metrics in metrics_all.items():
         st_name = st_metrics["station_name"]
         for h_key, h_data in st_metrics["horizons"].items():
             mon = h_data["monsoon_june_oct"]
+            unc = h_data["uncertainty_p10_p90"]
+            mcov = unc.get("monsoon_coverage", unc["empirical_coverage"])
             ew = h_data["events_watch_level"]
             ewarn = h_data["events_warning_level"]
             lines.append(
                 f"| **{st_name}** | {h_key} | **{mon['nse_ml']:.3f}** | {mon['nse_persistence']:.3f} | "
-                f"{mon['rmse_ml_m3s']:.1f} | {mon['mae_ml_m3s']:.1f} | "
+                f"{mon['rmse_ml_m3s']:.1f} | {mon['mae_ml_m3s']:.1f} | {mcov*100:.1f}% | "
                 f"{ew['pod']:.2f} / {ew['far']:.2f} / {ew['csi']:.2f} | "
                 f"{ewarn['pod']:.2f} / {ewarn['far']:.2f} / {ewarn['csi']:.2f} |"
             )
-            
+
+    # Dynamically summarize results from metrics_all (never hardcode stale figures)
+    t1_losses = []
+    t1_wins = []
+    t23_wins = []
+    t23_losses = []
+    covs = []
+    for st_m in metrics_all.values():
+        s_name = st_m["station_name"]
+        h1 = st_m["horizons"]["t+1d"]["all_days"]
+        if h1["nse_ml"] >= h1["nse_persistence"]:
+            t1_wins.append(f"{s_name} (`{h1['nse_ml']:.3f}` vs `{h1['nse_persistence']:.3f}`)")
+        else:
+            t1_losses.append(f"{s_name} (`{h1['nse_ml']:.3f}` vs `{h1['nse_persistence']:.3f}`)")
+        for h_k in ("t+2d", "t+3d"):
+            hd = st_m["horizons"][h_k]["all_days"]
+            if hd["nse_ml"] >= hd["nse_persistence"]:
+                t23_wins.append(f"{s_name} {h_k}")
+            else:
+                t23_losses.append(f"{s_name} {h_k}")
+        for h_d in st_m["horizons"].values():
+            covs.append(h_d["uncertainty_p10_p90"]["empirical_coverage"] * 100.0)
+
+    cov_min = min(covs) if covs else 0.0
+    cov_max = max(covs) if covs else 0.0
+
     lines.extend([
         "",
         "## 4. Honest Assessment: Model vs Persistence Baseline",
-        "In river hydrology, persistence ($Q_{t+h} = Q_t$) is a notoriously strong baseline for short 1-day lead times due to catchment storage and channel routing inertia.",
+        "In river hydrology, persistence ($Q_{t+h} = Q_t$) is a strong baseline at 1-day lead time due to channel routing inertia.",
         "",
-        "- **1-Day Lead Time (t+1d)**: On Darakeswar at Arambagh (`0.970` vs `0.976` persistence NSE) and Damodar near Udaynarayanpur (`0.971` vs `0.976`), the ML point model **does not beat** persistence on overall NSE during steady baseflow/recession periods, while slightly edging persistence on Kosi (`0.999` vs `0.997`) and Gandak (`0.998` vs `0.996`).",
-        "- **2-Day and 3-Day Lead Times (t+2d, t+3d)**: The ML gradient boosting model consistently outperforms the persistence baseline across **all 4 stations** as channel memory decays and cumulative upstream ERA5 rainfall drives hydrological response.",
-        "- **Calibrated Uncertainty Bounds**: Quantile regression at $p_{10}$ and $p_{90}$ achieves 75.5%–83.6% empirical coverage across the test period, providing emergency planners with an honest confidence envelope rather than false single-point precision.",
+        f"- **1-Day Lead Time (t+1d)**: ML trails persistence on {', '.join(t1_losses) if t1_losses else 'none'} and leads on {', '.join(t1_wins) if t1_wins else 'none'}.",
+        f"- **2-Day and 3-Day Lead Times (t+2d, t+3d)**: ML outperforms persistence on {len(t23_wins)}/{len(t23_wins)+len(t23_losses)} station-horizon pairs"
+        + (f" (trails on {', '.join(t23_losses)})." if t23_losses else " across all 4 stations."),
+        f"- **Calibrated & Non-Crossing Uncertainty Bounds**: Enforcing monotonic ordering ($p_{{10}} \\le \\hat{{y}} \\le p_{{90}}$) yields zero crossing violations and empirical coverage of **{cov_min:.1f}%–{cov_max:.1f}%** across all days.",
         "",
         "## 5. Known Limitations & Roadmap",
-        "1. **GloFAS Spatial Resolution**: GloFAS v4 operates at ~0.05° (~5 km) grid resolution. Localized embankment breaches and micro-topography are not resolved.",
-        "2. **Dam Operations / Human Regulation**: Discharges from DVC dams (Maithon, Panchet) on the Damodar are artificially regulated. Without real-time dam release telemetry, unannounced dam releases cause model prediction lag.",
-        "3. **Absence of Real-time CWC Gauges**: Public CWC telemetry is currently unintegrated. Thresholds are model-relative Gumbel return levels.",
-        "4. **Roadmap**: Sentinel-1 Synthetic Aperture Radar (SAR) flood extent inundation mapping is planned for Phase 2."
+        "1. **GloFAS Spatial Resolution (~5 km)**: Global grids cannot resolve localized embankment breaches, rapid convective flash floods, or intra-village topography.",
+        "2. **Dam Operations / Human Regulation**: Lower Damodar flows are regulated by DVC reservoirs (Maithon, Panchet, Durgapur); unannounced gate releases cause prediction lag.",
+        "3. **No Historical Operational GloFAS Archive via Open-Meteo**: Open-Meteo's historical Flood API serves GloFAS reanalysis, not archived past 1–3 day operational GloFAS forecast issuances; therefore historical backtesting compares against persistence on reanalysis, while prospective live logging tracks future GloFAS-vs-JalSanket comparisons.",
+        "4. **Absence of Real-time CWC Gauges & Live SMS**: CWC physical gauge telemetry, Sentinel-1 SAR inundation mapping, and TRAI DLT commercial SMS registration belong to the proposed pilot/Phase 2 roadmap."
     ])
     
     return "\n".join(lines)

@@ -6,34 +6,88 @@
     "ucs2_multi_segment_limit": 67,
     "max_segments": 2
   },
+  "localization": {
+    "rivers": {
+      "bn": {
+        "Darakeswar": "দ্বারকেশ্বর",
+        "Damodar": "দামোদর",
+        "Kosi": "কোশী",
+        "Gandak": "গণ্ডক"
+      },
+      "devanagari": {
+        "Darakeswar": "द्वारकेश्वर",
+        "Damodar": "दामोदर",
+        "Kosi": "कोसी",
+        "Gandak": "गंडक"
+      }
+    },
+    "villages": {
+      "bn": {
+        "Arambagh": "আরামবাগ",
+        "Goghat": "গোঘাট",
+        "Khanakul": "খানাকুল",
+        "Pursurah": "পুরশুড়া",
+        "Udaynarayanpur": "উদয়নারায়ণপুর",
+        "Amta": "আমতা",
+        "Kursela": "কুরসেলা",
+        "Baltara": "বলতারা",
+        "Hajipur": "হাজিপুর",
+        "Sonepur": "সোনপুর"
+      },
+      "devanagari": {
+        "Arambagh": "आरामबाग",
+        "Goghat": "गोघाट",
+        "Khanakul": "खानाकुल",
+        "Pursurah": "पुरशुरा",
+        "Udaynarayanpur": "उदयनारायणपुर",
+        "Amta": "आमता",
+        "Kursela": "कुरसेला",
+        "Baltara": "बलतारा",
+        "Hajipur": "हाजीपुर",
+        "Sonepur": "सोनपुर"
+      }
+    },
+    "windows": {
+      "bn": {
+        "0-24": "২৪ ঘণ্টা",
+        "24-48": "২৪-৪৮ ঘণ্টা",
+        "48-72": "৪৮-৭২ ঘণ্টা"
+      },
+      "devanagari": {
+        "0-24": "24 घंटे",
+        "24-48": "24-48 घंटे",
+        "48-72": "48-72 घंटे"
+      }
+    }
+  },
   "templates": {
     "watch": {
       "en": {
-        "text": "JalSanket WATCH: {river} river rising near {village}. Flood possible in {window}. Secure livestock & papers. Dial {emergency}.",
+        "text": "JalSanket Advisory (WATCH): {river} rising near {village} ({window}). Secure cattle & papers. Follow local updates. Help: {emergency}",
         "language_name": "English",
         "script": "Latin",
         "status": "DRAFT - needs native-speaker review"
       },
       "bn": {
-        "text": "জলসংকেত নজরদারি: {village}-এ {river} নদীর জল বাড়ছে। {window}-এ প্লাবন সম্ভব। গবাদিপশু ও জরুরি নথি নিরাপদ রাখুন। জরুরি: {emergency}",
+        "text": "জলসংকেত বার্তা (নজরদারি): {village}-এ {river} জল বাড়ছে ({window})। পশু ও নথি নিরাপদে রাখুন। সরকারি বার্তা দেখুন। {emergency}",
         "language_name": "বাংলা (Bengali)",
         "script": "Bengali",
         "status": "DRAFT - needs native-speaker review"
       },
       "hi": {
-        "text": "जलसंकेत सतर्कता: {village} में {river} का जलस्तर बढ़ रहा है। {window} में बाढ़ संभव। मवेशी व कागजात सुरक्षित रखें। डायल: {emergency}",
+        "text": "जलसंकेत सूचना (सतर्कता): {village} पास {river} बढ़ रही ({window})। मवेशी व कागज सुरक्षित रखें। प्रशासन सुनें। मदद: {emergency}",
         "language_name": "हिन्दी (Hindi)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "bho": {
-        "text": "जलसंकेत चेतावनी: {village} में {river} के पानी बढ़ रहल बा। {window} में बाढ़ आ सकत बा। मवेशी अउर कागज बचाईं। फोन: {emergency}",
+        "text": "जलसंकेत सूचना (सतर्क): {village} पास {river} पानी बढ़ रहल बा ({window})। मवेशी-कागज बचाईं। पंचायत के सुनीं। मदद: {emergency}",
         "language_name": "भोजपुरी (Bhojpuri)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "mai": {
-        "text": "जलसंकेत सतर्कता: {village} लग {river} नदीक पान बढ़ि रहल अछि। {window} मे बाढ़िक सम्भावना। मवेशी, कागजात सुरक्षित करू। फोन: {emergency}",
+        "text": "जलसंकेत सूचना (सतर्क): {village} लग {river} पानि बढ़ि रहल अछि ({window})। मवेशी-कागज सुरक्षित करू। प्रशासन मानू। मदद: {emergency}",
         "language_name": "मैथिली (Maithili)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
@@ -41,31 +95,31 @@
     },
     "warning": {
       "en": {
-        "text": "JalSanket WARNING: {river} flood expected at {village} in {window}. Move children & elderly to shelter. Dial {emergency}.",
+        "text": "JalSanket ALERT (WARNING): {river} flood risk at {village} ({window}). Move elderly, kids & cattle via safe route. Follow admin. {emergency}",
         "language_name": "English",
         "script": "Latin",
         "status": "DRAFT - needs native-speaker review"
       },
       "bn": {
-        "text": "জলসংকেত সতর্কতা: {window}-এ {village}-এ {river} নদীর বন্যা আসছে। শিশু ও প্রবীণদের আশ্রয়ে পাঠান। জলে নামবেন না। জরুরি: {emergency}",
+        "text": "জলসংকেত সতর্কতা: {window}-এ {village}-এ {river} বন্যার ঝুঁকি। শিশু-প্রবীণদের নিরাপদ পথে আশ্রয়ে নিন। জলে নামবেন না। {emergency}",
         "language_name": "বাংলা (Bengali)",
         "script": "Bengali",
         "status": "DRAFT - needs native-speaker review"
       },
       "hi": {
-        "text": "जलसंकेत चेतावनी: {window} में {village} के पास {river} की बाढ़ की आशंका। वृद्धों व बच्चों को शरणस्थल ले जाएं। आपातकाल: {emergency}",
+        "text": "जलसंकेत चेतावनी: {window} में {village} में {river} बाढ़ खतरा। बच्चे-बुजुर्ग सुरक्षित राह आश्रय जाएं। पानी में न जाएं। {emergency}",
         "language_name": "हिन्दी (Hindi)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "bho": {
-        "text": "जलसंकेत चेतावनी: {village} में {window} तक {river} के बाढ़ आवे के बा। लईकन-बुजुर्गन के शिविर भेजीं। पानी में मत जाईं। फोन: {emergency}",
+        "text": "जलसंकेत चेतावनी: {window} में {village} में {river} बाढ़ डर। लईका-बुजुर्ग सुरक्षित रस्ता ऊंच जगह जाईं। पानी में मत जाईं। {emergency}",
         "language_name": "भोजपुरी (Bhojpuri)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "mai": {
-        "text": "जलसंकेत चेतावनी: {window} मे {village} मे {river} नदीक बाढ़िक आशंका। वृद्ध व बच्चाकेँ आश्रयस्थल लऽ जाउ। फोन: {emergency}",
+        "text": "जलसंकेत चेतावनी: {window} मे {village} मे {river} बाढ़ि खतरा। बच्चा-बुजुर्गकेँ सुरक्षित राह आश्रय जाउ। पानि मे नहि जाउ। {emergency}",
         "language_name": "मैथिली (Maithili)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
@@ -73,31 +127,31 @@
     },
     "danger": {
       "en": {
-        "text": "JalSanket DANGER: Severe {river} flooding at {village} in {window}! Evacuate to high ground immediately. Avoid floodwater. Dial {emergency}.",
+        "text": "JalSanket SEVERE ALERT: High {river} risk at {village} ({window})! Move to high ground via safe road. Follow local admin & {emergency}.",
         "language_name": "English",
         "script": "Latin",
         "status": "DRAFT - needs native-speaker review"
       },
       "bn": {
-        "text": "জলসংকেত চরম বিপদ: {window}-এ {village}-এ {river} নদীর ভয়ঙ্কর বন্যা! এখনই উঁচু আশ্রয়ে যান। বানের জলে নামবেন না। জরুরি: {emergency}",
+        "text": "জলসংকেত জরুরি সতর্কতা: {window}-এ {village}-এ {river} প্রবল বন্যা ঝুঁকি! নিরাপদ পথে উঁচু আশ্রয়ে যান। প্রশাসন ও {emergency} মানুন।",
         "language_name": "বাংলা (Bengali)",
         "script": "Bengali",
         "status": "DRAFT - needs native-speaker review"
       },
       "hi": {
-        "text": "जलसंकेत ख़तरा: {window} में {village} में {river} की भारी बाढ़! तुरंत ऊंचे स्थान पर जाएं। बाढ़ के पानी में न जाएं। आपातकाल: {emergency}",
+        "text": "जलसंकेत गंभीर चेतावनी: {window} में {village} में {river} भारी बाढ़ खतरा! सुरक्षित राह ऊंचे आश्रय जाएं। प्रशासन सुनें। {emergency}",
         "language_name": "हिन्दी (Hindi)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "bho": {
-        "text": "जलसंकेत भारी ख़तरा: {village} में {window} में {river} के भारी बाढ़! तुरंत ऊंच जगह भागीं। बाढ़ के पानी में मत जाईं। फोन: {emergency}",
+        "text": "जलसंकेत भारी चेतावनी: {window} में {village} में {river} भारी बाढ़ खतरा! सुरक्षित राह ऊंच जगह जाईं। प्रशासन मानीं। {emergency}",
         "language_name": "भोजपुरी (Bhojpuri)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"
       },
       "mai": {
-        "text": "जलसंकेत भारी खतरा: {window} मे {village} मे {river} नदीक भयंकर बाढ़ि! तुरन्त उच्च स्थान पर जाउ। पान मे नहि जाउ। फोन: {emergency}",
+        "text": "जलसंकेत गंभीर चेतावनी: {window} मे {village} मे {river} भारी बाढ़ि खतरा! सुरक्षित राह उच्च स्थान जाउ। प्रशासन मानू। {emergency}",
         "language_name": "मैथिली (Maithili)",
         "script": "Devanagari",
         "status": "DRAFT - needs native-speaker review"

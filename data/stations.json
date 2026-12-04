@@ -6,16 +6,17 @@
     "basin": "Rupnarayan-Darakeswar Basin",
     "district": "Hooghly",
     "state": "West Bengal",
-    "approx_lat": 22.88,
-    "approx_lon": 87.78,
-    "snapped_lat": 22.775,
-    "snapped_lon": 87.875,
-    "queried_lat": 22.78,
-    "queried_lon": 87.88,
-    "grid_search_mean_q": 182.1,
-    "grid_search_max_q": 431.51,
+    "approx_lat": 22.98,
+    "approx_lon": 87.72,
+    "snapped_lat": 22.925,
+    "snapped_lon": 87.725,
+    "queried_lat": 22.93,
+    "queried_lon": 87.72,
+    "grid_search_mean_q": 77.94,
+    "grid_search_max_q": 248.46,
     "flagged": false,
     "flag_reason": null,
+    "channel_note": "Snapped upstream of the Mundeswari-Damodar confluence so Darakeswar discharge remains distinct from Lower Damodar.",
     "villages": [
       "Arambagh",
       "Goghat",
@@ -23,12 +24,12 @@
       "Pursurah"
     ],
     "thresholds": {
-      "watch": 906.45,
-      "warning": 1750.65,
-      "danger": 2845.72,
-      "rising_fast_24h": 136.0,
-      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
-      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+      "watch": 284.1,
+      "warning": 571.98,
+      "danger": 945.42,
+      "rising_fast_24h": 48.1,
+      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
+      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -48,17 +49,18 @@
     "grid_search_max_q": 438.54,
     "flagged": false,
     "flag_reason": null,
+    "channel_note": "Lower Damodar / Mundeswari reach; heavily influenced by DVC reservoir gate releases (Maithon, Panchet, Durgapur).",
     "villages": [
       "Udaynarayanpur",
       "Amta"
     ],
     "thresholds": {
-      "watch": 903.9,
-      "warning": 1744.49,
-      "danger": 2834.87,
-      "rising_fast_24h": 135.6,
-      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
-      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+      "watch": 828.98,
+      "warning": 1625.3,
+      "danger": 2658.27,
+      "rising_fast_24h": 124.3,
+      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
+      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -78,17 +80,18 @@
     "grid_search_max_q": 39083.09,
     "flagged": false,
     "flag_reason": null,
+    "channel_note": "Snapped to Kosi main stem near Kursela; global ~5 km grids do not resolve local embankment breaches.",
     "villages": [
       "Kursela",
       "Baltara"
     ],
     "thresholds": {
-      "watch": 39227.75,
-      "warning": 57285.05,
-      "danger": 90635.31,
-      "rising_fast_24h": 5884.2,
-      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
-      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+      "watch": 34792.83,
+      "warning": 54672.1,
+      "danger": 87518.08,
+      "rising_fast_24h": 5218.9,
+      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
+      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -108,17 +111,18 @@
     "grid_search_max_q": 29852.82,
     "flagged": false,
     "flag_reason": null,
+    "channel_note": "Snapped to Gandak main stem near Hajipur/Sonepur.",
     "villages": [
       "Hajipur",
       "Sonepur"
     ],
     "thresholds": {
-      "watch": 30102.88,
-      "warning": 46018.22,
-      "danger": 72920.54,
-      "rising_fast_24h": 4515.4,
-      "method": "Gumbel (GEV Type I) fit to annual maximum discharge (1984-2025)",
-      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis. Will be replaced by official CWC warning/danger levels upon gauge data integration."
+      "watch": 28628.49,
+      "warning": 43753.37,
+      "danger": 70145.16,
+      "rising_fast_24h": 4294.3,
+      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
+      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
     }
   }
 ]

@@ -1,65 +1,137 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="JalSanket Flood Early Warning Hero Banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" role="img" aria-label="JalSanket Flood Early Warning Hero Banner">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#07294B"/>
-      <stop offset="100%" stop-color="#0B3D6E"/>
+      <stop offset="0%" stop-color="#061E38"/>
+      <stop offset="55%" stop-color="#0B3D6E"/>
+      <stop offset="100%" stop-color="#0E4D8A"/>
     </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.12"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.18"/>
+    </linearGradient>
+    <style>
+      .draw-line {
+        stroke-dasharray: 660;
+        stroke-dashoffset: 660;
+        animation: drawCurve 3.2s ease-in-out infinite alternate;
+      }
+      .pulse-dot {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pulseGlow 2.4s ease-in-out infinite;
+      }
+      .pulse-ring {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: ripple 2.4s ease-out infinite;
+      }
+      .wave-flow {
+        animation: waveShift 3s ease-in-out infinite alternate;
+      }
+      .live-blink {
+        animation: blinkDot 1.6s ease-in-out infinite;
+      }
+      @keyframes drawCurve {
+        0% { stroke-dashoffset: 660; }
+        65%, 100% { stroke-dashoffset: 0; }
+      }
+      @keyframes pulseGlow {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.25); opacity: 0.85; }
+      }
+      @keyframes ripple {
+        0% { transform: scale(0.9); opacity: 0.85; }
+        100% { transform: scale(2.3); opacity: 0; }
+      }
+      @keyframes waveShift {
+        0% { transform: translateX(-2px); }
+        100% { transform: translateX(3px); }
+      }
+      @keyframes blinkDot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+      }
+    </style>
   </defs>
 
-  <rect width="1200" height="260" rx="8" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="10" fill="url(#bg)"/>
 
-  <!-- Subtle Grid Lines -->
-  <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
-    <line x1="60" y1="55" x2="1140" y2="55"/>
-    <line x1="60" y1="105" x2="1140" y2="105"/>
-    <line x1="60" y1="155" x2="1140" y2="155"/>
-    <line x1="60" y1="205" x2="1140" y2="205"/>
-    <line x1="720" y1="30" x2="720" y2="230"/>
-    <line x1="880" y1="30" x2="880" y2="230"/>
-    <line x1="1040" y1="30" x2="1040" y2="230"/>
+  <!-- Subtle Technical Grid Lines -->
+  <g stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1">
+    <line x1="56" y1="60" x2="1144" y2="60"/>
+    <line x1="56" y1="110" x2="1144" y2="110"/>
+    <line x1="56" y1="160" x2="1144" y2="160"/>
+    <line x1="56" y1="210" x2="1144" y2="210"/>
+    <line x1="660" y1="32" x2="660" y2="242"/>
+    <line x1="820" y1="32" x2="820" y2="242"/>
+    <line x1="980" y1="32" x2="980" y2="242"/>
+    <line x1="1140" y1="32" x2="1140" y2="242"/>
   </g>
 
-  <!-- Threshold Line (Warning / Danger) -->
-  <line x1="610" y1="88" x2="1145" y2="88" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,6" stroke-opacity="0.75"/>
-  <text x="1140" y="80" text-anchor="end" fill="#FCD34D" font-family="system-ui, sans-serif" font-size="11" font-weight="600">5-YR WARNING THRESHOLD</text>
+  <!-- Threshold Lines -->
+  <line x1="610" y1="96" x2="1145" y2="96" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,6" stroke-opacity="0.8"/>
+  <text x="1140" y="88" text-anchor="end" fill="#FCD34D" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="600">5-YR WARNING THRESHOLD (PRE-TEST 1984–2020)</text>
 
-  <!-- Calibrated p10-p90 Uncertainty Ribbon -->
-  <path d="M 620 198 C 700 185, 760 150, 825 98 C 880 56, 940 58, 995 104 C 1055 152, 1100 164, 1140 168 L 1140 206 C 1100 202, 1055 192, 995 154 C 940 118, 880 120, 825 148 C 760 182, 700 206, 620 212 Z" fill="#38BDF8" fill-opacity="0.22"/>
+  <line x1="610" y1="148" x2="1145" y2="148" stroke="#FDE047" stroke-width="1" stroke-dasharray="4,6" stroke-opacity="0.45"/>
+  <text x="1140" y="141" text-anchor="end" fill="#FEF08A" font-family="ui-monospace, Consolas, monospace" font-size="10" opacity="0.75">2-YR WATCH</text>
 
-  <!-- Forecast Hydrograph Median Line -->
-  <path d="M 620 205 C 700 195, 760 166, 825 123 C 880 88, 940 88, 995 129 C 1055 172, 1100 183, 1140 187" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Non-Crossing p10-p90 Uncertainty Ribbon -->
+  <path d="M 620 206 C 700 192, 760 156, 825 104 C 880 60, 940 62, 995 108 C 1055 158, 1100 172, 1140 176 L 1140 214 C 1100 210, 1055 198, 995 158 C 940 122, 880 124, 825 152 C 760 186, 700 212, 620 218 Z" fill="url(#ribbonGrad)"/>
 
-  <!-- Station Nodes on Curve -->
+  <!-- Base Ghost Curve -->
+  <path d="M 620 212 C 700 202, 760 172, 825 129 C 880 94, 940 94, 995 135 C 1055 178, 1100 191, 1140 195" fill="none" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Animated Drawing Forecast Hydrograph -->
+  <path class="draw-line" d="M 620 212 C 700 202, 760 172, 825 129 C 880 94, 940 94, 995 135 C 1055 178, 1100 191, 1140 195" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Station Nodes & Pulsing Crest Alert Beacon -->
   <g fill="#FFFFFF" stroke="#38BDF8" stroke-width="2.5">
-    <circle cx="725" cy="176" r="5"/>
-    <circle cx="825" cy="123" r="5.5"/>
-    <circle cx="912" cy="91" r="6"/>
-    <circle cx="995" cy="129" r="5"/>
+    <circle cx="725" cy="182" r="4.5"/>
+    <circle cx="825" cy="129" r="5"/>
+    <circle class="pulse-ring" cx="912" cy="97" r="7" fill="none" stroke="#F59E0B" stroke-width="2"/>
+    <circle class="pulse-dot" cx="912" cy="97" r="6" fill="#F59E0B" stroke="#FFFFFF"/>
+    <circle cx="995" cy="135" r="4.5"/>
   </g>
 
   <!-- Left Title Block -->
-  <g transform="translate(56, 52)">
-    <rect x="0" y="0" width="46" height="46" rx="6" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
-    <path d="M10 31c4-3 7.5-3 11.5 0s7.5 3 11.5 0 4-2 5-1.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M10 37c4-3 7.5-3 11.5 0s7.5 3 11.5 0 4-2 5-1.5" fill="none" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
-    <path d="M23 11v14M18 16h10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <g transform="translate(56, 44)">
+    <!-- Seva Hackathon Pill -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="352" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.1" stroke="#38BDF8" stroke-opacity="0.35"/>
+      <circle class="live-blink" cx="14" cy="12" r="4" fill="#10B981"/>
+      <text x="26" y="16" fill="#BAE6FD" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.5">SEVA FIRST CHALLENGE • BIHAR &amp; WEST BENGAL</text>
+    </g>
 
-    <text x="64" y="23" fill="#93C5FD" font-family="system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="0.8">WEST BENGAL &amp; BIHAR • GLOFAS + ERA5</text>
-    <text x="64" y="45" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="22" font-weight="700">JalSanket (জলসংকেত / जलसंकेत)</text>
+    <!-- Brand Mark + Title -->
+    <g transform="translate(0, 38)">
+      <rect x="0" y="0" width="50" height="50" rx="8" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.28"/>
+      <g class="wave-flow">
+        <path d="M10 33c4.5-3.2 8-3.2 12.5 0s8 3.2 12.5 0 4.5-2.2 5.5-1.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M10 40c4.5-3.2 8-3.2 12.5 0s8 3.2 12.5 0 4.5-2.2 5.5-1.5" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <path d="M25 11v15M19 17h12" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
 
-    <text x="0" y="84" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Basin-Scale Flood Early Warning</text>
-    <text x="0" y="114" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="16">1–3 day calibrated discharge forecasts and UCS-2 multilingual village alerts</text>
+      <text x="66" y="21" fill="#93C5FD" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="0.6">GLOFAS v4 + ERA5 • LEAK-FREE ML</text>
+      <text x="66" y="47" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="700">JalSanket (জলসংকেত / जलसंकेत)</text>
+    </g>
 
-    <!-- Bottom Pill Specs (Clean Rects) -->
-    <g transform="translate(0, 138)" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">
-      <rect x="0" y="0" width="126" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
+    <text x="0" y="122" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="700">Community Flood Early-Warning Portal</text>
+    <text x="0" y="149" fill="#CBD5E1" font-family="system-ui, -apple-system, sans-serif" font-size="15">1–3 day river outlooks, non-crossing p10–p90 intervals &amp; ≤134-char local alerts</text>
+
+    <!-- Spec Pills -->
+    <g transform="translate(0, 168)" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="600">
+      <rect x="0" y="0" width="126" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.13"/>
       <text x="63" y="17" text-anchor="middle" fill="#E2E8F0">4 RIVER BASINS</text>
 
-      <rect x="136" y="0" width="136" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
-      <text x="204" y="17" text-anchor="middle" fill="#E2E8F0">t+1d .. t+3d ML</text>
+      <rect x="136" y="0" width="132" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.13"/>
+      <text x="202" y="17" text-anchor="middle" fill="#E2E8F0">t+1d .. t+3d ML</text>
 
-      <rect x="282" y="0" width="154" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.12"/>
-      <text x="359" y="17" text-anchor="middle" fill="#E2E8F0">5 ALERT LANGUAGES</text>
+      <rect x="278" y="0" width="144" height="26" rx="4" fill="#FFFFFF" fill-opacity="0.13"/>
+      <text x="350" y="17" text-anchor="middle" fill="#E2E8F0">BN | HI | BHO | MAI</text>
+
+      <rect x="432" y="0" width="114" height="26" rx="4" fill="#10B981" fill-opacity="0.22" stroke="#10B981" stroke-opacity="0.5"/>
+      <text x="489" y="17" text-anchor="middle" fill="#A7F3D0">24/24 TESTS</text>
     </g>
   </g>
 </svg>

@@ -35,6 +35,18 @@ FEATURE_COLUMNS = [
 EPSILON = 1e-3
 
 
+def enforce_quantile_order(q10, center, q90):
+    """
+    Guarantees monotonic non-crossing prediction intervals (p10 <= center <= p90).
+    Works identically on scalar floats and NumPy arrays.
+    """
+    lower = np.minimum(np.minimum(q10, center), q90)
+    upper = np.maximum(np.maximum(q10, center), q90)
+    if np.ndim(center) == 0:
+        return float(lower), float(center), float(upper)
+    return lower, center, upper
+
+
 def build_features_df(df: pd.DataFrame, include_targets: bool = True) -> pd.DataFrame:
     """
     Transforms raw dataframe [date, river_discharge, precipitation_sum] into feature matrix.

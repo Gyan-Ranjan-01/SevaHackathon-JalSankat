@@ -8,3 +8,4 @@ htmlcov/
 .DS_Store
 .env
 .env.local
+data/forecast_snapshots.json

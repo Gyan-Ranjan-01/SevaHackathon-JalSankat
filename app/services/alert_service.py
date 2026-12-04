@@ -79,6 +79,27 @@ class AlertService:
         with open(self.templates_file, "r", encoding="utf-8") as f:
             return json.load(f)
             
+    def _localize_placeholders(self, lang_key: str, village: str, river: str, window: str) -> Dict[str, str]:
+        if lang_key == "en":
+            return {"village": village, "river": river, "window": window}
+
+        script_bucket = "bn" if lang_key == "bn" else "devanagari"
+        loc = self.data.get("localization", {})
+        loc_river = loc.get("rivers", {}).get(script_bucket, {}).get(river, river)
+        loc_village = loc.get("villages", {}).get(script_bucket, {}).get(village, village)
+
+        win_lower = window.lower().strip()
+        win_map = loc.get("windows", {}).get(script_bucket, {})
+        loc_window = window
+        if "0" in win_lower and "24" in win_lower and "48" not in win_lower:
+            loc_window = win_map.get("0-24", window)
+        elif "24" in win_lower and "48" in win_lower:
+            loc_window = win_map.get("24-48", window)
+        elif "48" in win_lower and "72" in win_lower:
+            loc_window = win_map.get("48-72", window)
+
+        return {"village": loc_village, "river": loc_river, "window": loc_window}
+
     def render(
         self,
         level: str,
@@ -101,12 +122,13 @@ class AlertService:
             
         tpl = lang_templates[lang_key]
         raw_text = tpl["text"]
+        localized = self._localize_placeholders(lang_key, village, river, window)
         
-        # Safe replacement of placeholders
+        # Safe replacement of localized placeholders
         rendered = raw_text.format(
-            village=village,
-            river=river,
-            window=window,
+            village=localized["village"],
+            river=localized["river"],
+            window=localized["window"],
             emergency=emergency,
             level=level.upper()
         )
