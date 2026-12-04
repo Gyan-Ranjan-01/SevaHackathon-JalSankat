@@ -39,7 +39,7 @@
 - [5. Out-of-Sample Backtest Matrix (2021–2025)](#-5-out-of-sample-backtest-matrix-20212025)
 - [6. Everyday User Portal & Multilingual Alerts](#-6-everyday-user-portal--multilingual-alerts)
 - [7. Known Limitations & 2027 Pilot Roadmap](#-7-known-limitations--2027-pilot-roadmap)
-- [8. Local Setup, Reproducibility & Render Deployment](#-8-local-setup-reproducibility--render-deployment)
+- [8. Local Setup &amp; Reproducibility](#-8-local-setup--reproducibility)
 - [9. API Reference & Verification Suite](#-9-api-reference--verification-suite)
 
 ---
@@ -233,7 +233,7 @@ Evaluated strictly out-of-sample across **1,823 test days (`2021–2025`)** agai
 
 ---
 
-## 8. Local Setup, Reproducibility & Render Deployment
+## 8. Local Setup &amp; Reproducibility
 
 ### Run Locally
 ```powershell
@@ -255,14 +255,11 @@ python -m ml.plot_peaks   # Regenerate peak hydrographs
 python -m pytest tests/ -v
 ```
 
-### Deploy on Render (Using `render.yaml`)
-1. Push this repository to your GitHub account.
-2. In **Render Dashboard** → **New +** → **Blueprint** (or **Web Service**), connect your GitHub repository.
-3. Render automatically detects [render.yaml](render.yaml):
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Health Check:** `/healthz`
-   - **Default Env:** `ALERT_PROVIDER=mock`, `TWILIO_ENABLED=false`, `MSG91_ENABLED=false` (set `ADMIN_WHITELIST_EMAILS` and a strong `AUTH_SECRET_KEY` in Render Environment if enabling operator login).
+### Run via Docker
+```powershell
+docker build -t jalsanket:latest .
+docker run -d -p 8000:8000 --env-file .env --name jalsanket-app jalsanket:latest
+```
 
 ---
 
