@@ -131,7 +131,7 @@
       <text x="350" y="17" text-anchor="middle" fill="#E2E8F0">BN | HI | BHO | MAI</text>
 
       <rect x="432" y="0" width="114" height="26" rx="4" fill="#10B981" fill-opacity="0.22" stroke="#10B981" stroke-opacity="0.5"/>
-      <text x="489" y="17" text-anchor="middle" fill="#A7F3D0">24/24 TESTS</text>
+      <text x="489" y="17" text-anchor="middle" fill="#A7F3D0">25/25 TESTS</text>
     </g>
   </g>
 </svg>

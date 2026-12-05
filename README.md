@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Seva%20First%20Challenge-Disaster%20Management%20%26%20Safety-0B3D6E?style=for-the-badge" alt="Seva First Innovation Challenge">
   <img src="https://img.shields.io/badge/Lead%20Time-1--3%20Days%20Ahead-0284C7?style=for-the-badge" alt="1-3 days lead time">
   <img src="https://img.shields.io/badge/Data%20Leakage-0%20(Pytest%20Verified)-166534?style=for-the-badge" alt="Zero data leakage">
-  <img src="https://img.shields.io/badge/Tests-24%20Passed-15803D?style=for-the-badge" alt="24 tests passed">
+  <img src="https://img.shields.io/badge/Tests-25%20Passed-15803D?style=for-the-badge" alt="25 tests passed">
   <img src="https://img.shields.io/badge/Languages-BN%20%7C%20HI%20%7C%20BHO%20%7C%20MAI%20%7C%20EN-6D28D9?style=for-the-badge" alt="5 alert languages">
   <img src="https://img.shields.io/badge/License-MIT-CA8A04?style=for-the-badge" alt="MIT License">
 </p>
@@ -280,12 +280,12 @@ docker run -d -p 8000:8000 --env-file .env --name jalsanket-app jalsanket:latest
 | `GET` / `POST` / `DELETE` | `/api/subscribers` | Operator | Manage field-officer test phone directory |
 | `GET` | `/api/alerts/log` | Public* | Dispatch audit log (phone numbers masked for public viewers) |
 
-**Automated Verification (`24/24` Pytest Tests Passing):**
+**Automated Verification (`25/25` Pytest Tests Passing):**
 - [tests/test_leakage.py](tests/test_leakage.py): Random-$t$ feature truncation & future-perturbation invariance proofs.
 - [tests/test_thresholds.py](tests/test_thresholds.py): Monotonicity, pre-test `1984–2020` calibration, and distinct WB station checks (`corr < 0.90`).
 - [tests/test_templates.py](tests/test_templates.py): 5-language rendering across all configured villages, `DRAFT` tags, localized windows, and `<= 2` UCS-2 segment compliance.
 - [tests/test_api.py](tests/test_api.py): Endpoint contracts, `stale_cache` vs `seeded_archive` fallbacks, Day-1 crossing window, rain caveats, interval metrics, and snapshot deduplication.
-- [tests/test_auth_and_sms.py](tests/test_auth_and_sms.py): Email whitelist RBAC, OTP security, subscriber CRUD, and mocked Twilio HTTP dispatch.
+- [tests/test_auth_and_sms.py](tests/test_auth_and_sms.py): Email whitelist RBAC, OTP security (live-SMS static-OTP guard), subscriber CRUD, and mocked Twilio HTTP dispatch.
 
 ---
 

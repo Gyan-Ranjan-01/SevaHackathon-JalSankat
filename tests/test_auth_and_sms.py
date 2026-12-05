@@ -147,3 +147,25 @@ def test_twilio_real_sms_http_integration(monkeypatch, tmp_path, anon_client):
         assert call_kwargs["auth"] == ("AC1234567890", "secret_token")
         assert call_kwargs["data"]["To"] == "+919876543210"
         assert call_kwargs["data"]["From"] == "+15005550006"
+
+
+def test_demo_static_otp_disabled_when_live_sms_armed(monkeypatch, anon_client):
+    """Safety check: static demo OTP must never be used when live SMS providers are enabled."""
+    monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
+    monkeypatch.setenv("DEMO_STATIC_OTP", "000000")
+    monkeypatch.setenv("TWILIO_ENABLED", "true")
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+
+    captured_codes = []
+    orig_hash = auth_service._hash_otp
+
+    def spy_hash(email, otp, salt):
+        captured_codes.append(otp)
+        return orig_hash(email, otp, salt)
+
+    with patch.object(auth_service, "_hash_otp", side_effect=spy_hash):
+        # Generate multiple OTPs; with live SMS armed, OTP must come from CSPRNG, not fixed 000000
+        for _ in range(3):
+            resp = anon_client.post("/api/auth/request-otp", json={"email": "admin@jalsanket.local"})
+            assert resp.status_code == 200
+    assert any(c != "000000" for c in captured_codes)
