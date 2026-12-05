@@ -8,7 +8,7 @@
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <!-- UX4G / GIGW Inspired Stylesheet -->
-  <link rel="stylesheet" href="/static/css/styles.css?v=ux4g5">
+  <link rel="stylesheet" href="/static/css/styles.css?v=ux4g6">
 
   <!-- Leaflet JS & Chart.js -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -36,9 +36,9 @@
         </div>
         <div class="text-size-group" role="group" aria-label="Text size">
           <span data-i18n="textSizeLabel">Text:</span>
-          <button type="button" class="text-size-btn" data-size="14" aria-label="Decrease text size">A-</button>
-          <button type="button" class="text-size-btn active" data-size="16" aria-label="Default text size">A</button>
-          <button type="button" class="text-size-btn" data-size="18" aria-label="Increase text size">A+</button>
+          <button type="button" class="text-size-btn" data-size="14" aria-pressed="false" aria-label="Decrease text size">A-</button>
+          <button type="button" class="text-size-btn active" data-size="16" aria-pressed="true" aria-label="Default text size">A</button>
+          <button type="button" class="text-size-btn" data-size="18" aria-pressed="false" aria-label="Increase text size">A+</button>
         </div>
       </div>
 
@@ -87,6 +87,26 @@
     </div>
   </nav>
 
+  <!-- Operator Command Strip (Visible ONLY when signed in as admin) -->
+  <section id="operator-command-bar" class="operator-command-bar" aria-label="Operator controls" style="display: none;">
+    <div class="operator-command-inner">
+      <div class="operator-command-meta">
+        <span class="operator-mode-pill" data-i18n="operatorModePill">OPERATOR MODE</span>
+        <span id="cmd-operator-email" class="operator-meta-item"></span>
+        <span id="cmd-feed-freshness" class="operator-meta-chip"></span>
+        <span id="cmd-sms-readiness" class="operator-meta-chip"></span>
+        <span id="cmd-override-count" class="operator-meta-chip"></span>
+      </div>
+      <div class="operator-command-actions">
+        <button type="button" class="btn-cmd" id="btn-cmd-refresh-feeds" data-i18n="cmdForceRefresh">Force Refresh Feeds</button>
+        <button type="button" class="btn-cmd" id="btn-cmd-open-advisory" data-i18n="cmdAdvisoryOverride">Issue Advisory / Override</button>
+        <button type="button" class="btn-cmd" id="btn-cmd-multi-broadcast" data-i18n="cmdMultiBroadcast">Multi-Station Broadcast</button>
+        <button type="button" class="btn-cmd" id="btn-cmd-open-telemetry" data-i18n="cmdDiagnostics">Diagnostics</button>
+      </div>
+    </div>
+    <div id="operator-command-toast" class="operator-command-toast" style="display: none;" role="status" aria-live="polite"></div>
+  </section>
+
   <!-- Main Content Area -->
   <main class="main-container" id="main-content" tabindex="-1">
     <div class="page-title-bar" style="margin-bottom: 14px;">
@@ -106,6 +126,20 @@
         <strong data-i18n="feedNoticeTitle">Data notice:</strong> <span id="live-feed-notice-text"></span>
       </div>
 
+      <!-- Active Official Operator Advisory / Override Banner (Public & Operator) -->
+      <div id="operator-advisory-banner" class="operator-advisory-banner" style="display: none;" role="region" aria-live="polite">
+        <div class="oab-header">
+          <div class="oab-title-group">
+            <span class="oab-kicker" data-i18n="advisoryBannerKicker">OFFICIAL OPERATOR ADVISORY</span>
+            <span id="oab-override-badge" class="severity-tag" style="display: none;"></span>
+            <strong id="oab-headline"></strong>
+          </div>
+          <span id="oab-expiry" class="field-help"></span>
+        </div>
+        <p id="oab-message" class="oab-message"></p>
+        <div id="oab-meta" class="oab-meta field-help"></div>
+      </div>
+
       <!-- Clear Plain-Language Answer Card -->
       <div class="alert-summary-box" id="alert-summary-banner">
         <div class="asb-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -116,20 +150,23 @@
           </div>
           <div class="asb-lead-window" id="asb-window-text"></div>
         </div>
+        <div id="asb-model-truth-line" class="asb-model-truth-line" style="display: none;"></div>
         <p class="asb-rationale" id="asb-rationale-text" style="margin-bottom: 10px;">Checking forecast...</p>
 
-        <div style="border-top:1px solid var(--color-border);padding-top:10px;margin-top:8px;">
-          <strong style="font-size:14px;" data-i18n="whatToDoTitle">What to do right now:</strong>
+        <div class="asb-checklist-wrap">
+          <strong class="text-sm-strong" data-i18n="whatToDoTitle">What to do right now:</strong>
           <ul id="action-checklist-ul" class="plain-tips-list"></ul>
         </div>
 
         <div class="btn-row" style="margin-top:12px;margin-bottom:0;">
           <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-jump-to-composer" data-i18n="btnOpenAlertComposer">Open Village SMS / Voice Alert</button>
+          <button type="button" class="btn-gov-outline btn-gov-sm admin-only-btn" id="btn-status-manage-advisory" style="display: none;" data-i18n="btnManageAdvisory">Manage Advisory / Override</button>
+          <button type="button" class="btn-gov-outline btn-gov-sm admin-only-btn" id="btn-status-refresh-feed" style="display: none;" data-i18n="btnForceRefreshStation">Refresh Station Feed</button>
         </div>
       </div>
 
       <!-- Simple 3-Day Forecast Cards (Tomorrow, Day 2, Day 3) -->
-      <h2 style="font-size:16px;color:var(--color-heading);margin-bottom:6px;" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
+      <h2 class="section-sub-heading" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
       <div class="outlook-3day-grid" id="outlook-3day-grid">
         <div class="outlook-day-card"><span class="field-help">Loading...</span></div>
       </div>
@@ -138,7 +175,7 @@
       <details class="gov-accordion" id="rainfall-caveat-notice" style="display: none;">
         <summary class="gov-accordion-summary" data-i18n="rainCaveatSummary">Rain &amp; sudden flood warning note (tap to read)</summary>
         <div class="gov-accordion-body">
-          <p id="rainfall-caveat-text" style="font-size:14px;"></p>
+          <p id="rainfall-caveat-text" class="text-sm"></p>
         </div>
       </details>
 
@@ -149,13 +186,13 @@
             <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-map-fit-all" data-i18n="mapBtnAll">Show all 4 rivers</button>
             <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-map-zoom-selected" data-i18n="mapBtnSelected">Zoom to selected river</button>
           </div>
-          <div id="leaflet-map" style="height: 340px;"></div>
+          <div id="leaflet-map"></div>
           <div class="map-legend-bar" aria-label="Map marker legend">
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-green" aria-hidden="true"></span><span data-i18n="legDotGreen">Green: Safe (Normal)</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-yellow" aria-hidden="true"></span><span data-i18n="legDotYellow">Yellow: Watch (Be Careful)</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-orange" aria-hidden="true"></span><span data-i18n="legDotOrange">Orange: Warning (Flood Risk)</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-red" aria-hidden="true"></span><span data-i18n="legDotRed">Red: Danger (High Risk)</span></span>
-            <span class="map-legend-item"><span class="map-dot-swatch map-dot-ring" aria-hidden="true"></span><span data-i18n="legDotRing">Dark Ring: Selected river</span></span>
+            <span class="map-legend-item"><span class="map-dot-swatch map-dot-ring" aria-hidden="true"></span><span data-i18n="legDotRing">Highlight Ring: Selected river</span></span>
           </div>
           <p class="field-help" style="margin-top: 8px;" data-i18n="mapWhatDotMeans">
             What each dot shows: A ~5 km computer river checkpoint (GloFAS), NOT a physical CWC gauge or flooded village boundary. Phase 2 plans Sentinel-1 satellite flood-area mapping.
@@ -186,7 +223,7 @@
 
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <strong id="chart-main-title">River Flow Graph</strong>
-            <span id="chart-source-indicator" style="font-size:13px;color:var(--color-text-secondary);"></span>
+            <span id="chart-source-indicator" class="field-help"></span>
           </div>
           <div class="chart-wrapper">
             <canvas id="hydrograph-canvas"></canvas>
@@ -202,10 +239,10 @@
       <details class="gov-accordion" id="consensus-details">
         <summary class="gov-accordion-summary" data-i18n="consensusSummary">Technical details: thresholds &amp; model agreement (tap to open)</summary>
         <div class="gov-accordion-body">
-          <div id="station-thresholds-detail" style="margin-bottom:10px;font-size:14px;"></div>
+          <div id="station-thresholds-detail" class="text-sm" style="margin-bottom:10px;"></div>
           <div id="consensus-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;"></div>
           <div id="consensus-tracks-note" class="field-help" style="margin-bottom:8px;"></div>
-          <div id="crest-timing-summary" style="color:var(--color-text-secondary);font-size:14px;"></div>
+          <div id="crest-timing-summary" class="text-sm-muted"></div>
         </div>
       </details>
     </section>
@@ -311,10 +348,11 @@
             <div class="form-row">
               <label for="comp-provider-select" class="form-label" data-i18n="compProviderLabel">SMS Channel</label>
               <select id="comp-provider-select" class="form-control">
-                <option value="mock" selected>Simulated SMS (Mock log only)</option>
-                <option value="twilio">Twilio (Live SMS via .env)</option>
-                <option value="msg91">MSG91 (India DLT via .env)</option>
+                <option value="mock" selected data-i18n="optProvMock">Simulated SMS (Mock log only)</option>
+                <option value="twilio" data-i18n="optProvTwilio">Twilio (Live SMS via .env)</option>
+                <option value="msg91" data-i18n="optProvMsg91">MSG91 (India DLT via .env)</option>
               </select>
+              <span id="provider-disabled-note" class="field-help" style="display: none;"></span>
             </div>
           </div>
 
@@ -338,6 +376,63 @@
         </div>
       </details>
 
+      <!-- Operator Multi-Station Threshold Broadcast (Admin only) -->
+      <details class="gov-accordion" id="multi-broadcast-details" style="display: none;">
+        <summary class="gov-accordion-summary" data-i18n="multiBroadcastSummary">Multi-station threshold broadcast &amp; dry-run preflight (Operator)</summary>
+        <div class="gov-accordion-body">
+          <p class="field-help" style="margin-bottom: 12px;" data-i18n="multiBroadcastHelp">
+            Target active contacts across qualifying rivers meeting a minimum flood level, in each subscriber's preferred language. Run a Dry-Run preview first to verify exact recipient counts.
+          </p>
+          <div class="form-row">
+            <span class="form-label" data-i18n="multiStationsLabel">Target stations (checked stations evaluated)</span>
+            <div id="multi-stations-checkboxes" class="multi-station-checks"></div>
+          </div>
+          <div class="form-row-two">
+            <div class="form-row">
+              <label for="multi-min-level-select" class="form-label" data-i18n="multiMinLevelLabel">Minimum effective station level</label>
+              <select id="multi-min-level-select" class="form-control">
+                <option value="WATCH" data-i18n="multiLvlWatch">WATCH or higher</option>
+                <option value="WARNING" data-i18n="multiLvlWarning">WARNING or higher</option>
+                <option value="DANGER" data-i18n="multiLvlDanger">DANGER only</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="multi-level-override-select" class="form-label" data-i18n="multiOverrideLevelLabel">Template severity override (optional)</label>
+              <select id="multi-level-override-select" class="form-control">
+                <option value="" data-i18n="multiAutoLevel">Use each station's effective level</option>
+                <option value="watch" data-i18n="optWatch">Watch (Be careful)</option>
+                <option value="warning" data-i18n="optWarning">Warning (Prepare / Move elderly)</option>
+                <option value="danger" data-i18n="optDanger">Danger (Move to high ground)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-two">
+            <div class="form-row">
+              <label for="multi-window-select" class="form-label" data-i18n="compWindowLabel">When water may rise</label>
+              <select id="multi-window-select" class="form-control">
+                <option value="Within 0 to 24 hours" data-i18n="win24">Within next 24 hours</option>
+                <option value="Within 24 to 48 hours" selected data-i18n="win48">In 24–48 hours</option>
+                <option value="Within 48 to 72 hours" data-i18n="win72">In 48–72 hours</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="multi-provider-select" class="form-label" data-i18n="compProviderLabel">SMS Channel</label>
+              <select id="multi-provider-select" class="form-control">
+                <option value="mock" selected data-i18n="optProvMock">Simulated SMS (Mock log only)</option>
+                <option value="twilio" data-i18n="optProvTwilio">Twilio (Live SMS via .env)</option>
+                <option value="msg91" data-i18n="optProvMsg91">MSG91 (India DLT via .env)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-multi-dry-run" data-i18n="btnMultiDryRun">Preview Affected Contacts (Dry-Run)</button>
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-multi-dispatch" data-i18n="btnMultiDispatch">Dispatch Multi-Station Broadcast</button>
+          </div>
+          <div id="multi-broadcast-preview" class="confirm-details-box" style="display: none;" aria-live="polite"></div>
+          <div id="multi-broadcast-status" class="gov-notice" style="display: none; margin-top: 8px;" aria-live="polite"></div>
+        </div>
+      </details>
+
       <details class="gov-accordion" id="admin-directory-card" style="display: none;">
         <summary class="gov-accordion-summary" data-i18n="directorySummary">Registered recipient phone directory (Operator — tap to open)</summary>
         <div class="gov-accordion-body">
@@ -350,11 +445,19 @@
           <div class="directory-add-grid">
             <div class="form-row">
               <label for="sub-name-input" class="form-label" data-i18n="subNameLabel">Contact name</label>
-              <input type="text" id="sub-name-input" class="form-control" placeholder="Field Officer">
+              <input type="text" id="sub-name-input" class="form-control" placeholder="Field Officer" data-i18n-placeholder="phSubName">
             </div>
             <div class="form-row">
               <label for="sub-phone-input" class="form-label" data-i18n="subPhoneLabel">Phone number</label>
-              <input type="text" id="sub-phone-input" class="form-control" placeholder="+9198XXXXXXXX">
+              <input type="text" id="sub-phone-input" class="form-control" placeholder="+9198XXXXXXXX" data-i18n-placeholder="phSubPhone">
+            </div>
+            <div class="form-row">
+              <label for="sub-station-select" class="form-label" data-i18n="subStationLabel">River / Station</label>
+              <select id="sub-station-select" class="form-control"></select>
+            </div>
+            <div class="form-row">
+              <label for="sub-village-select" class="form-label" data-i18n="subVillageLabel">Village</label>
+              <select id="sub-village-select" class="form-control"></select>
             </div>
             <div class="form-row">
               <label for="sub-lang-select" class="form-label" data-i18n="subLangLabel">Preferred language</label>
@@ -368,16 +471,38 @@
             </div>
             <button type="button" class="btn-gov-outline" id="btn-add-subscriber" data-i18n="btnAddContact">Add contact</button>
           </div>
+
+          <div class="filter-toolbar" aria-label="Filter contacts">
+            <input type="text" id="dir-filter-q" class="form-control" placeholder="Search name, phone, village..." data-i18n-placeholder="phDirSearch">
+            <select id="dir-filter-station" class="form-control" aria-label="Filter contacts by station"></select>
+            <select id="dir-filter-lang" class="form-control" aria-label="Filter contacts by language">
+              <option value="" data-i18n="filterAllLangs">All languages</option>
+              <option value="hi">हिन्दी (hi)</option>
+              <option value="bn">বাংলা (bn)</option>
+              <option value="bho">भोजपुरी (bho)</option>
+              <option value="mai">मैथिली (mai)</option>
+              <option value="en">English (en)</option>
+            </select>
+            <select id="dir-filter-active" class="form-control" aria-label="Filter contacts by status">
+              <option value="" data-i18n="filterAllStatus">All statuses</option>
+              <option value="true" data-i18n="filterActiveOnly">Active only</option>
+              <option value="false" data-i18n="filterInactiveOnly">Paused only</option>
+            </select>
+          </div>
+
+          <div id="directory-status-msg" class="gov-notice" style="display: none;" role="status" aria-live="polite"></div>
+
           <div class="table-scroll">
-            <table class="gov-table">
+            <table class="gov-table mobile-card-table" id="subscribers-table">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Station</th>
-                  <th scope="col">Village</th>
-                  <th scope="col">Language</th>
-                  <th scope="col">Action</th>
+                  <th scope="col" data-i18n="colSubName">Name</th>
+                  <th scope="col" data-i18n="colSubPhone">Phone</th>
+                  <th scope="col" data-i18n="colSubStation">Station</th>
+                  <th scope="col" data-i18n="colSubVillage">Village</th>
+                  <th scope="col" data-i18n="colSubLang">Language</th>
+                  <th scope="col" data-i18n="colSubStatus">Status</th>
+                  <th scope="col" data-i18n="colSubAction">Action</th>
                 </tr>
               </thead>
               <tbody id="subscribers-tbody"></tbody>
@@ -389,22 +514,62 @@
       <details class="gov-accordion" id="audit-log-details">
         <summary class="gov-accordion-summary" data-i18n="auditLogSummary">Sent test message history (tap to view)</summary>
         <div class="gov-accordion-body">
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-            <button type="button" id="btn-refresh-logs" class="btn-gov-outline btn-gov-sm" data-i18n="btnRefreshLog">Refresh</button>
+          <div class="filter-toolbar" aria-label="Filter alert audit logs">
+            <select id="log-filter-station" class="form-control" aria-label="Filter logs by station"></select>
+            <select id="log-filter-level" class="form-control" aria-label="Filter logs by level">
+              <option value="" data-i18n="filterAllLevels">All levels</option>
+              <option value="watch" data-i18n="levelWatchShort">WATCH</option>
+              <option value="warning" data-i18n="levelWarningShort">WARNING</option>
+              <option value="danger" data-i18n="levelDangerShort">DANGER</option>
+            </select>
+            <select id="log-filter-status" class="form-control" aria-label="Filter logs by status">
+              <option value="" data-i18n="filterAllStatus">All statuses</option>
+              <option value="DELIVERED_SIMULATED" data-i18n="statusSimOpt">Simulated</option>
+              <option value="SENT" data-i18n="statusSentOpt">Sent (Live)</option>
+              <option value="FAILED" data-i18n="statusFailedOpt">Failed</option>
+            </select>
+            <select id="log-filter-provider" class="form-control" aria-label="Filter logs by provider">
+              <option value="" data-i18n="filterAllProviders">All channels</option>
+              <option value="mock">Mock</option>
+              <option value="twilio">Twilio</option>
+              <option value="msg91">MSG91</option>
+            </select>
+            <input type="text" id="log-filter-q" class="form-control" placeholder="Search village, message, ID..." data-i18n-placeholder="phLogSearch">
+            <select id="log-filter-limit" class="form-control" aria-label="Rows limit">
+              <option value="15">15</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
           </div>
+          <div class="toolbar-actions-row">
+            <span id="log-total-summary" class="field-help"></span>
+            <div class="btn-row" style="margin-bottom:0;">
+              <button type="button" id="btn-refresh-logs" class="btn-gov-outline btn-gov-sm" data-i18n="btnRefreshLog">Refresh</button>
+              <span id="admin-log-actions" class="admin-log-actions" style="display: none;">
+                <button type="button" id="btn-export-logs-csv" class="btn-gov-outline btn-gov-sm" data-i18n="btnExportCsv">Export CSV</button>
+                <button type="button" id="btn-export-logs-json" class="btn-gov-outline btn-gov-sm" data-i18n="btnExportJson">Export JSON</button>
+                <button type="button" id="btn-clear-sim-logs" class="btn-gov-outline btn-gov-sm btn-danger-outline" data-i18n="btnClearSimLogs">Clear Simulated Logs</button>
+                <span id="clear-logs-confirm-wrap" class="inline-confirm-wrap" style="display: none;">
+                  <button type="button" id="btn-confirm-clear-logs" class="btn-gov-danger btn-gov-sm" data-i18n="btnConfirmClear">Confirm Clear</button>
+                  <button type="button" id="btn-cancel-clear-logs" class="btn-gov-outline btn-gov-sm" data-i18n="btnCancel">Cancel</button>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div id="log-admin-status" class="gov-notice" style="display: none; margin-top: 8px;" role="status" aria-live="polite"></div>
           <div class="table-scroll">
-            <table class="gov-table">
+            <table class="gov-table mobile-card-table" id="alert-logs-table">
               <thead>
                 <tr>
-                  <th scope="col">ID</th>
-                  <th scope="col">Time</th>
-                  <th scope="col">Station</th>
-                  <th scope="col">Village</th>
-                  <th scope="col">Level</th>
-                  <th scope="col">Lang</th>
-                  <th scope="col">Length</th>
-                  <th scope="col">Message</th>
-                  <th scope="col">Status</th>
+                  <th scope="col" data-i18n="colLogId">ID</th>
+                  <th scope="col" data-i18n="colLogTimeUtc">Time (UTC)</th>
+                  <th scope="col" data-i18n="colLogStation">Station</th>
+                  <th scope="col" data-i18n="colLogVillage">Village</th>
+                  <th scope="col" data-i18n="colLogLevel">Level</th>
+                  <th scope="col" data-i18n="colLogLang">Lang</th>
+                  <th scope="col" data-i18n="colLogLength">Length</th>
+                  <th scope="col" data-i18n="colLogMessage">Message</th>
+                  <th scope="col" data-i18n="colLogStatus">Status</th>
                 </tr>
               </thead>
               <tbody id="alert-logs-tbody"></tbody>
@@ -422,19 +587,19 @@
           <div class="pilot-sheet-grid">
             <div class="form-row">
               <label for="pilot-shelter-input" class="form-label" data-i18n="pilotShelterLabel">Verified elevated shelter / high ground</label>
-              <input type="text" id="pilot-shelter-input" class="form-control" placeholder="e.g. Panchayat Bhawan / Elevated School">
+              <input type="text" id="pilot-shelter-input" class="form-control" placeholder="e.g. Panchayat Bhawan / Elevated School" data-i18n-placeholder="phPilotShelter">
             </div>
             <div class="form-row">
               <label for="pilot-saferoute-input" class="form-label" data-i18n="pilotRouteLabel">Safe road &amp; first road cut off</label>
-              <input type="text" id="pilot-saferoute-input" class="form-control" placeholder="e.g. Main embankment road">
+              <input type="text" id="pilot-saferoute-input" class="form-control" placeholder="e.g. Main embankment road" data-i18n-placeholder="phPilotRoute">
             </div>
             <div class="form-row">
               <label for="pilot-partner-input" class="form-label" data-i18n="pilotPartnerLabel">Local contact role (Panchayat / Teacher / NGO)</label>
-              <input type="text" id="pilot-partner-input" class="form-control" placeholder="Role &amp; local verification note">
+              <input type="text" id="pilot-partner-input" class="form-control" placeholder="Role &amp; local verification note" data-i18n-placeholder="phPilotPartner">
             </div>
             <div class="form-row">
               <label for="pilot-fallback-input" class="form-label" data-i18n="pilotFallbackLabel">Non-SMS backup channels</label>
-              <input type="text" id="pilot-fallback-input" class="form-control" value="Panchayat loudspeaker / volunteer / 112">
+              <input type="text" id="pilot-fallback-input" class="form-control" value="Panchayat loudspeaker / volunteer / 112" data-i18n-default-val="valPilotFallback">
             </div>
           </div>
           <div class="btn-row" style="margin-top:8px;margin-bottom:0;">
@@ -453,7 +618,7 @@
         <p style="margin-bottom: 10px;" data-i18n="aboutSummary">
           JalSanket turns public river and rain data into simple 1–3 day flood outlooks and local-language village alerts for Bihar and West Bengal. It is a community communication helper — it does NOT replace CWC, IMD, NDMA, or District Administration warnings.
         </p>
-        <p style="font-size:14px;">
+        <p class="text-sm">
           <strong data-i18n="helplinePrefix">Emergency Helpline:</strong> <a href="tel:112" class="emergency-link">112</a>
         </p>
       </div>
@@ -461,7 +626,7 @@
       <details class="gov-accordion" id="about-sources-details">
         <summary class="gov-accordion-summary" data-i18n="aboutSourcesSummary">Where the data comes from &amp; honest limitations (tap to read)</summary>
         <div class="gov-accordion-body">
-          <p style="font-size:14px;" data-i18n="aboutSourcesBody">
+          <p class="text-sm" data-i18n="aboutSourcesBody">
             Data comes from Copernicus GloFAS v4 and Open-Meteo Weather feeds (not physical CWC river gauges). SMS is currently simulated. ~5 km global grids cannot predict sudden embankment breaches, localized flash floods, or unannounced dam gate openings.
           </p>
         </div>
@@ -477,15 +642,15 @@
             <table class="data-table gov-table" id="metrics-table">
               <thead>
                 <tr>
-                  <th scope="col">Station</th>
-                  <th scope="col">Horizon</th>
-                  <th scope="col">NSE (ML / Persist)</th>
-                  <th scope="col">Jun–Oct NSE</th>
-                  <th scope="col">RMSE / MAE</th>
-                  <th scope="col">p10-p90 Cov.</th>
-                  <th scope="col">Mean Width</th>
-                  <th scope="col">Watch CSI</th>
-                  <th scope="col">Warn CSI</th>
+                  <th scope="col" data-i18n="colMetStation">Station</th>
+                  <th scope="col" data-i18n="colMetHorizon">Horizon</th>
+                  <th scope="col" data-i18n="colMetNse">NSE (ML / Persist)</th>
+                  <th scope="col" data-i18n="colMetMonsoonNse">Jun–Oct NSE</th>
+                  <th scope="col" data-i18n="colMetRmseMae">RMSE / MAE</th>
+                  <th scope="col" data-i18n="colMetCov">p10-p90 Cov.</th>
+                  <th scope="col" data-i18n="colMetWidth">Mean Width</th>
+                  <th scope="col" data-i18n="colMetWatchCsi">Watch CSI</th>
+                  <th scope="col" data-i18n="colMetWarnCsi">Warn CSI</th>
                 </tr>
               </thead>
               <tbody id="metrics-tbody"></tbody>
@@ -503,16 +668,18 @@
             </p>
             <button type="button" id="btn-refresh-snapshots" class="btn-gov-outline btn-gov-sm" data-i18n="btnRefreshSnapshots">Refresh</button>
           </div>
+          <div id="snapshots-status-msg" class="gov-notice" style="display: none;" role="status" aria-live="polite"></div>
           <div class="table-scroll">
-            <table class="gov-table">
+            <table class="gov-table mobile-card-table" id="snapshots-table">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Station</th>
-                  <th scope="col">Level</th>
-                  <th scope="col">JalSanket 3d</th>
-                  <th scope="col">GloFAS 3d</th>
-                  <th scope="col">Feed</th>
+                  <th scope="col" data-i18n="colSnapDate">Date</th>
+                  <th scope="col" data-i18n="colSnapStation">Station</th>
+                  <th scope="col" data-i18n="colSnapLevel">Level</th>
+                  <th scope="col" data-i18n="colSnapJs3d">JalSanket 3d</th>
+                  <th scope="col" data-i18n="colSnapGlofas3d">GloFAS 3d</th>
+                  <th scope="col" data-i18n="colSnapFeed">Feed</th>
+                  <th scope="col" data-i18n="colSnapGauge">Observed CWC Gauge</th>
                 </tr>
               </thead>
               <tbody id="snapshots-tbody"></tbody>
@@ -524,10 +691,10 @@
       <details class="gov-accordion" id="about-roadmap-details">
         <summary class="gov-accordion-summary" data-i18n="aboutRoadmapSummary">2027 Village Pilot &amp; future plans (tap to read)</summary>
         <div class="gov-accordion-body">
-          <p style="margin-bottom: 8px; font-size:14px;" data-i18n="roadmapDisclosure">
+          <p class="text-sm" style="margin-bottom: 8px;" data-i18n="roadmapDisclosure">
             Honest Disclosure: No field deployment, physical CWC gauge calibration, or commercial SMS delivery is active today.
           </p>
-          <ol style="padding-left: 20px; font-size:14px;">
+          <ol class="text-sm" style="padding-left: 20px;">
             <li data-i18n="roadmapItem1">2027 Monsoon Pilot in 3–4 flood-prone villages: verify shelters, safe roads, local-language phrasing, and SMS comprehension.</li>
             <li data-i18n="roadmapItem2">Independent comparison against physical CWC gauges and live snapshot logs.</li>
             <li data-i18n="roadmapItem3">TRAI DLT registration for real Indian SMS and Sentinel-1 flood mapping.</li>
@@ -590,9 +757,165 @@
         <h3 id="a11y-modal-title" data-i18n="a11yModalTitle">Accessibility</h3>
         <button type="button" id="btn-close-a11y-modal" class="modal-close-btn" aria-label="Close accessibility statement" data-i18n="btnClose">Close</button>
       </div>
-      <p style="font-size: 14px;" data-i18n="a11yModalBody">
+      <p class="text-sm" data-i18n="a11yModalBody">
         Follows GIGW &amp; WCAG 2.1 AA principles: keyboard access, A-/A/A+ text size, clear labels alongside colours, and Bengali/Devanagari Unicode support.
       </p>
+    </div>
+  </div>
+
+  <!-- Operator Advisory / Manual Flood Override Modal (Admin) -->
+  <div class="modal-overlay" id="advisory-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="advisory-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="advisory-modal-title" data-i18n="advisoryModalTitle">Official Operator Advisory &amp; Level Override</h3>
+        <button type="button" id="btn-close-advisory-modal" class="modal-close-btn" aria-label="Close advisory dialog" data-i18n="btnClose">Close</button>
+      </div>
+      <p class="field-help" data-i18n="advisoryModalHelp">
+        Publish a verified ground advisory or flood-level override (e.g., CWC gauge or DVC dam gate release). Raw GloFAS/ML model output stays visible separately for transparency.
+      </p>
+
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="adv-station-select" class="form-label" data-i18n="advStationLabel">Station scope</label>
+          <select id="adv-station-select" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="adv-level-select" class="form-label" data-i18n="advLevelLabel">Override flood level (optional)</label>
+          <select id="adv-level-select" class="form-control">
+            <option value="" data-i18n="advNoLevelOverride">Advisory banner only (keep model level)</option>
+            <option value="NORMAL" data-i18n="sevNormal">Safe (Normal)</option>
+            <option value="WATCH" data-i18n="sevWatch">Watch (Be Careful)</option>
+            <option value="WARNING" data-i18n="sevWarning">Warning (Flood Risk)</option>
+            <option value="DANGER" data-i18n="sevDanger">Danger (High Flood Risk)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="adv-headline-input" class="form-label" data-i18n="advHeadlineLabel">Advisory headline</label>
+          <input type="text" id="adv-headline-input" class="form-control" placeholder="e.g. DVC Panchet Dam Gate Release Notice" data-i18n-placeholder="phAdvHeadline">
+        </div>
+        <div class="form-row">
+          <label for="adv-source-input" class="form-label" data-i18n="advSourceLabel">Official source reference</label>
+          <input type="text" id="adv-source-input" class="form-control" placeholder="e.g. CWC Gauge / District Control Room" data-i18n-placeholder="phAdvSource">
+        </div>
+      </div>
+
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="adv-message-input" class="form-label" data-i18n="advMessageLabel">Advisory message</label>
+          <textarea id="adv-message-input" class="form-control" rows="2" placeholder="Clear instructions for citizens and field officers..." data-i18n-placeholder="phAdvMessage"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="adv-expiry-input" class="form-label" data-i18n="advExpiryLabel">Expires in (hours, 1–168)</label>
+          <input type="number" id="adv-expiry-input" class="form-control" min="1" max="168" value="24">
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:0;">
+        <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-publish-advisory" data-i18n="btnPublishAdvisory">Publish Advisory / Override</button>
+        <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-refresh-advisories" data-i18n="btnRefreshLog">Refresh</button>
+      </div>
+      <div id="advisory-modal-status" class="gov-notice" style="display: none;" role="status" aria-live="polite"></div>
+
+      <div class="modal-section-block">
+        <h4 class="modal-section-title" data-i18n="advActiveHeading">Active Advisories</h4>
+        <div id="advisory-active-list" class="advisory-list"></div>
+      </div>
+
+      <div class="modal-section-block">
+        <h4 class="modal-section-title" data-i18n="advHistoryHeading">Advisory Audit History</h4>
+        <div class="table-scroll" style="max-height: 200px;">
+          <table class="gov-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="colAdvStation">Station</th>
+                <th scope="col" data-i18n="colAdvLevel">Override</th>
+                <th scope="col" data-i18n="colAdvHeadline">Headline</th>
+                <th scope="col" data-i18n="colAdvStatus">State</th>
+                <th scope="col" data-i18n="colAdvIssuer">Issuer / Time</th>
+              </tr>
+            </thead>
+            <tbody id="advisory-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Subscriber Modal (Admin) -->
+  <div class="modal-overlay" id="edit-subscriber-modal" role="dialog" aria-modal="true" aria-labelledby="edit-sub-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="edit-sub-modal-title" data-i18n="editSubModalTitle">Edit Contact</h3>
+        <button type="button" id="btn-close-edit-sub-modal" class="modal-close-btn" aria-label="Close edit contact dialog" data-i18n="btnClose">Close</button>
+      </div>
+      <input type="hidden" id="edit-sub-id">
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="edit-sub-name" class="form-label" data-i18n="subNameLabel">Contact name</label>
+          <input type="text" id="edit-sub-name" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="edit-sub-phone" class="form-label" data-i18n="subPhoneLabel">Phone number</label>
+          <input type="text" id="edit-sub-phone" class="form-control">
+        </div>
+      </div>
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="edit-sub-station" class="form-label" data-i18n="subStationLabel">River / Station</label>
+          <select id="edit-sub-station" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="edit-sub-village" class="form-label" data-i18n="subVillageLabel">Village</label>
+          <select id="edit-sub-village" class="form-control"></select>
+        </div>
+      </div>
+      <div class="form-row-two">
+        <div class="form-row">
+          <label for="edit-sub-lang" class="form-label" data-i18n="subLangLabel">Preferred language</label>
+          <select id="edit-sub-lang" class="form-control">
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="bho">भोजपुरी (Bhojpuri)</option>
+            <option value="mai">मैथिली (Maithili)</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="edit-sub-role" class="form-label" data-i18n="subRoleLabel">Role / note</label>
+          <input type="text" id="edit-sub-role" class="form-control">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="checkbox-inline-label">
+          <input type="checkbox" id="edit-sub-active" checked>
+          <span data-i18n="subActiveLabel">Active for station broadcasts</span>
+        </label>
+      </div>
+      <div id="edit-sub-status" class="gov-notice" style="display: none;" role="status" aria-live="polite"></div>
+      <div class="btn-row" style="margin-bottom:0; justify-content:flex-end;">
+        <button type="button" class="btn-gov-outline" id="btn-cancel-edit-sub" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn-gov-primary" id="btn-save-edit-sub" data-i18n="btnSaveChanges">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operator Telemetry & System Diagnostics Modal (Admin) -->
+  <div class="modal-overlay" id="telemetry-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="telemetry-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="telemetry-modal-title" data-i18n="telemetryModalTitle">Operator Telemetry &amp; System Diagnostics</h3>
+        <button type="button" id="btn-close-telemetry-modal" class="modal-close-btn" aria-label="Close diagnostics dialog" data-i18n="btnClose">Close</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:0; justify-content:space-between; align-items:center;">
+        <span class="field-help" data-i18n="telemetryModalHelp">Live cache TTLs, SMS gateway readiness, operational counts, and auth posture (non-secret).</span>
+        <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-refresh-telemetry" data-i18n="btnRefreshLog">Refresh</button>
+      </div>
+      <div id="telemetry-modal-body" class="telemetry-body">
+        <p class="field-help">Loading diagnostics...</p>
+      </div>
     </div>
   </div>
 
@@ -612,6 +935,6 @@
   </footer>
 
   <!-- Frontend Logic -->
-  <script src="/static/js/app.js?v=ux4g5"></script>
+  <script src="/static/js/app.js?v=ux4g6"></script>
 </body>
 </html>
