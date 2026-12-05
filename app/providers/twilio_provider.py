@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 import requests
 
-from app.providers.base import AlertProvider
+from app.providers.base import AlertProvider, build_provider_error_result
 from app.services.alert_service import compute_sms_segments
 
 logger = logging.getLogger("jalsanket.providers.twilio")
@@ -41,7 +41,7 @@ class TwilioProvider(AlertProvider):
         station_id: str,
         level: str,
         village: str,
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         enabled = os.getenv("TWILIO_ENABLED", "false").lower() in ("true", "1", "yes")
         account_sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
@@ -49,20 +49,32 @@ class TwilioProvider(AlertProvider):
         from_number = os.getenv("TWILIO_FROM_NUMBER", "").strip()
 
         if not enabled:
-            return {
-                "success": False,
-                "provider": "Twilio (Disabled)",
-                "status": "PROVIDER_DISABLED",
-                "error": "Twilio delivery is disabled. Set TWILIO_ENABLED=true in .env to send live SMS.",
-            }
+            return build_provider_error_result(
+                provider="Twilio (Disabled)",
+                status="PROVIDER_DISABLED",
+                error="Twilio delivery is disabled. Set TWILIO_ENABLED=true in .env to send live SMS.",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )
 
         if not account_sid or not auth_token or not from_number:
-            return {
-                "success": False,
-                "provider": "Twilio",
-                "status": "CONFIGURATION_ERROR",
-                "error": "Missing TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, or TWILIO_FROM_NUMBER in .env.",
-            }
+            return build_provider_error_result(
+                provider="Twilio",
+                status="CONFIGURATION_ERROR",
+                error="Missing TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, or TWILIO_FROM_NUMBER in .env.",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )
 
         url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json"
         segment_info = compute_sms_segments(message)
@@ -83,22 +95,18 @@ class TwilioProvider(AlertProvider):
             if resp.status_code not in (200, 201):
                 err_detail = data.get("message") or resp.text or f"HTTP {resp.status_code}"
                 logger.error("Twilio SMS failed (%s): %s", resp.status_code, err_detail)
-                return {
-                    "success": False,
-                    "provider": "Twilio (Real SMS)",
-                    "timestamp": ts,
-                    "recipient": recipient,
-                    "village": village,
-                    "station_id": station_id,
-                    "level": level,
-                    "language": language,
-                    "message": message,
-                    "char_count": segment_info["char_count"],
-                    "segments": segment_info["segments"],
-                    "encoding": segment_info["encoding"],
-                    "status": "DELIVERY_FAILED",
-                    "error": err_detail,
-                }
+                return build_provider_error_result(
+                    provider="Twilio (Real SMS)",
+                    status="DELIVERY_FAILED",
+                    error=err_detail,
+                    recipient=recipient,
+                    message=message,
+                    language=language,
+                    station_id=station_id,
+                    level=level,
+                    village=village,
+                    metadata=metadata,
+                )
 
             sid = data.get("sid", "TWILIO-SENT")
             twilio_status = str(data.get("status", "queued")).upper()
@@ -122,11 +130,15 @@ class TwilioProvider(AlertProvider):
             }
         except requests.RequestException as exc:
             logger.error("Twilio network error for %s: %s", recipient, exc)
-            return {
-                "success": False,
-                "provider": "Twilio (Real SMS)",
-                "timestamp": ts,
-                "recipient": recipient,
-                "status": "NETWORK_ERROR",
-                "error": f"Failed to reach Twilio API: {exc}",
-            }
+            return build_provider_error_result(
+                provider="Twilio (Real SMS)",
+                status="NETWORK_ERROR",
+                error=f"Failed to reach Twilio API: {exc}",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )

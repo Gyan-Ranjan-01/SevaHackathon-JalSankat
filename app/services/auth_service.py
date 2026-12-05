@@ -1,8 +1,8 @@
 """
 Authentication & Role-Based Access Control (RBAC) Service for JalSanket.
 Provides email-whitelisted operator authentication using 6-digit OTP verification
-(via SMTP when configured, or server console log in local dev) and HMAC-SHA256
-signed session tokens.
+(via SMTP when configured, or server console log in local dev), HMAC-SHA256
+signed session tokens with jti revocation support, and auth posture diagnostics.
 """
 
 import base64
@@ -13,6 +13,7 @@ import logging
 import os
 import secrets
 import smtplib
+import threading
 import time
 from email.message import EmailMessage
 from typing import Any, Dict, Optional, Set
@@ -38,14 +39,18 @@ class AuthService:
 
     def __init__(self) -> None:
         env_secret = os.getenv("AUTH_SECRET_KEY", "").strip()
+        self._using_ephemeral_secret = False
         if not env_secret or env_secret == "change-me-to-a-long-random-secret":
             logger.warning(
                 "AUTH_SECRET_KEY is not set or uses default placeholder; "
                 "using ephemeral per-process secret for session signing."
             )
             env_secret = secrets.token_hex(32)
+            self._using_ephemeral_secret = True
         self._secret = env_secret.encode("utf-8")
+        self._lock = threading.RLock()
         self._otp_challenges: Dict[str, Dict[str, Any]] = {}
+        self._revoked_tokens: Dict[str, float] = {}
 
     @staticmethod
     def get_whitelist() -> Set[str]:
@@ -109,17 +114,20 @@ class AuthService:
         else:
             otp = f"{secrets.randbelow(1_000_000):06d}"
         salt = secrets.token_hex(8)
-        self._otp_challenges[normalized] = {
-            "hash": self._hash_otp(normalized, otp, salt),
-            "salt": salt,
-            "expires_at": time.time() + OTP_TTL_SECONDS,
-            "attempts": 0,
-        }
+        with self._lock:
+            self._otp_challenges[normalized] = {
+                "hash": self._hash_otp(normalized, otp, salt),
+                "salt": salt,
+                "expires_at": time.time() + OTP_TTL_SECONDS,
+                "attempts": 0,
+            }
 
         smtp_sent = False
         try:
             smtp_sent = self._send_otp_email(normalized, otp)
         except Exception as exc:
+            with self._lock:
+                self._otp_challenges.pop(normalized, None)
             logger.error("SMTP delivery failed for %s: %s", normalized, exc)
             raise RuntimeError(f"Failed to send verification email via SMTP: {exc}") from exc
 
@@ -152,26 +160,31 @@ class AuthService:
         if not self.is_whitelisted(normalized):
             raise PermissionError("Email address is not on the authorized operator whitelist.")
 
-        challenge = self._otp_challenges.get(normalized)
-        if not challenge:
-            raise ValueError("No active verification challenge found. Request a new code.")
+        with self._lock:
+            challenge = self._otp_challenges.get(normalized)
+            if not challenge:
+                raise ValueError("No active verification challenge found. Request a new code.")
 
-        if time.time() > challenge["expires_at"]:
+            if time.time() > challenge["expires_at"]:
+                self._otp_challenges.pop(normalized, None)
+                raise ValueError("Verification code expired. Please request a new code.")
+
+            if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
+                self._otp_challenges.pop(normalized, None)
+                raise PermissionError("Too many invalid attempts. Request a new code.")
+
+            challenge["attempts"] += 1
+            expected_hash = challenge["hash"]
+            actual_hash = self._hash_otp(normalized, otp.strip(), challenge["salt"])
+            if not hmac.compare_digest(expected_hash, actual_hash):
+                if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
+                    self._otp_challenges.pop(normalized, None)
+                    raise PermissionError("Too many invalid attempts. Request a new code.")
+                raise ValueError("Invalid verification code.")
+
+            # Consume challenge on success
             self._otp_challenges.pop(normalized, None)
-            raise ValueError("Verification code expired. Please request a new code.")
 
-        if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
-            self._otp_challenges.pop(normalized, None)
-            raise PermissionError("Too many invalid attempts. Request a new code.")
-
-        challenge["attempts"] += 1
-        expected_hash = challenge["hash"]
-        actual_hash = self._hash_otp(normalized, otp.strip(), challenge["salt"])
-        if not hmac.compare_digest(expected_hash, actual_hash):
-            raise ValueError("Invalid verification code.")
-
-        # Consume challenge on success
-        self._otp_challenges.pop(normalized, None)
         token = self.create_session_token(normalized, role="admin")
         logger.info("Operator authenticated: %s", normalized)
         return {
@@ -183,17 +196,19 @@ class AuthService:
         }
 
     def create_session_token(self, email: str, role: str = "admin") -> str:
+        now = int(time.time())
         payload = {
             "email": email.strip().lower(),
             "role": role,
-            "iat": int(time.time()),
-            "exp": int(time.time()) + SESSION_TTL_SECONDS,
+            "jti": secrets.token_hex(12),
+            "iat": now,
+            "exp": now + SESSION_TTL_SECONDS,
         }
         payload_b64 = _b64url_encode(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
         sig = hmac.new(self._secret, payload_b64.encode("ascii"), hashlib.sha256).digest()
         return f"{payload_b64}.{_b64url_encode(sig)}"
 
-    def verify_token(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
+    def _decode_verified_payload(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
         if not token or "." not in token:
             return None
         try:
@@ -205,15 +220,82 @@ class AuthService:
             if not hmac.compare_digest(expected_sig, actual_sig):
                 return None
             payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
-            if time.time() > float(payload.get("exp", 0)):
-                return None
-            email = str(payload.get("email", "")).lower()
-            if not self.is_whitelisted(email):
-                return None
-            return {
-                "email": email,
-                "role": payload.get("role", "admin"),
-                "exp": payload.get("exp"),
-            }
+            return payload if isinstance(payload, dict) else None
         except Exception:
             return None
+
+    @staticmethod
+    def _token_revocation_key(token: str, payload: Dict[str, Any]) -> str:
+        jti = payload.get("jti")
+        if jti:
+            return str(jti)
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def _prune_revoked_locked(self) -> None:
+        now = time.time()
+        expired = [k for k, exp in self._revoked_tokens.items() if exp <= now]
+        for k in expired:
+            self._revoked_tokens.pop(k, None)
+
+    def revoke_token(self, token: Optional[str]) -> bool:
+        """Revokes a signed token until its natural expiration."""
+        if not token:
+            return False
+        payload = self._decode_verified_payload(token)
+        if not payload:
+            return False
+        key = self._token_revocation_key(token, payload)
+        exp = float(payload.get("exp", time.time() + SESSION_TTL_SECONDS))
+        with self._lock:
+            self._prune_revoked_locked()
+            self._revoked_tokens[key] = exp
+        return True
+
+    def verify_token(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
+        payload = self._decode_verified_payload(token)
+        if not payload or not token:
+            return None
+        if time.time() > float(payload.get("exp", 0)):
+            return None
+
+        key = self._token_revocation_key(token, payload)
+        with self._lock:
+            self._prune_revoked_locked()
+            if key in self._revoked_tokens:
+                return None
+
+        email = str(payload.get("email", "")).lower()
+        role = str(payload.get("role") or "public").lower()
+        if role == "admin" and not self.is_whitelisted(email):
+            return None
+
+        return {
+            "email": email,
+            "role": role,
+            "exp": payload.get("exp"),
+        }
+
+    def get_diagnostics(self) -> Dict[str, Any]:
+        smtp_host = os.getenv("SMTP_HOST", "").strip()
+        demo_otp = os.getenv("DEMO_STATIC_OTP", "000000").strip()
+        live_sms = self._is_live_sms_armed()
+        with self._lock:
+            self._prune_revoked_locked()
+            now = time.time()
+            active_challenges = sum(
+                1 for ch in self._otp_challenges.values() if float(ch.get("expires_at", 0)) > now
+            )
+            revoked_count = len(self._revoked_tokens)
+
+        return {
+            "whitelist_count": len(self.get_whitelist()),
+            "smtp_configured": bool(smtp_host),
+            "live_sms_armed": live_sms,
+            "demo_static_otp_active": bool(
+                not smtp_host and not live_sms and len(demo_otp) == 6 and demo_otp.isdigit()
+            ),
+            "ephemeral_secret_in_use": self._using_ephemeral_secret,
+            "session_ttl_seconds": SESSION_TTL_SECONDS,
+            "active_otp_challenges_count": active_challenges,
+            "revoked_tokens_count": revoked_count,
+        }

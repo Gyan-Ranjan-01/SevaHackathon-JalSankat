@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 import requests
 
-from app.providers.base import AlertProvider
+from app.providers.base import AlertProvider, build_provider_error_result
 from app.services.alert_service import compute_sms_segments
 
 logger = logging.getLogger("jalsanket.providers.msg91")
@@ -46,7 +46,7 @@ class MSG91Provider(AlertProvider):
         station_id: str,
         level: str,
         village: str,
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         enabled = os.getenv("MSG91_ENABLED", "false").lower() in ("true", "1", "yes")
         auth_key = os.getenv("MSG91_AUTH_KEY", "").strip()
@@ -54,20 +54,32 @@ class MSG91Provider(AlertProvider):
         dlt_template_id = os.getenv("MSG91_DLT_TEMPLATE_ID", "").strip()
 
         if not enabled:
-            return {
-                "success": False,
-                "provider": "MSG91 (Disabled)",
-                "status": "PROVIDER_DISABLED",
-                "error": "MSG91 delivery is disabled. Set MSG91_ENABLED=true and DLT credentials in .env.",
-            }
+            return build_provider_error_result(
+                provider="MSG91 (Disabled)",
+                status="PROVIDER_DISABLED",
+                error="MSG91 delivery is disabled. Set MSG91_ENABLED=true and DLT credentials in .env.",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )
 
         if not auth_key or not dlt_template_id:
-            return {
-                "success": False,
-                "provider": "MSG91",
-                "status": "CONFIGURATION_ERROR",
-                "error": "Missing MSG91_AUTH_KEY or MSG91_DLT_TEMPLATE_ID in .env.",
-            }
+            return build_provider_error_result(
+                provider="MSG91",
+                status="CONFIGURATION_ERROR",
+                error="Missing MSG91_AUTH_KEY or MSG91_DLT_TEMPLATE_ID in .env.",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )
 
         digits = re.sub(r"\D", "", recipient)
         if len(digits) == 10:
@@ -100,14 +112,18 @@ class MSG91Provider(AlertProvider):
             if resp.status_code not in (200, 201, 202) or data.get("type") == "error":
                 err_msg = data.get("message") or resp.text or f"HTTP {resp.status_code}"
                 logger.error("MSG91 API error: %s", err_msg)
-                return {
-                    "success": False,
-                    "provider": "MSG91 (Real SMS)",
-                    "timestamp": ts,
-                    "recipient": recipient,
-                    "status": "DELIVERY_FAILED",
-                    "error": err_msg,
-                }
+                return build_provider_error_result(
+                    provider="MSG91 (Real SMS)",
+                    status="DELIVERY_FAILED",
+                    error=err_msg,
+                    recipient=recipient,
+                    message=message,
+                    language=language,
+                    station_id=station_id,
+                    level=level,
+                    village=village,
+                    metadata=metadata,
+                )
 
             req_id = data.get("request_id") or data.get("message") or "MSG91-QUEUED"
             logger.info("Real MSG91 SMS dispatched [%s] to %s", req_id, digits)
@@ -130,11 +146,15 @@ class MSG91Provider(AlertProvider):
             }
         except requests.RequestException as exc:
             logger.error("MSG91 network error for %s: %s", recipient, exc)
-            return {
-                "success": False,
-                "provider": "MSG91 (Real SMS)",
-                "timestamp": ts,
-                "recipient": recipient,
-                "status": "NETWORK_ERROR",
-                "error": f"Failed to reach MSG91 API: {exc}",
-            }
+            return build_provider_error_result(
+                provider="MSG91 (Real SMS)",
+                status="NETWORK_ERROR",
+                error=f"Failed to reach MSG91 API: {exc}",
+                recipient=recipient,
+                message=message,
+                language=language,
+                station_id=station_id,
+                level=level,
+                village=village,
+                metadata=metadata,
+            )
