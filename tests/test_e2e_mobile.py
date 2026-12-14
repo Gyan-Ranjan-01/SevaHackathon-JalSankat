@@ -103,7 +103,8 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.click('[data-preset-station="kosi_kursela"]')
             expect(page.locator("#quick-replay-alert")).to_be_visible(timeout=8000)
             page.click("#btn-exit-quick-replay")
-            page.click('.station-pick-card:first-child')
+            page.click('[data-station-card="darakeswar_arambagh"]')
+            expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=8000)
 
             # 2. Language switch to Hindi shows draft notice banner
             page.select_option("#ui-lang-select", "hi")

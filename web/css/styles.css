@@ -1488,7 +1488,20 @@ a:hover {
   flex-shrink: 0;
 }
 
+.utility-status-compact {
+  font-size: 12px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 @media (max-width: 768px) {
+  html {
+    scroll-padding-bottom: 90px;
+  }
   .nav-desktop-only {
     display: none !important;
   }
@@ -1501,7 +1514,7 @@ a:hover {
     display: inline;
   }
   .utility-bar-inner {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     padding: 4px 10px;
     gap: 6px;
   }

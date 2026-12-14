@@ -790,7 +790,7 @@ function buildLocalizedWindowText(rawWindow) {
 function resolveRunState(data) {
   if (!data) return "stale";
   if (data.mode === "replay") return "replay";
-  if (appConfigData?.demo_mode || data.open_meteo_status?.is_seeded_archive) return "demo_replay";
+  if (appConfigData?.demo_mode || location.pathname === "/demo" || data.open_meteo_status?.is_seeded_archive) return "demo_replay";
   if (data.is_live_data) return "live";
   return "stale";
 }
@@ -1742,13 +1742,32 @@ function renderMiniBasinStrip() {
 function renderStationCardsList() {
   const listContainer = document.getElementById("stations-list-container");
   if (!listContainer || !stationsData.length) return;
-  listContainer.innerHTML = "";
+  const existingCount = listContainer.querySelectorAll(".station-pick-card").length;
+  if (existingCount === stationsData.length) {
+    stationsData.forEach((st) => {
+      const btn = listContainer.querySelector(`[data-station-card="${st.id}"]`);
+      if (!btn) return;
+      btn.className = `station-pick-card${st.id === currentStationId ? " selected" : ""}`;
+      const sum = forecastSummaryByStation[st.id];
+      const currentLvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
+      applyBadgeStyle(btn.querySelector(`#card-badge-${st.id}`), currentLvl, sum?.stateKind);
+      const rightEl = btn.querySelector(".station-pick-right");
+      const oldStrip = rightEl?.querySelector(".mini-bar-strip");
+      if (rightEl && oldStrip) {
+        oldStrip.outerHTML = buildMiniBarsHtml(st.id);
+      }
+    });
+    renderMiniBasinStrip();
+    return;
+  }
 
+  listContainer.innerHTML = "";
   stationsData.forEach((st) => {
     const sum = forecastSummaryByStation[st.id];
     const currentLvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.setAttribute("data-station-card", st.id);
     btn.className = `station-pick-card${st.id === currentStationId ? " selected" : ""}`;
 
     const fullName = locStationName(st);
@@ -2095,7 +2114,7 @@ function updateAlertSummary(data) {
       noticeBox.className = "gov-notice gov-notice-danger";
       noticeBox.style.display = "block";
       const endDt = feedStatus.archive_end_date || data.data_as_of || "—";
-      if (appConfigData.demo_mode || feedStatus.error?.startsWith("Offline demo mode")) {
+      if (appConfigData?.demo_mode || location.pathname === "/demo" || feedStatus.error?.startsWith("Offline demo mode")) {
         noticeBox.className = "gov-notice";
         noticeText.textContent = `Offline demonstration (Replay demo, data from ${endDt}). Live data requests are switched off.`;
       } else if (currentUiLang === "hi") {
