@@ -2,9 +2,9 @@ name: JalSanket CI
 
 on:
   push:
-    branches: [main, v2]
+    branches: [main, v2, v3, "v3-phase-*"]
   pull_request:
-    branches: [main, v2]
+    branches: [main, v2, v3, "v3-phase-*"]
 
 jobs:
   lint-type-security-test:

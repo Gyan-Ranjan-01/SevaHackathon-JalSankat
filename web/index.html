@@ -64,7 +64,7 @@
         </div>
         <div>
           <div class="brand-title" id="app-brand-title" data-i18n="brandTitle">JalSanket (জলসংকেত / जलसंकेत)</div>
-          <div class="brand-subtitle" data-i18n="brandSubtitle">Simple 1–3 day flood outlook and village alert helper for West Bengal &amp; Bihar</div>
+          <div class="brand-subtitle" data-i18n="brandSubtitle">Last-mile flood communication layer for West Bengal &amp; Bihar (with human approval)</div>
         </div>
       </div>
     </div>
@@ -90,6 +90,9 @@
 
   <!-- Main Content Area -->
   <main class="main-container" id="main-content" tabindex="-1">
+    <div id="demo-mode-banner" class="gov-notice" style="display: none; border-left: 4px solid var(--color-navy);" role="status">
+      <strong>Offline Demo Mode:</strong> Using cached snapshot &amp; 2010–2026 replay data with zero external calls. Operator login uses the on-screen demo code (disabled in production).
+    </div>
     <div id="network-fallback-banner" class="gov-notice gov-notice-warning" style="display: none;" role="status" aria-live="polite"></div>
     <div id="draft-ui-notice" class="gov-notice" style="display: none; font-size: 13px;">
       Draft translation notice: non-English UI text has not yet completed native-speaker sign-off. Always verify official IMD/CWC bulletins.
@@ -146,6 +149,17 @@
       <h2 style="font-size:16px;color:var(--color-heading);margin-bottom:6px;" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
       <div class="outlook-3day-grid" id="outlook-3day-grid">
         <div class="outlook-day-card"><span class="field-help">Loading...</span></div>
+      </div>
+
+      <!-- Sources Side by Side (Phase 0: JalSanket vs GloFAS vs Official CWC/State) -->
+      <div class="gov-panel" id="sources-side-by-side-panel" style="margin-bottom: 16px;">
+        <h2 class="gov-panel-heading" data-i18n="sourcesSideHeading">Sources side by side (1–3 day outlook vs Official portals)</h2>
+        <div id="sources-disagreement-banner" class="gov-notice gov-notice-warning" style="display: none; margin-bottom: 10px;" role="status"></div>
+        <div class="sources-side-grid" id="sources-side-grid">
+          <div class="source-compare-card">
+            <span class="field-help">Loading source comparison...</span>
+          </div>
+        </div>
       </div>
 
       <!-- Collapsible Dropdown Boxes (Only shown when reader clicks to read more) -->
@@ -516,13 +530,16 @@
     <!-- 4. ACCURACY, MODEL CARD & ABOUT SCREEN (All Technical Depth Tucked in Dropdowns) -->
     <section id="info-screen" class="screen-section">
       <div class="gov-panel" style="margin-bottom: 16px;">
-        <h2 class="gov-panel-heading" data-i18n="aboutHeading">About JalSanket</h2>
+        <h2 class="gov-panel-heading" data-i18n="aboutHeading">About JalSanket (Last-Mile Layer)</h2>
         <p style="margin-bottom: 10px;" data-i18n="aboutSummary">
-          JalSanket turns public river and rain data into simple 1–3 day flood outlooks and local-language village alerts for Bihar and West Bengal. It is a community communication helper — it does NOT replace CWC, IMD, NDMA, or District Administration warnings.
+          JalSanket is a last-mile flood communication layer — NOT a claim of a better forecast. CWC, state water departments, IMD, and Google already publish forecasts; JalSanket combines official and open signals, links checkpoints to villages, and prepares plain-language local alerts with human approval before sending.
         </p>
         <p style="font-size:14px;">
           <strong data-i18n="helplinePrefix">Emergency Helpline:</strong> <a href="tel:112" class="emergency-link">112</a>
         </p>
+        <div id="claims-summary-box" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-border); font-size: 13px;">
+          <strong>Verified Summary (from <code>docs/CLAIMS.md</code>):</strong> Loading...
+        </div>
       </div>
 
       <details class="gov-accordion" id="about-sources-details">
@@ -615,6 +632,7 @@
         Sign in with a whitelisted email (ADMIN_WHITELIST_EMAILS) to test SMS logs and manage contacts.
       </p>
 
+      <div id="demo-otp-hint-box" class="gov-notice gov-notice-warning" style="display: none; font-size: 13px; margin-bottom: 10px;"></div>
       <div id="auth-step-email" class="form-row">
         <label for="auth-email-input" class="form-label" data-i18n="authEmailLabel">Operator email</label>
         <input type="email" id="auth-email-input" class="form-control" placeholder="operator@example.org" autocomplete="email">

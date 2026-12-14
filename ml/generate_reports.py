@@ -1,10 +1,11 @@
 """
-Single-Source Report Generator for JalSanket (v2).
+Single-Source Report Generator for JalSanket (v3).
 Reads models/model_metrics.json + data/stations.json and regenerates:
-1. docs/model_card.md (including Rule 4 Walk-Forward, LOYO, Window Selection, Event Eval, Previous Method appendix)
-2. docs/prototype_summary.md
-3. Threshold & Backtest Matrix tables inside README.md (between auto markers or headings)
-So docs never disagree with code or models/model_metrics.json.
+1. docs/CLAIMS.md (truthful headline numbers, persistence comparisons, Warning hits/misses, coverage)
+2. docs/model_card.md (Walk-Forward, LOYO, Window Selection, Event Eval, Previous Method appendix)
+3. docs/prototype_summary.md
+4. Threshold & Backtest Matrix tables inside README.md
+So all public claims and docs stay synced to models/model_metrics.json.
 """
 
 import argparse
@@ -167,13 +168,13 @@ def build_model_card(metrics: Dict[str, Any], stations: List[Dict[str, Any]]) ->
             f"`{_fmt_num(th['danger'])} m³/s` | `+{_fmt_num(th['rising_fast_24h'])} m³/s` |"
         )
 
-    return f"""# JalSanket Model Card (v2): Flood Discharge Forecasting System
+    return f"""# JalSanket Model Card (v3): Last-Mile Flood Communication Layer
 
 > [!IMPORTANT]
-> **Model Attribution & Truth in Hydrology:**
-> - All river discharge figures are **modelled discharge (Copernicus GloFAS v4 via Open-Meteo)**, not in-situ CWC gauge readings.
-> - Data end date: **`{meta['data_end_date']}`**. Valid Open-Meteo GloFAS v4 record starts **`{meta['data_start_date']}`** (v1 had inadvertently backfilled a flat constant across null 1984–1996 rows; v2 drops pre-1997 nulls cleanly).
-> - Production model is retrained on **`{meta['data_start_date']}` to `{meta['data_end_date']}`** (`scikit-learn {meta['sklearn_version']}`), so Walk-Forward (`2010–2026`) is the honest estimate of real forecasting skill.
+> **Positioning & Honesty in Hydrology:**
+> - **Last-Mile Layer Only:** JalSanket is **not** a better flood forecast and does not compete with CWC, state water departments, IMD, or Google flood forecasts. It combines open and official signals, ties river corridors to villages, and delivers plain-language, human-approved community alerts.
+> - **Modelled Reanalysis Inputs:** All discharge figures below use **Copernicus GloFAS v4 via Open-Meteo** (~5 km grid, non-null starting `{meta['data_start_date']}`), not physical CWC gauge readings.
+> - **Data Window & Protocol:** Backtested by strict **Walk-Forward (`2010–2026`)** against GloFAS reanalysis (`scikit-learn {meta['sklearn_version']}` production retrain `{meta['data_start_date']}`–`{meta['data_end_date']}`). Headline metrics live in [docs/CLAIMS.md](CLAIMS.md).
 
 ---
 
@@ -298,17 +299,17 @@ def build_prototype_summary(metrics: Dict[str, Any], stations: List[Dict[str, An
                 f"{ew['csi']:.2f} | {ewn['csi']:.2f} |"
             )
 
-    return f"""# JalSanket Prototype Summary (v2)
+    return f"""# JalSanket Summary (v3)
 
-**Project:** JalSanket (জলসংকেত / जलसंकेत) — Basin-Scale ML Flood Early Warning & Village Information Service  
-**Data Window:** `{meta['data_start_date']}` to `{meta['data_end_date']}` (Open-Meteo Copernicus GloFAS v4 & ERA5)  
-**Evaluation Protocol:** Rule 4 Walk-Forward (`2010–2026`, per-fold Gumbel thresholds) + Supplementary LOYO (`1998–2026`, `±{meta['loyo_buffer_days']}d` buffer)  
+**Role:** JalSanket (জলসংকেত / जलसंकेत) is a **last-mile flood communication layer** for Bihar and West Bengal — combining official and open forecasts, tying alerts to villages, and requiring a human approver before local-language SMS or noticeboard delivery. It is **not** a replacement for official CWC, IMD, NDMA, or Google forecasts.  
+**Data Window:** `{meta['data_start_date']}` to `{meta['data_end_date']}` (Open-Meteo Copernicus GloFAS v4 & ERA5 reanalysis; see verified numbers in [docs/CLAIMS.md](CLAIMS.md))  
+**Evaluation Protocol:** Walk-Forward (`2010–2026`, per-fold Gumbel thresholds) + Supplementary LOYO (`1998–2026`, `±{meta['loyo_buffer_days']}d` buffer)  
 **Production Retrain:** `{meta['data_start_date']}`–`{meta['data_end_date']}` (`scikit-learn {meta['sklearn_version']}`, `window={meta['winning_window']}`, `formulation={meta['winning_formulation']}`)  
 **Emergency Helpline:** 112 (Always follow CWC, IMD, NDMA & District Administration warnings)
 
 ---
 
-## 1. Walk-Forward Performance Matrix (`2010–2026`)
+## 1. Walk-Forward Performance Matrix (`2010–2026`, vs GloFAS Reanalysis)
 
 | Station | River | Horizon | NSE (ML) | NSE (Persist) | NSE (Ridge) | RMSE (m³/s) | p10–p90 Cov. | Watch CSI | Warning CSI |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -317,10 +318,69 @@ def build_prototype_summary(metrics: Dict[str, Any], stations: List[Dict[str, An
 ---
 
 ## 2. Core Realities & Limitations
-1. **Modelled vs. Physical Gauges:** Discharge is Copernicus GloFAS v4 (~5 km grid) via Open-Meteo, not physical CWC gauge telemetry.
-2. **DVC Dam Regulation & Bengal Warning Skill:** Damodar flows depend on DVC reservoir releases; Warning-level CSI on Bengal reaches degrades sharply by `t+3d`.
-3. **Simulated SMS & Draft Translations:** SMS uses `MockProvider` by default (TRAI DLT required for India carrier launch); non-English alerts carry draft review flags until verified by native speakers.
-4. **Deferred Features:** Sentinel-1 SAR inundation mapping is planned for Phase 2 and is not built.
+1. **Not Better Than Official Forecasts:** Modelled discharge runs on Copernicus GloFAS v4 (~5 km grid) via Open-Meteo, not physical CWC gauge telemetry, and has not been validated against official agency skill.
+2. **Bengal Warning-Level Weakness:** Median regression (`p50`) missed `4/4` historical Warning crests on Darakeswar (`p90` caught `3/4` at `0.18` false alarms/season). Damodar depends heavily on DVC reservoir gate releases.
+3. **Simulated SMS & Pre-Pilot Status:** SMS uses `MockProvider` by default; non-English templates await native-speaker review; no village field pilot or TRAI DLT launch is live yet.
+4. **Deferrals & Honest Gaps:** Automated rating-curve conversion awaits sourced CWC curve tables.
+"""
+
+
+def build_claims_md(metrics: Dict[str, Any], stations: List[Dict[str, Any]]) -> str:
+    """Single source of truth for all public headline numbers generated from models/model_metrics.json."""
+    meta = metrics["_meta"]
+    horizon_rows = []
+    warn_rows = []
+    for st in stations:
+        st_id = st["id"]
+        st_m = metrics[st_id]
+        name = st["name"]
+        for h in ("t+1d", "t+2d", "t+3d"):
+            hd = st_m["horizons"][h]
+            a = hd["all_days"]
+            u = hd["uncertainty_p10_p90"]
+            ewn = hd["events_warning_level"]
+            horizon_rows.append(
+                f"| **{name}** | `{h}` | `{a['nse_ml']:.4f}` | `{a['nse_persistence']:.4f}` | "
+                f"`{a['rmse_ml_m3s']:.1f}` | `{u['empirical_coverage']*100:.1f}%` | "
+                f"{ewn['hits']} / {ewn['misses']} / {ewn['false_alarms']} |"
+            )
+        exp = st_m.get("warning_analysis", {}).get("experiments", {}).get("baselines", {})
+        p50 = exp.get("current_p50_median", {})
+        p90 = exp.get("upper_p90_trigger", {})
+        warn_rows.append(
+            f"| **{name}** | {p50.get('episodes_hit', 0)}/{p50.get('episodes_total', 0)} "
+            f"({p50.get('false_alarms_per_season', 0):.2f}/yr FA) | "
+            f"{p90.get('episodes_hit', 0)}/{p90.get('episodes_total', 0)} "
+            f"({p90.get('false_alarms_per_season', 0):.2f}/yr FA) |"
+        )
+
+    return f"""# JalSanket Verified Claims & Headline Numbers (`docs/CLAIMS.md`)
+
+> Automatically generated by `python -m ml.generate_reports` strictly from `models/model_metrics.json` and `data/stations.json`. Builds and CI fail if `docs/CLAIMS.md`, `docs/model_card.md`, `docs/prototype_summary.md`, or `README.md` disagree with these figures.
+
+## Positioning Statement
+JalSanket is a **last-mile flood communication layer** — not a claim of superior forecasting over CWC, state water departments, IMD, or Google Flood Hub. It pairs open/official signals with village directories so authorized local operators can approve and send local-language, action-first messages.
+
+## Evaluation Scope
+- **Reference dataset:** Open-Meteo Copernicus GloFAS v4 (~5 km grid, non-null `{meta['data_start_date']}` to `{meta['data_end_date']}`) + ERA5 rain/soil moisture. Not physical CWC gauge observations.
+- **Validation protocol:** Strict chronological Walk-Forward across **17 years (`2010–2026`)**, fitting Gumbel Watch (2-yr) / Warning (5-yr) / Danger (20-yr) thresholds per fold strictly before the test year (`{meta['winning_window']}` window, `{meta['winning_formulation']}` formulation, `scikit-learn {meta['sklearn_version']}`).
+
+## 1. Model vs. Persistence & Coverage (`2010–2026` Walk-Forward)
+
+| River Checkpoint | Horizon | ML NSE | Persistence NSE | ML RMSE (m³/s) | p10–p90 Coverage | Daily Warning Hits / Misses / FA |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+{chr(10).join(horizon_rows)}
+
+## 2. Warning-Level (`>= 5-yr`) Flood Episode Detection (`17 Monsoon Seasons`)
+
+| River Checkpoint | Median (`p50`) Episodes Caught | Upper Bound (`p90`) Episodes Caught |
+| :--- | :---: | :---: |
+{chr(10).join(warn_rows)}
+
+## 3. Mandatory Honest Caveats
+1. **No Official Gauge Comparison Yet:** Scores above compare against GloFAS reanalysis, not physical CWC gauge levels or discharges.
+2. **Darakeswar Sudden Surges:** Median `p50` missed `4/4` historical Warning episodes on Darakeswar; `p90` caught `3/4` at `0.18` false alarms/season and missed `2013-10-26`. The UI marks Darakeswar lower-confidence.
+3. **Simulated Channels & Pre-Pilot Status:** SMS sending defaults to `MockProvider`; no live village pilot, official LGD import, or TRAI DLT carrier launch is active without operator configuration.
 """
 
 
@@ -387,11 +447,14 @@ def main() -> None:
 
     expected_mc = build_model_card(metrics, stations)
     expected_ps = build_prototype_summary(metrics, stations)
+    expected_cl = build_claims_md(metrics, stations)
     readme_path = Path("README.md")
     expected_rm = render_readme_updated(readme_path.read_text(encoding="utf-8"), metrics, stations)
 
     if args.check:
         mismatches = []
+        if not Path("docs/CLAIMS.md").exists() or Path("docs/CLAIMS.md").read_text(encoding="utf-8") != expected_cl:
+            mismatches.append("docs/CLAIMS.md")
         if Path("docs/model_card.md").read_text(encoding="utf-8") != expected_mc:
             mismatches.append("docs/model_card.md")
         if Path("docs/prototype_summary.md").read_text(encoding="utf-8") != expected_ps:
@@ -401,13 +464,14 @@ def main() -> None:
         if mismatches:
             print(f"ERROR: Documentation is out of sync with models/model_metrics.json: {mismatches}", file=sys.stderr)
             sys.exit(1)
-        print("OK: docs/model_card.md, docs/prototype_summary.md, and README.md match models/model_metrics.json.")
+        print("OK: docs/CLAIMS.md, docs/model_card.md, docs/prototype_summary.md, and README.md match models/model_metrics.json.")
         return
 
+    Path("docs/CLAIMS.md").write_text(expected_cl, encoding="utf-8")
     Path("docs/model_card.md").write_text(expected_mc, encoding="utf-8")
     Path("docs/prototype_summary.md").write_text(expected_ps, encoding="utf-8")
     readme_path.write_text(expected_rm, encoding="utf-8")
-    print("Regenerated docs/model_card.md, docs/prototype_summary.md, and README.md metric tables.")
+    print("Regenerated docs/CLAIMS.md, docs/model_card.md, docs/prototype_summary.md, and README.md metric tables.")
 
 
 if __name__ == "__main__":

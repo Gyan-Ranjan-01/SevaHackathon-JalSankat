@@ -155,6 +155,16 @@ class OpenMeteoClient:
             "data": cached_data,
         }
 
+    @staticmethod
+    def _is_offline_demo_mode() -> bool:
+        if os.getenv("PYTEST_CURRENT_TEST"):
+            return os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
+        env_mode = os.getenv("ENVIRONMENT", "").strip().lower()
+        render_flag = os.getenv("RENDER", "").strip().lower()
+        if env_mode == "production" or render_flag == "true":
+            return False
+        return os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
+
     def _fetch_with_cache(
         self,
         cache_key: str,
@@ -163,6 +173,15 @@ class OpenMeteoClient:
         feed_label: str,
     ) -> Dict[str, Any]:
         cached_data, age_sec, is_seeded, archive_end_date = self._get_from_cache(cache_key)
+
+        if self._is_offline_demo_mode() and cached_data is not None:
+            return self._fallback_response(
+                cached_data,
+                age_sec,
+                is_seeded,
+                archive_end_date,
+                f"Offline demo mode active for {feed_label} (zero outbound network calls).",
+            )
 
         if cached_data is not None and age_sec is not None and age_sec < self.cache_ttl and not is_seeded:
             return {
