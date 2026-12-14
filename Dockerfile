@@ -16,9 +16,11 @@ RUN apt-get update && apt-get dist-upgrade -y --no-install-recommends && \
 # Copy dependency definition
 COPY requirements.txt .
 
-# Install Python dependencies (upgrade pre-installed pip/setuptools/wheel to clear container CVEs)
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies and remove build-only/bundled setuptools artifacts (eliminates CVE-2025-47273)
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip uninstall -y setuptools wheel || true && \
+    rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/lib/python3.*/site-packages/setuptools*
 
 # Copy application and model artifacts
 COPY . .
