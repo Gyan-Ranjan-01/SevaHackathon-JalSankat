@@ -8,9 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies & patch base Debian packages for Trivy
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
-    apt-get install -y --no-install-recommends curl && \
+# Patch base Debian packages cleanly for container security (no extra curl package needed)
+RUN apt-get update && apt-get dist-upgrade -y --no-install-recommends && \
+    apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy dependency definition
@@ -34,7 +34,7 @@ EXPOSE 8000
 
 # Healthcheck targeting /healthz
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/healthz || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=4)" || exit 1
 
 # Start Uvicorn ASGI server
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
