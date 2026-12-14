@@ -1,6 +1,7 @@
 """Security, rate-limiting, fail-closed auth config, CSRF, and HTTP header tests."""
 
 import json
+from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from app.db import Database
@@ -196,3 +197,23 @@ def test_sqlite_persistence_survives_instance_recreation(tmp_path):
     with db2.connect() as conn:
         row = conn.execute("SELECT snapshot_id, alert_level FROM forecast_snapshots WHERE snapshot_id = 's1'").fetchone()
     assert row is not None and row["alert_level"] == "NORMAL"
+
+
+def test_vercel_headers_include_x_frame_options():
+    config = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+    global_rules = [rule for rule in config.get("headers", []) if rule.get("source") == "/(.*)"]
+    assert global_rules, "vercel.json must define global /(.*) header rules"
+    headers_map = {h["key"]: h["value"] for rule in global_rules for h in rule.get("headers", [])}
+    assert headers_map.get("X-Frame-Options") == "DENY"
+
+
+def test_vercel_headers_include_hardening_defaults():
+    config = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+    global_rules = [rule for rule in config.get("headers", []) if rule.get("source") == "/(.*)"]
+    assert global_rules, "vercel.json must define global /(.*) header rules"
+    headers_map = {h["key"]: h["value"] for rule in global_rules for h in rule.get("headers", [])}
+    csp = headers_map.get("Content-Security-Policy", "")
+    assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
+    assert headers_map.get("X-Content-Type-Options") == "nosniff"
+    assert headers_map.get("Permissions-Policy") == "geolocation=(), camera=(), microphone=()"
+    assert headers_map.get("Referrer-Policy") == "strict-origin-when-cross-origin"
