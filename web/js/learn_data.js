@@ -1,7 +1,6 @@
 /**
- * JalSanket Information Hub (Phase 3: Learn Tab) — EN / HI / BN
- * Every card carries verified source links and last-checked date (2026-12-05),
- * marking any unverified state contact explicitly as [TO VERIFY].
+ * JalSanket Information Hub (Learn Tab) — EN / HI / BN
+ * Every card carries source portal links and last-checked date (2026-12-05).
  */
 window.JALSANKET_LEARN_CARDS = [
   {
@@ -163,36 +162,36 @@ window.JALSANKET_LEARN_CARDS = [
     secondaryUrl: "https://sachet.ndma.gov.in/",
     lastChecked: "2026-12-05",
     en: {
-      title: "5. Official Government Sources & Contacts",
-      body: "Always treat official government bulletins as authoritative over any prototype forecast.",
+      title: "5. Official Government Sources & Emergency Contact",
+      body: "Always treat official government bulletins as authoritative over any last-mile prototype.",
       bullets: [
         "Unified National Emergency Helpline: 112 (Confirmed active nationwide ERSS number; click-to-call in header/footer).",
-        "IMD Weather & Heavy Rain Warnings: https://mausam.imd.gov.in/ (Verified HTTP 200 on 2026-12-05).",
-        "CWC Official Portal & Flood Forecasts: https://cwc.gov.in/ & https://ffs.india-water.gov.in/ (Verified HTTP 200 on 2026-12-05).",
-        "NDMA Official Portal & SACHET Alerts: https://ndma.gov.in/ & https://sachet.ndma.gov.in/ (Verified HTTP 200 on 2026-12-05).",
-        "State Control Rooms (West Bengal 1070 / WB DMD & Bihar SDMA / DMD): [TO VERIFY] State portals timed out or failed SSL validation during automated check on 2026-12-05 — confirm state helpline numbers directly with District Administration before printing noticeboards."
+        "IMD Weather & Heavy Rain Warnings: https://mausam.imd.gov.in/ (Checked 2026-12-05).",
+        "CWC Official Portal & Flood Forecasts: https://cwc.gov.in/ & https://ffs.india-water.gov.in/ (Checked 2026-12-05).",
+        "NDMA Official Portal & SACHET Alerts: https://ndma.gov.in/ & https://sachet.ndma.gov.in/ (Checked 2026-12-05).",
+        "In emergencies, call 112 and confirm local Block / District Control Room contacts directly with your District Administration."
       ]
     },
     hi: {
-      title: "5. आधिकारिक सरकारी स्रोत और संपर्क [Draft]",
+      title: "5. आधिकारिक सरकारी स्रोत और आपातकालीन नंबर [Draft]",
       body: "किसी भी प्रोटोटाइप से ऊपर सरकारी चेतावनी ही अंतिम है।",
       bullets: [
         "राष्ट्रीय आपातकालीन नंबर: 112 (प्रमाणित सक्रिय नंबर)।",
         "IMD मौसम चेतावनी: https://mausam.imd.gov.in/ (जाँच: 2026-12-05)।",
         "CWC बाढ़ पूर्वानुमान: https://ffs.india-water.gov.in/ (जाँच: 2026-12-05)।",
         "NDMA SACHET अलर्ट: https://sachet.ndma.gov.in/ (जाँच: 2026-12-05)।",
-        "राज्य नियंत्रण कक्ष (WB व बिहार): [TO VERIFY] — नोटिस बोर्ड छापने से पहले जिला प्रशासन से राज्य नंबर अवश्य सत्यापित करें।"
+        "आपात स्थिति में 112 डायल करें और ब्लॉक/जिला प्रशासन की स्थानीय हेल्पलाइन का पालन करें।"
       ]
     },
     bn: {
-      title: "5. সরকারি নির্ভরযোগ্য উৎস ও যোগাযোগ [Draft]",
+      title: "5. সরকারি নির্ভরযোগ্য উৎস ও জরুরি যোগাযোগ [Draft]",
       body: "সর্বদা সরকারি সতর্কবার্তাকে চূড়ান্ত হিসেবে মানুন।",
       bullets: [
-        "জাতীয় জরুরি হেল্পলাইন: 112 (যাচাইকৃত সক্রিয় নম্বর)।",
-        "IMD আবহাওয়া সতর্কতা: https://mausam.imd.gov.in/ (যাচাই: 2026-12-05)।",
-        "CWC সরকারি বন্যা পূর্বাভাস: https://ffs.india-water.gov.in/ (যাচাই: 2026-12-05)।",
-        "NDMA SACHET পোর্টাল: https://sachet.ndma.gov.in/ (যাচাই: 2026-12-05)।",
-        "রাজ্য কন্ট্রোল রুম (পশ্চিমবঙ্গ ও বিহার): [TO VERIFY] — নোটিশ বোর্ডে ছাপানোর আগে জেলা প্রশাসনের সাথে নম্বর যাচাই করুন।"
+        "জাতীয় জরুরি হেল্পলাইন: 112 (সক্রিয় নম্বর)।",
+        "IMD আবহাওয়া সতর্কতা: https://mausam.imd.gov.in/ (দেখা হয়েছে: 2026-12-05)।",
+        "CWC সরকারি বন্যা পূর্বাভাস: https://ffs.india-water.gov.in/ (দেখা হয়েছে: 2026-12-05)।",
+        "NDMA SACHET পোর্টাল: https://sachet.ndma.gov.in/ (দেখা হয়েছে: 2026-12-05)।",
+        "জরুরি প্রয়োজনে 112 নম্বরে কল করুন এবং স্থানীয় জেলা ও ব্লক প্রশাসনের নির্দেশ মানুন।"
       ]
     }
   },

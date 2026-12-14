@@ -1,10 +1,10 @@
-# JalSanket Model Card (v2): Flood Discharge Forecasting System
+# JalSanket Model Card (v3): Last-Mile Flood Communication Layer
 
 > [!IMPORTANT]
-> **Model Attribution & Truth in Hydrology:**
-> - All river discharge figures are **modelled discharge (Copernicus GloFAS v4 via Open-Meteo)**, not in-situ CWC gauge readings.
-> - Data end date: **`2026-12-04`**. Valid Open-Meteo GloFAS v4 record starts **`1997-01-01`** (v1 had inadvertently backfilled a flat constant across null 1984–1996 rows; v2 drops pre-1997 nulls cleanly).
-> - Production model is retrained on **`1997-01-01` to `2026-12-04`** (`scikit-learn 1.7.2`), so Walk-Forward (`2010–2026`) is the honest estimate of real forecasting skill.
+> **Positioning & Honesty in Hydrology:**
+> - **Last-Mile Layer Only:** JalSanket is **not** a better flood forecast and does not compete with CWC, state water departments, IMD, or Google flood forecasts. It combines open and official signals, ties river corridors to villages, and delivers plain-language, human-approved community alerts.
+> - **Modelled Reanalysis Inputs:** All discharge figures below use **Copernicus GloFAS v4 via Open-Meteo** (~5 km grid, non-null starting `1997-01-01`), not physical CWC gauge readings.
+> - **Data Window & Protocol:** Backtested by strict **Walk-Forward (`2010–2026`)** against GloFAS reanalysis (`scikit-learn 1.7.2` production retrain `1997-01-01`–`2026-12-04`). Headline metrics live in [docs/CLAIMS.md](CLAIMS.md).
 
 ---
 

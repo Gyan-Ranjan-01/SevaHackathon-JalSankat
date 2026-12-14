@@ -356,6 +356,97 @@ class ForecastService:
             "caveat_note": note,
         }
 
+    @staticmethod
+    def _classify_series_level(values: List[float], thresholds: Dict[str, Any]) -> tuple[str, Optional[float]]:
+        if not values:
+            return "UNAVAILABLE", None
+        peak = max(float(v) for v in values if v is not None)
+        danger_th = float(thresholds.get("danger", 3000.0))
+        warning_th = float(thresholds.get("warning", 2000.0))
+        watch_th = float(thresholds.get("watch", 1000.0))
+        if peak >= danger_th:
+            return "DANGER", round(peak, 1)
+        if peak >= warning_th:
+            return "WARNING", round(peak, 1)
+        if peak >= watch_th:
+            return "WATCH", round(peak, 1)
+        return "NORMAL", round(peak, 1)
+
+    def compute_sources_comparison(
+        self,
+        station: Dict[str, Any],
+        glofas_forecast: List[Dict[str, Any]],
+        jalsanket_forecast: List[Dict[str, Any]],
+        thresholds: Dict[str, Any],
+        is_replay: bool = False,
+    ) -> Dict[str, Any]:
+        """Side-by-side labelled source comparison (JalSanket, GloFAS, official CWC/state bulletin links) with explicit disagreement notice."""
+        js_vals = [
+            float(x.get("discharge_median_m3s", x.get("pred_median_m3s")) or 0.0)
+            for x in jalsanket_forecast[:3]
+        ]
+        js_p10s = [float(x.get("p10_m3s") or 0.0) for x in jalsanket_forecast[:3]]
+        js_p90s = [float(x.get("p90_m3s") or 0.0) for x in jalsanket_forecast[:3]]
+        gl_vals = [float(x.get("median_m3s") or 0.0) for x in glofas_forecast[:3]]
+
+        js_level, js_peak = self._classify_series_level(js_vals, thresholds)
+        gl_level, gl_peak = self._classify_series_level(gl_vals, thresholds)
+
+        watch_th = float(thresholds.get("watch", 1000.0))
+        disagree = False
+        disagree_note = "JalSanket and raw GloFAS 1–3d outlooks agree on the current threshold tier."
+        if js_level != "UNAVAILABLE" and gl_level != "UNAVAILABLE":
+            if js_level != gl_level:
+                disagree = True
+                disagree_note = (
+                    f"Sources disagree: JalSanket 1–3d outlook signals {js_level} ({js_peak} m³/s) "
+                    f"while raw GloFAS 1–3d signals {gl_level} ({gl_peak} m³/s). "
+                    "Inspect both curves and follow official CWC/IMD advisories."
+                )
+            elif js_peak is not None and gl_peak is not None and abs(js_peak - gl_peak) >= 0.25 * max(watch_th, 1.0):
+                disagree = True
+                disagree_note = (
+                    f"Sources diverge in magnitude: JalSanket peak ({js_peak} m³/s) differs from raw GloFAS "
+                    f"({gl_peak} m³/s). Check official CWC gauge bulletins."
+                )
+        elif is_replay:
+            disagree_note = "Historical Replay mode: compares JalSanket causal hindcast against archived GloFAS reanalysis (no live forecast feed queried)."
+
+        state = str(station.get("state", ""))
+        state_dept = (
+            "West Bengal Irrigation & Waterways Dept. (WB IWD)"
+            if "Bengal" in state
+            else "Bihar Water Resources Dept. (WRD) / FMISC"
+        )
+        return {
+            "jalsanket": {
+                "label": "JalSanket 1–3d Modelled Outlook",
+                "level": js_level,
+                "peak_m3s": js_peak,
+                "p10_peak_m3s": round(max(js_p10s), 1) if js_p10s else None,
+                "p90_peak_m3s": round(max(js_p90s), 1) if js_p90s else None,
+                "data_kind": "Quantile ML (HGBR p10/p50/p90) on GloFAS + ERA5 inputs",
+            },
+            "glofas": {
+                "label": "Copernicus GloFAS 1–3d Forecast",
+                "level": gl_level,
+                "peak_m3s": gl_peak,
+                "data_kind": "Global ~5 km Copernicus GloFAS v4 ensemble median",
+            },
+            "official_bulletin": {
+                "label": f"Official CWC & {state_dept}",
+                "status_text": "No automated physical gauge feed linked yet — open official portal directly for stage & warning levels.",
+                "links": [
+                    {"name": "CWC Flood Forecasting Portal", "url": "https://ffs.india-water.gov.in/"},
+                    {"name": "IMD Mausam Heavy Rain Alerts", "url": "https://mausam.imd.gov.in/"},
+                    {"name": "NDMA SACHET Common Alerts", "url": "https://sachet.ndma.gov.in/"},
+                ],
+                "emergency_helpline": "112",
+            },
+            "sources_disagree": disagree,
+            "comparison_note": disagree_note,
+        }
+
     def get_live_forecast(self, station_id: str) -> Dict[str, Any]:
         station = self.station_service.get_station(station_id)
         if not station:
@@ -507,6 +598,13 @@ class ForecastService:
             glofas_forecast=glofas_forecast,
             alert_level=alert_info["level"],
         )
+        sources_comparison = self.compute_sources_comparison(
+            station=station,
+            glofas_forecast=glofas_forecast,
+            jalsanket_forecast=jalsanket_forecast,
+            thresholds=thresholds,
+            is_replay=False,
+        )
 
         is_seeded_archive = flood_res.get("source") == "seeded_archive"
         is_live_data = flood_res.get("source") in ("live_api", "cache", "stale_cache")
@@ -540,6 +638,7 @@ class ForecastService:
             "alert": alert_info,
             "confidence_advisory": conf_adv,
             "rainfall_caveat": rainfall_caveat,
+            "sources_comparison": sources_comparison,
             "action_intelligence": action_intel,
             "thresholds": thresholds,
             "history_30d": hist_series,
@@ -635,6 +734,13 @@ class ForecastService:
             thresholds=thresholds,
             action_intel=action_intel,
         )
+        sources_comparison = self.compute_sources_comparison(
+            station=station,
+            glofas_forecast=[],
+            jalsanket_forecast=ml_preds,
+            thresholds=thresholds,
+            is_replay=True,
+        )
         
         # Top test peaks for 1-click exploration
         metrics_data = self._get_metrics()
@@ -649,6 +755,7 @@ class ForecastService:
             "persistence_value_m3s": round(persistence_val, 2),
             "alert": alert_info,
             "confidence_advisory": conf_adv,
+            "sources_comparison": sources_comparison,
             "action_intelligence": action_intel,
             "thresholds": thresholds,
             "hydrograph": hydrograph,
