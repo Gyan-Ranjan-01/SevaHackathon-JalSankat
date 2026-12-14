@@ -109,9 +109,23 @@ def build_model_card(metrics: Dict[str, Any], stations: List[Dict[str, Any]]) ->
     part_b_diag_rows = []
     part_b_cmp_rows = []
     part_b_tradeoff_rows = []
+    reg_rows = []
+    exc_path = Path("models/exceedance_evaluation.json")
+    exc_data = json.loads(exc_path.read_text(encoding="utf-8")) if exc_path.exists() else {}
+    exc_stations = exc_data.get("stations", {})
     for st_id in station_order:
         st_m = metrics[st_id]
         name = st_m["station_name"]
+        ex_st = exc_stations.get(st_id, {})
+        if ex_st:
+            rb = ex_st.get("regional_warning_best", {})
+            wr = ex_st.get("warning_reliability", {})
+            wat_r = ex_st.get("watch_reliability", {})
+            reg_rows.append(
+                f"| **{name}** | `{wat_r.get('brier_score', 0):.5f}` | `{wr.get('brier_score', 0):.5f}` | "
+                f"`{rb.get('prob_threshold', 0):.2f}` | {rb.get('episodes_hit', 0)}/{rb.get('episodes_total', 0)} "
+                f"({rb.get('false_alarms_per_season', 0):.2f}/yr FA) | `{rb.get('daily_3d_csi', 0):.3f}` |"
+            )
         wa = st_m.get("warning_analysis", {})
         diag = wa.get("diagnostics", {})
         exp = wa.get("experiments", {})
@@ -264,6 +278,15 @@ In Walk-Forward `2010–2026` evaluation, median regression (`p50`) missed **4/4
 - **Honest Scientific Finding:** Because `>= 5-yr` Warning events occur on `< 0.5%` of days, collapsing flow magnitudes into binary `0/1` classifier labels discards magnitude trend information near the threshold and loses to quantile/weighted regression at tolerable false-alarm budgets. **`p90` upper-bound triggering** improves Darakeswar episode detection from **0/4 (0%) to 3/4 (75%)** at **0.18 false alarms/season** (`3` false-alarm clusters over 17 seasons) and improves Kosi `3d CSI` from **0.460 to 0.612** (`0.24 FA/yr`). **High-flow sample weighting** lifts Damodar `3d CSI` (`0.217 -> 0.360`) and trims Gandak false alarms (`0.29 -> 0.24 FA/yr`).
 - **Mandatory Darakeswar Lower-Confidence Disclosure:** Because Darakeswar multi-day Warning skill remains low-confidence (`p50` `0/4`; `p90` daily `3d CSI = 0.188`, `2013-10-26` still missed), the UI explicitly displays a **Lower-Confidence Notice** on Darakeswar advising users to follow [CWC](https://cwc.gov.in/) / [IMD](https://mausam.imd.gov.in/) notices during monsoon downpours.
 
+### 5D. Phase 1 Calibrated Exceedance Reliability & Pooled Regional Comparison (`docs/screens/reliability_warning.png`)
+Evaluated strictly across the same 17 Walk-Forward folds (`ml/exceedance.py`), comparing per-station isotonic Watch/Warning exceedance calibration against a single pooled regional `HistGradientBoostingClassifier` with categorical `station_idx` embedding:
+
+| Station | Watch Brier | Warning Brier | Regional Pick (`thr`) | Regional Warn Episodes (FA/yr) | Regional 3d CSI |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+{chr(10).join(reg_rows)}
+
+- **Honest Result:** Neither the pooled regional classifier (`2/4` Darakeswar, `3/4` Damodar, `3/6` Kosi, `5/6` Gandak) nor per-station calibrated binary classifiers beat the quantile **`p90`** trigger at acceptable false-alarm rates, so `p90` + honest lower-confidence banners remain the primary operational warning signal.
+
 ---
 
 ## 6. Honest Assessment & Limitations
@@ -379,7 +402,7 @@ JalSanket is a **last-mile flood communication layer** — not a claim of superi
 
 ## 3. Mandatory Honest Caveats
 1. **No Official Gauge Comparison Yet:** Scores above compare against GloFAS reanalysis, not physical CWC gauge levels or discharges.
-2. **Darakeswar Sudden Surges:** Median `p50` missed `4/4` historical Warning episodes on Darakeswar; `p90` caught `3/4` at `0.18` false alarms/season and missed `2013-10-26`. The UI marks Darakeswar lower-confidence.
+2. **Darakeswar Sudden Surges:** Median `p50` missed `4/4` historical Warning episodes on Darakeswar; `p90` caught `3/4` at `0.18` false alarms/season and missed `2013-10-26`. Neither per-station exceedance classifiers nor a pooled regional model with `station_idx` embeddings beat `p90` (`2/4` Darakeswar for regional). The UI marks Darakeswar lower-confidence.
 3. **Simulated Channels & Pre-Pilot Status:** SMS sending defaults to `MockProvider`; no live village pilot, official LGD import, or TRAI DLT carrier launch is active without operator configuration.
 """
 

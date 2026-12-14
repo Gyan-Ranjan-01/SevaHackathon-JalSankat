@@ -31,7 +31,10 @@ from app.schemas import (
     AlertSendRequest,
     AuthOTPRequest,
     AuthOTPVerifyRequest,
+    DischargeConvertRequest,
     HealthResponse,
+    ObservedCSVImportRequest,
+    OfficialThresholdRequest,
     SubscriberCreateRequest,
     SubscriberImportRequest,
     SubscriberOptOutRequest,
@@ -42,10 +45,12 @@ from app.schemas import (
 from app.services.alert_service import AlertService
 from app.services.auth_service import AuthService, RateLimitError, SESSION_TTL_SECONDS, is_demo_mode
 from app.services.forecast_service import ForecastService
+from app.services.observed_service import ObservedService
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.snapshot_service import SnapshotService
 from app.services.station_service import StationService
 from app.services.subscriber_service import SubscriberService
+from app.services.verification_service import VerificationService
 from ml.config import (
     DAILY_SMS_CAP,
     DATA_END_DATE,
@@ -97,6 +102,8 @@ alert_service = AlertService(db=db)
 auth_service = AuthService()
 subscriber_service = SubscriberService()
 snapshot_service = SnapshotService()
+observed_service = ObservedService(db=db)
+verification_service = VerificationService(db=db, station_service=station_service)
 
 mock_provider = MockProvider()
 twilio_provider = TwilioProvider()
@@ -766,6 +773,78 @@ def update_station_thresholds(
             note=req.note,
         )
         return updated
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.post("/api/observed/import")
+def import_observed_csv(
+    req: ObservedCSVImportRequest,
+    _superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    valid_ids = {s["id"] for s in station_service.list_stations()}
+    try:
+        res = observed_service.import_csv(
+            req.csv_text, valid_stations=valid_ids, default_source=req.source or "CWC/State CSV Upload"
+        )
+        verification_service.score_due_snapshots()
+        return res
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/observed/{station_id}")
+def get_observed_readings(station_id: str, limit: int = Query(100, ge=1, le=500)):
+    if not station_service.get_station(station_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown station: {station_id}")
+    rows = observed_service.list_readings(station_id, limit=limit)
+    return {"station_id": station_id, "count": len(rows), "readings": rows}
+
+
+@app.get("/api/verification/track-record")
+def get_public_track_record(station_id: Optional[str] = Query(None)):
+    if station_id and not station_service.get_station(station_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown station: {station_id}")
+    return verification_service.get_track_record(station_id=station_id)
+
+
+@app.get("/api/verification/exceedance-summary")
+def get_exceedance_summary():
+    path = Path("models/exceedance_evaluation.json")
+    if not path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exceedance evaluation summary not generated yet.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.put("/api/stations/{station_id}/official-threshold")
+def update_official_threshold_curve(
+    station_id: str,
+    req: OfficialThresholdRequest,
+    superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    try:
+        return station_service.set_official_threshold_and_curve(
+            station_id=station_id,
+            active_mode=req.active_mode,
+            cwc_warning_m=req.cwc_warning_m,
+            cwc_danger_m=req.cwc_danger_m,
+            rating_curve=req.rating_curve,
+            curve_source=req.curve_source,
+            verified_by=superadmin["email"],
+        )
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.post("/api/stations/{station_id}/convert-stage")
+def convert_station_discharge_to_stage(station_id: str, req: DischargeConvertRequest):
+    try:
+        stage_m = station_service.convert_discharge_to_stage_m(station_id, req.discharge_m3s)
+        return {"station_id": station_id, "discharge_m3s": req.discharge_m3s, "stage_m": stage_m}
     except KeyError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except ValueError as e:
