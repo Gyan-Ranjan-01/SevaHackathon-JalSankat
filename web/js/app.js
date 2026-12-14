@@ -131,8 +131,9 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
 function ensureLeafletLoaded() {
   if (!leafletLoadingPromise) {
     leafletLoadingPromise = (async () => {
-      if (!document.querySelector('link[href*="/static/assets/leaflet/leaflet.css"]')) {
-        await new Promise((resolve) => {
+      const cssPromise = document.querySelector('link[href*="/static/assets/leaflet/leaflet.css"]')
+        ? Promise.resolve()
+        : new Promise((resolve) => {
           const css = document.createElement("link");
           css.rel = "stylesheet";
           css.href = "/static/assets/leaflet/leaflet.css";
@@ -140,17 +141,21 @@ function ensureLeafletLoaded() {
           css.onerror = resolve;
           document.head.appendChild(css);
         });
-      }
-      if (!window.L) {
-        await new Promise((resolve, reject) => {
+      const jsPromise = window.L
+        ? Promise.resolve()
+        : new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "/static/assets/leaflet/leaflet.js";
           script.onload = resolve;
           script.onerror = reject;
           document.head.appendChild(script);
         });
-      }
-      await initMap();
+      const geoPromise = fetch("/static/data/regional-map.json").then((r) => {
+        if (!r.ok) throw new Error("Regional geography unavailable");
+        return r.json();
+      });
+      const [, , geography] = await Promise.all([cssPromise, jsPromise, geoPromise]);
+      await initMap(geography);
     })().catch(() => {
       const label = document.getElementById("map-source");
       if (label) label.textContent = "Map unavailable. Select a station from the river list.";
@@ -1450,15 +1455,18 @@ async function logoutOperator() {
 
 // 3. Map Initialization (lazy-loaded on accordion open)
 // Local geography is independent of external street tile availability.
-async function initMap() {
+async function initMap(prefetchedGeo = null) {
   const container = document.getElementById("leaflet-map");
   const label = document.getElementById("map-source");
   const streets = document.getElementById("map-streets");
   const local = document.getElementById("map-regional");
   if (!window.L) throw new Error("Leaflet unavailable");
-  const response = await fetch("/static/data/regional-map.json");
-  if (!response.ok) throw new Error("Regional geography unavailable");
-  const geography = await response.json();
+  let geography = prefetchedGeo;
+  if (!geography) {
+    const response = await fetch("/static/data/regional-map.json");
+    if (!response.ok) throw new Error("Regional geography unavailable");
+    geography = await response.json();
+  }
   leafletMap = L.map(container, {
     center: [24.2, 86.8], zoom: 6, minZoom: 6, maxZoom: 10,
     zoomSnap: 0.25, maxBounds: [[17, 79], [31, 95]], scrollWheelZoom: false

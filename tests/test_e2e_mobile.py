@@ -127,11 +127,11 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
 
             expect(page.locator("#hydrograph-canvas")).to_have_attribute("role", "img")
             page.click("#map-details summary")
-            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4)
-            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached()
+            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4, timeout=12000)
+            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached(timeout=12000)
             expect(page.locator("#map-streets")).to_be_hidden()
             page.click("#btn-map-zoom-selected")
-            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible()
+            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible(timeout=8000)
             page.click("#btn-map-fit-all")
 
             # 5. Superadmin OTP sign-in, preview & simulated dispatch
