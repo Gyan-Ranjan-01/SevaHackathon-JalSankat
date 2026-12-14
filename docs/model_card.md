@@ -1,10 +1,10 @@
-# JalSanket Model Card (v2): Flood Discharge Forecasting System
+# JalSanket Model Card (v3): Last-Mile Flood Communication Layer
 
 > [!IMPORTANT]
-> **Model Attribution & Truth in Hydrology:**
-> - All river discharge figures are **modelled discharge (Copernicus GloFAS v4 via Open-Meteo)**, not in-situ CWC gauge readings.
-> - Data end date: **`2026-12-04`**. Valid Open-Meteo GloFAS v4 record starts **`1997-01-01`** (v1 had inadvertently backfilled a flat constant across null 1984–1996 rows; v2 drops pre-1997 nulls cleanly).
-> - Production model is retrained on **`1997-01-01` to `2026-12-04`** (`scikit-learn 1.7.2`), so Walk-Forward (`2010–2026`) is the honest estimate of real forecasting skill.
+> **Positioning & Honesty in Hydrology:**
+> - **Last-Mile Layer Only:** JalSanket is **not** a better flood forecast and does not compete with CWC, state water departments, IMD, or Google flood forecasts. It combines open and official signals, ties river corridors to villages, and delivers plain-language, human-approved community alerts.
+> - **Modelled Reanalysis Inputs:** All discharge figures below use **Copernicus GloFAS v4 via Open-Meteo** (~5 km grid, non-null starting `1997-01-01`), not physical CWC gauge readings.
+> - **Data Window & Protocol:** Backtested by strict **Walk-Forward (`2010–2026`)** against GloFAS reanalysis (`scikit-learn 1.7.2` production retrain `1997-01-01`–`2026-12-04`). Headline metrics live in [docs/CLAIMS.md](CLAIMS.md).
 
 ---
 
@@ -195,6 +195,18 @@ In Walk-Forward `2010–2026` evaluation, median regression (`p50`) missed **4/4
 
 - **Honest Scientific Finding:** Because `>= 5-yr` Warning events occur on `< 0.5%` of days, collapsing flow magnitudes into binary `0/1` classifier labels discards magnitude trend information near the threshold and loses to quantile/weighted regression at tolerable false-alarm budgets. **`p90` upper-bound triggering** improves Darakeswar episode detection from **0/4 (0%) to 3/4 (75%)** at **0.18 false alarms/season** (`3` false-alarm clusters over 17 seasons) and improves Kosi `3d CSI` from **0.460 to 0.612** (`0.24 FA/yr`). **High-flow sample weighting** lifts Damodar `3d CSI` (`0.217 -> 0.360`) and trims Gandak false alarms (`0.29 -> 0.24 FA/yr`).
 - **Mandatory Darakeswar Lower-Confidence Disclosure:** Because Darakeswar multi-day Warning skill remains low-confidence (`p50` `0/4`; `p90` daily `3d CSI = 0.188`, `2013-10-26` still missed), the UI explicitly displays a **Lower-Confidence Notice** on Darakeswar advising users to follow [CWC](https://cwc.gov.in/) / [IMD](https://mausam.imd.gov.in/) notices during monsoon downpours.
+
+### 5D. Phase 1 Calibrated Exceedance Reliability & Pooled Regional Comparison (`docs/screens/reliability_warning.png`)
+Evaluated strictly across the same 17 Walk-Forward folds (`ml/exceedance.py`), comparing per-station isotonic Watch/Warning exceedance calibration against a single pooled regional `HistGradientBoostingClassifier` with categorical `station_idx` embedding:
+
+| Station | Watch Brier | Warning Brier | Regional Pick (`thr`) | Regional Warn Episodes (FA/yr) | Regional 3d CSI |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Darakeswar at Arambagh** | `0.00584` | `0.00217` | `0.30` | 2/4 (0.06/yr FA) | `0.062` |
+| **Damodar near Udaynarayanpur** | `0.00723` | `0.00560` | `0.40` | 3/4 (0.00/yr FA) | `0.200` |
+| **Kosi near Kursela** | `0.01142` | `0.00745` | `0.40` | 3/6 (0.18/yr FA) | `0.258` |
+| **Gandak at Hajipur** | `0.01042` | `0.01142` | `0.40` | 5/6 (0.12/yr FA) | `0.254` |
+
+- **Honest Result:** Neither the pooled regional classifier (`2/4` Darakeswar, `3/4` Damodar, `3/6` Kosi, `5/6` Gandak) nor per-station calibrated binary classifiers beat the quantile **`p90`** trigger at acceptable false-alarm rates, so `p90` + honest lower-confidence banners remain the primary operational warning signal.
 
 ---
 

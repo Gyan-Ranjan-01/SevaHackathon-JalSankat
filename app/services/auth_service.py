@@ -52,6 +52,13 @@ def is_production_env() -> bool:
     return env_mode == "production" or render_flag == "true"
 
 
+def is_demo_mode() -> bool:
+    """Offline district-conclave / local demo mode. Strictly disabled in production."""
+    if is_production_env():
+        return False
+    return os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
+
+
 class AuthService:
     """Manages email whitelist RBAC, rate-limited OTP challenges, and signed operator sessions."""
 
@@ -162,13 +169,14 @@ class AuthService:
             raise PermissionError("Email address is not on the authorized operator whitelist.")
 
         smtp_host = os.getenv("SMTP_HOST", "").strip()
-        demo_otp = os.getenv("DEMO_STATIC_OTP", "000000").strip()
+        demo_active = is_demo_mode()
+        raw_demo_otp = os.getenv("DEMO_STATIC_OTP", "123456" if demo_active else "000000").strip()
+        demo_otp = raw_demo_otp if (len(raw_demo_otp) == 6 and raw_demo_otp.isdigit()) else "123456"
         if (
             not smtp_host
             and not is_production_env()
             and not self._is_live_sms_armed()
-            and len(demo_otp) == 6
-            and demo_otp.isdigit()
+            and (demo_active or (len(os.getenv("DEMO_STATIC_OTP", "").strip()) == 6 and os.getenv("DEMO_STATIC_OTP", "").strip().isdigit()))
         ):
             otp = demo_otp
         else:
@@ -206,6 +214,18 @@ class AuthService:
             raise RuntimeError(
                 "SMTP_HOST is not configured in production; cannot deliver operator OTP safely."
             )
+
+        if is_demo_mode():
+            logger.info("[DEMO MODE] Fixed offline OTP activated for %s", normalized)
+            return {
+                "sent": True,
+                "email": normalized,
+                "role": role,
+                "delivery": "demo_on_screen",
+                "demo_otp": otp,
+                "expires_in_seconds": OTP_TTL_SECONDS,
+                "message": f"Offline demo mode: enter demo code {otp}.",
+            }
 
         logger.warning(
             "[DEV CONSOLE OTP] SMTP_HOST not configured. Operator code for %s: %s (valid 5 min)",

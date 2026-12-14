@@ -236,7 +236,7 @@ const I18N = {
     signOut: "Sign out",
     emergencyHelpline: "Helpline: 112",
     brandTitle: "JalSanket (জলসংকেত / जलसंकेत)",
-    brandSubtitle: "Simple 1–3 day flood outlook and village alert helper for West Bengal & Bihar",
+    brandSubtitle: "Last-mile flood communication layer for West Bengal & Bihar (with human approval)",
     tabStatus: "Flood Status",
     tabAlerts: "Village Alerts (SMS)",
     tabLearn: "Learn & Guides",
@@ -318,8 +318,8 @@ const I18N = {
     pilotFallbackLabel: "Non-SMS backup channels",
     btnCopySheet: "Copy worksheet",
     btnPrintSheet: "Print",
-    aboutHeading: "About JalSanket",
-    aboutSummary: "JalSanket turns public river and rain data into simple 1–3 day flood outlooks and local-language village alerts for Bihar and West Bengal. It is a community communication helper — it does NOT replace CWC, IMD, NDMA, or District Administration warnings.",
+    aboutHeading: "About JalSanket (Last-Mile Layer)",
+    aboutSummary: "JalSanket is a last-mile flood communication layer — NOT a claim of a better forecast. CWC, state water departments, IMD, and Google already publish forecasts; JalSanket combines official and open signals, links checkpoints to villages, and prepares plain-language local alerts with human approval before sending.",
     helplinePrefix: "Emergency Helpline:",
     aboutSourcesSummary: "Where the data comes from & honest limitations (tap to read)",
     aboutSourcesBody: "Data comes from Copernicus GloFAS v4 and Open-Meteo Weather feeds (not physical CWC river gauges). SMS is currently simulated. ~5 km global grids cannot predict sudden embankment breaches, localized flash floods, or unannounced dam gate openings.",
@@ -481,7 +481,7 @@ const I18N = {
     btnCopySheet: "पर्चा कॉपी करें",
     btnPrintSheet: "प्रिंट करें",
     aboutHeading: "जलसंकेत क्या है?",
-    aboutSummary: "जलसंकेत इंटरनेट पर उपलब्ध नदी और बारिश के सरकारी/वैज्ञानिक डेटा से बिहार और पश्चिम बंगाल के लिए अगले 1–3 दिनों की सरल बाढ़ जानकारी और स्थानीय भाषा में संदेश तैयार करता है। यह CWC, IMD, NDMA या जिला प्रशासन की जगह नहीं लेता — केवल मददगार है।",
+    aboutSummary: "जलसंकेत एक लास्ट-माइल बाढ़ संदेश सेवा है — यह CWC, IMD, राज्य विभागों या Google से बेहतर पूर्वानुमान का दावा नहीं करती। यह उपलब्ध संकेतों को सरल भाषा और मानव-स्वीकृति के साथ गाँव संदेशों में बदलती है।",
     helplinePrefix: "आपातकालीन मदद नंबर:",
     aboutSourcesSummary: "डेटा कहाँ से आता है और इसकी सीमाएँ क्या हैं (पढ़ने के लिए दबाएं)",
     aboutSourcesBody: "यह डेटा Copernicus GloFAS और Open-Meteo से आता है (असली नदी गेज से नहीं)। अभी SMS सेवा नकली (Simulated) है। यह मॉडल अचानक बांध टूटने, डैम के अचानक गेट खुलने या स्थानीय तेज़ बारिश की पूरी गारंटी नहीं दे सकता।",
@@ -643,7 +643,7 @@ const I18N = {
     btnCopySheet: "ফর্ম কপি করুন",
     btnPrintSheet: "প্রিন্ট",
     aboutHeading: "জলসংকেত কী?",
-    aboutSummary: "জলসংকেত সরকারি ও বৈজ্ঞানিক নদী-বৃষ্টির তথ্য থেকে পশ্চিমবঙ্গ ও বিহারের জন্য সহজ ১–৩ দিনের বন্যার খবর এবং স্থানীয় ভাষায় বার্তা তৈরি করে। এটি CWC, IMD বা প্রশাসনের বিকল্প নয় — কেবল সহায়ক।",
+    aboutSummary: "জলসংকেত হলো লাস্ট-মাইল বন্যা যোগাযোগ স্তর — এটি CWC, IMD বা Google-এর পূর্বাভাসের চেয়ে ভালো বলে দাবি করে না। এটি প্রাপ্ত তথ্যকে সহজ স্থানীয় ভাষায় ও মানুষের অনুমোদন সাপেক্ষে গ্রামের বার্তায় রূপ দেয়।",
     helplinePrefix: "জরুরি সাহায্য নম্বর:",
     aboutSourcesSummary: "তথ্যের উৎস ও সীমাবদ্ধতা (পড়তে চাপুন)",
     aboutSourcesBody: "তথ্য Copernicus GloFAS ও Open-Meteo থেকে আসে (সরাসরি নদী গেজ নয়)। বর্তমানে SMS পাঠানো নকল (Simulated)। হঠাৎ বাঁধ ভাঙা বা ড্যাম গেট খোলা এই মডেল ধরতে পারে না।",
@@ -955,6 +955,8 @@ document.addEventListener("DOMContentLoaded", () => {
   setupPilotPrepSheet();
   loadAlertLogs();
   loadMetricsTable();
+  loadClaimsSummary();
+  loadTrackRecord();
 
   const mapAccordion = document.getElementById("map-details");
   if (mapAccordion) {
@@ -1174,6 +1176,15 @@ function setupAuthUI() {
   const openModal = () => {
     modal.classList.add("open");
     document.getElementById("auth-modal-status").textContent = "";
+    const hintBox = document.getElementById("demo-otp-hint-box");
+    if (hintBox) {
+      if (appConfigData.demo_mode && appConfigData.demo_otp_hint) {
+        hintBox.textContent = `Offline Demo Mode: sign in with superadmin@jalsanket.local (or admin@jalsanket.local) and demo OTP ${appConfigData.demo_otp_hint}.`;
+        hintBox.style.display = "block";
+      } else {
+        hintBox.style.display = "none";
+      }
+    }
   };
   const closeModal = () => modal.classList.remove("open");
 
@@ -1268,6 +1279,11 @@ async function requestOperatorOtp() {
     if (!res.ok) throw new Error(data.detail || "Email not authorized");
     statusEl.className = "field-help status-text-ready";
     statusEl.textContent = data.message;
+    const hintBox = document.getElementById("demo-otp-hint-box");
+    if (hintBox && data.demo_otp) {
+      hintBox.textContent = `Offline Demo Mode OTP: ${data.demo_otp}`;
+      hintBox.style.display = "block";
+    }
     document.getElementById("auth-step-email").style.display = "none";
     document.getElementById("auth-step-otp").style.display = "flex";
     document.getElementById("auth-otp-input").focus();
@@ -1772,6 +1788,8 @@ function updateAlertSummary(data) {
     }
   }
 
+  renderSourcesSideBySide(data);
+
   const tipsUl = document.getElementById("action-checklist-ul");
   if (tipsUl) {
     tipsUl.innerHTML = "";
@@ -1795,7 +1813,10 @@ function renderActionIntelligence(data) {
   const jumpBtn = document.getElementById("btn-jump-to-composer");
 
   if (thBox && th.watch) {
-    thBox.textContent = `${t("chartLegWatch")}: ${Math.round(th.watch)} m³/s • ${t("chartLegWarn")}: ${Math.round(th.warning)} m³/s • ${t("chartLegDanger")}: ${Math.round(th.danger)} m³/s`;
+    const modeTag = (data.station?.official_threshold_registry?.active_mode === "official_cwc_gauge")
+      ? "Official CWC Gauge Stage"
+      : "Model-relative (GloFAS 1997–2026 Gumbel)";
+    thBox.textContent = `${t("chartLegWatch")}: ${Math.round(th.watch)} m³/s • ${t("chartLegWarn")}: ${Math.round(th.warning)} m³/s • ${t("chartLegDanger")}: ${Math.round(th.danger)} m³/s • Mode: ${modeTag}`;
   }
 
   if (intel && pillsEl && crestEl) {
@@ -2749,6 +2770,11 @@ async function loadAppConfig() {
     if (!res.ok) return;
     const cfg = await res.json();
     appConfigData = { ...appConfigData, ...cfg };
+    const demoBanner = document.getElementById("demo-mode-banner");
+    if (demoBanner) {
+      const isDemoPath = window.location.pathname === "/demo";
+      demoBanner.style.display = (cfg.demo_mode || isDemoPath) ? "block" : "none";
+    }
     const picker = document.getElementById("replay-date-picker");
     if (picker) {
       if (cfg.replay_min_date) picker.min = cfg.replay_min_date;
@@ -2970,6 +2996,104 @@ async function loadTemplateManager() {
     if (entry && rev) rev.value = entry.review_status || "draft";
   } catch (_e) {
     // ignore
+  }
+}
+
+async function loadClaimsSummary() {
+  const box = document.getElementById("claims-summary-box");
+  if (!box) return;
+  try {
+    const res = await fetch("/api/claims");
+    if (!res.ok) return;
+    const data = await res.json();
+    const epItems = (data.warning_episodes || [])
+      .map(w => `${w.station_name}: p50 ${w.p50_episodes_hit}/${w.p50_episodes_total}, p90 ${w.p90_episodes_hit}/${w.p50_episodes_total}`)
+      .join(" • ");
+    box.innerHTML = `
+      <div><strong>Headline Summary (<code>docs/CLAIMS.md</code>):</strong> ${escapeHtml(data.evaluation_window || "")}</div>
+      <div style="margin-top:4px; color:var(--color-text-secondary);">Warning episodes caught (17 seasons): ${escapeHtml(epItems)}</div>
+    `;
+  } catch (_e) {
+    box.textContent = "Headline metrics from docs/CLAIMS.md (offline cached view).";
+  }
+}
+
+function renderSourcesSideBySide(data) {
+  const grid = document.getElementById("sources-side-grid");
+  const disagreeBox = document.getElementById("sources-disagreement-banner");
+  const sc = data.sources_comparison;
+  if (!grid || !sc) return;
+
+  if (disagreeBox) {
+    if (sc.sources_disagree) {
+      disagreeBox.textContent = sc.comparison_note || "Forecast sources disagree — check official CWC/IMD advisories.";
+      disagreeBox.style.display = "block";
+    } else {
+      disagreeBox.style.display = "none";
+    }
+  }
+
+  const js = sc.jalsanket || {};
+  const gl = sc.glofas || {};
+  const off = sc.official_bulletin || {};
+  const linkHtml = (off.links || [])
+    .map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.name)}</a>`)
+    .join(" · ");
+
+  grid.innerHTML = `
+    <div class="source-compare-card">
+      <h3>${escapeHtml(js.label || "JalSanket 1–3d Modelled Outlook")}</h3>
+      <div><span class="severity-tag severity-${escapeHtml(String(js.level || "normal").toLowerCase())}">${escapeHtml(js.level || "-")}</span></div>
+      <div class="field-help" style="margin:0;">Peak: ${js.peak_m3s != null ? `${js.peak_m3s} m³/s` : "-"} ${js.p90_peak_m3s != null ? `(p10–p90 max: ${js.p10_peak_m3s}–${js.p90_peak_m3s})` : ""}</div>
+      <div class="field-help" style="margin:0;">${escapeHtml(js.data_kind || "")}</div>
+    </div>
+    <div class="source-compare-card">
+      <h3>${escapeHtml(gl.label || "Copernicus GloFAS 1–3d Forecast")}</h3>
+      <div><span class="severity-tag severity-${escapeHtml(String(gl.level || "normal").toLowerCase())}">${escapeHtml(gl.level || "-")}</span></div>
+      <div class="field-help" style="margin:0;">Peak: ${gl.peak_m3s != null ? `${gl.peak_m3s} m³/s` : "Replay mode / unavailable"}</div>
+      <div class="field-help" style="margin:0;">${escapeHtml(gl.data_kind || "")}</div>
+    </div>
+    <div class="source-compare-card">
+      <h3>${escapeHtml(off.label || "Official CWC & State Bulletins")}</h3>
+      <div class="field-help" style="margin:0;">${escapeHtml(off.status_text || "")}</div>
+      <div style="font-size:13px; margin-top:4px;">${linkHtml}</div>
+      <div class="field-help" style="margin:0;">Emergency: <strong>112</strong></div>
+    </div>
+  `;
+}
+
+async function loadTrackRecord() {
+  const tbody = document.getElementById("track-record-tbody");
+  const noteEl = document.getElementById("track-record-note");
+  if (!tbody) return;
+  try {
+    const res = await fetch("/api/verification/track-record");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (noteEl) noteEl.textContent = data.note || "";
+    const baselines = data.baselines || {};
+    tbody.innerHTML = "";
+    for (const [key, label] of [
+      ["jalsanket", "JalSanket 1–3d"],
+      ["glofas", "GloFAS Median"],
+      ["persistence", "Persistence Baseline"]
+    ]) {
+      const b = baselines[key] || {};
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(label)}</strong></td>
+        <td>${b.scored_forecasts ?? 0}</td>
+        <td>${b.watch_hits ?? 0}</td>
+        <td>${b.watch_misses ?? 0}</td>
+        <td>${b.watch_false_alarms ?? 0}</td>
+        <td>${b.watch_hit_rate != null ? `${(b.watch_hit_rate * 100).toFixed(1)}%` : "-"}</td>
+        <td>${b.mean_lead_days != null ? b.mean_lead_days : "-"}</td>
+        <td>${b.mae_m3s != null ? b.mae_m3s : "-"}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (_e) {
+    if (noteEl) noteEl.textContent = "Track record unavailable offline.";
   }
 }
 

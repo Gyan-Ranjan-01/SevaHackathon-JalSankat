@@ -119,6 +119,67 @@ MIGRATIONS: List[tuple[int, List[str]]] = [
             """,
         ],
     ),
+    (
+        3,
+        [
+            """
+            CREATE TABLE IF NOT EXISTS observed_readings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                station_id TEXT NOT NULL,
+                date TEXT NOT NULL,
+                discharge_m3s REAL,
+                stage_m REAL,
+                original_value REAL,
+                original_unit TEXT,
+                quality_flag TEXT NOT NULL DEFAULT 'good',
+                source TEXT NOT NULL,
+                imported_at TEXT NOT NULL,
+                UNIQUE(station_id, date, source)
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_observed_station_date
+            ON observed_readings(station_id, date DESC)
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS prospective_scores (
+                score_id TEXT PRIMARY KEY,
+                snapshot_id TEXT NOT NULL,
+                station_id TEXT NOT NULL,
+                issue_date TEXT NOT NULL,
+                target_date TEXT NOT NULL,
+                horizon_days INTEGER NOT NULL,
+                baseline_source TEXT NOT NULL,
+                predicted_m3s REAL NOT NULL,
+                p90_m3s REAL,
+                actual_m3s REAL NOT NULL,
+                actual_source TEXT NOT NULL,
+                predicted_exceed_watch INTEGER NOT NULL,
+                predicted_exceed_warn INTEGER NOT NULL,
+                actual_exceed_watch INTEGER NOT NULL,
+                actual_exceed_warn INTEGER NOT NULL,
+                abs_error_m3s REAL NOT NULL,
+                scored_at_utc TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_prospective_station
+            ON prospective_scores(station_id, baseline_source, issue_date DESC)
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS official_thresholds_curves (
+                station_id TEXT PRIMARY KEY,
+                active_mode TEXT NOT NULL DEFAULT 'model_relative',
+                cwc_warning_m REAL,
+                cwc_danger_m REAL,
+                rating_curve_json TEXT,
+                curve_source TEXT,
+                verified_by TEXT,
+                verified_at TEXT
+            )
+            """,
+        ],
+    ),
 ]
 
 
@@ -306,6 +367,9 @@ class Database:
             "forecast_snapshots",
             "template_versions",
             "threshold_overrides",
+            "observed_readings",
+            "prospective_scores",
+            "official_thresholds_curves",
         ]
         payload: Dict[str, Any] = {
             "exported_at_utc": datetime.now(timezone.utc).isoformat(),

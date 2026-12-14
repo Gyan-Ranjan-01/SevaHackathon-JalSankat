@@ -31,7 +31,10 @@ from app.schemas import (
     AlertSendRequest,
     AuthOTPRequest,
     AuthOTPVerifyRequest,
+    DischargeConvertRequest,
     HealthResponse,
+    ObservedCSVImportRequest,
+    OfficialThresholdRequest,
     SubscriberCreateRequest,
     SubscriberImportRequest,
     SubscriberOptOutRequest,
@@ -40,12 +43,14 @@ from app.schemas import (
     WebhookSMSStatusRequest,
 )
 from app.services.alert_service import AlertService
-from app.services.auth_service import AuthService, RateLimitError, SESSION_TTL_SECONDS
+from app.services.auth_service import AuthService, RateLimitError, SESSION_TTL_SECONDS, is_demo_mode
 from app.services.forecast_service import ForecastService
+from app.services.observed_service import ObservedService
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.snapshot_service import SnapshotService
 from app.services.station_service import StationService
 from app.services.subscriber_service import SubscriberService
+from app.services.verification_service import VerificationService
 from ml.config import (
     DAILY_SMS_CAP,
     DATA_END_DATE,
@@ -62,12 +67,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger("jalsanket.api")
 
 app = FastAPI(
-    title="JalSanket Flood Early Warning API",
+    title="JalSanket Last-Mile Flood Alert API",
     description=(
-        "Community-first 1-3 day river flood forecast and multilingual SMS alert prototype "
-        "powered by GloFAS v4 & ERA5 via Open-Meteo. Not an official government warning."
+        "Last-mile flood communication layer that combines open/official forecasts, links river checkpoints "
+        "to villages, and supports human-approved local-language alerts. Does not replace CWC, IMD, NDMA, or 112."
     ),
-    version="2.0.0",
+    version="3.0.0",
 )
 
 _default_origins = ",".join([
@@ -97,6 +102,8 @@ alert_service = AlertService(db=db)
 auth_service = AuthService()
 subscriber_service = SubscriberService()
 snapshot_service = SnapshotService()
+observed_service = ObservedService(db=db)
+verification_service = VerificationService(db=db, station_service=station_service)
 
 mock_provider = MockProvider()
 twilio_provider = TwilioProvider()
@@ -291,6 +298,11 @@ def health_check():
 @app.get("/api/config")
 def get_system_config():
     max_replay = str(pd.Timestamp(DATA_END_DATE) - pd.Timedelta(days=3))[:10]
+    demo_on = is_demo_mode()
+    demo_hint = None
+    if demo_on:
+        raw_hint = os.getenv("DEMO_STATIC_OTP", "123456").strip()
+        demo_hint = raw_hint if (len(raw_hint) == 6 and raw_hint.isdigit()) else "123456"
     return {
         "data_start_date": DATA_START_DATE,
         "data_end_date": DATA_END_DATE,
@@ -303,6 +315,59 @@ def get_system_config():
         "max_forecast_age_hours": MAX_FORECAST_AGE_HOURS,
         "daily_sms_cap": DAILY_SMS_CAP,
         "sklearn_version": sklearn.__version__,
+        "demo_mode": demo_on,
+        "demo_otp_hint": demo_hint,
+    }
+
+
+@app.get("/api/claims")
+def get_verified_claims():
+    """Serve verified Walk-Forward headline metrics derived strictly from models/model_metrics.json."""
+    metrics_path = Path("models/model_metrics.json")
+    stations_path = Path("data/stations.json")
+    if not metrics_path.exists() or not stations_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Metrics or station metadata missing.")
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    stations = json.loads(stations_path.read_text(encoding="utf-8"))
+    meta = metrics.get("_meta", {})
+    rows = []
+    warning_summary = []
+    for st in stations:
+        st_id = st["id"]
+        st_m = metrics.get(st_id, {})
+        for h in ("t+1d", "t+2d", "t+3d"):
+            hd = st_m.get("horizons", {}).get(h, {})
+            a = hd.get("all_days", {})
+            u = hd.get("uncertainty_p10_p90", {})
+            ewn = hd.get("events_warning_level", {})
+            rows.append({
+                "station_id": st_id,
+                "station_name": st["name"],
+                "river": st["river"],
+                "horizon": h,
+                "nse_ml": a.get("nse_ml"),
+                "nse_persistence": a.get("nse_persistence"),
+                "p10_p90_coverage": u.get("empirical_coverage"),
+                "warning_hits": ewn.get("hits"),
+                "warning_misses": ewn.get("misses"),
+                "warning_csi": ewn.get("csi"),
+            })
+        exp = st_m.get("warning_analysis", {}).get("experiments", {}).get("baselines", {})
+        p50_b = exp.get("current_p50_median", {})
+        p90_b = exp.get("upper_p90_trigger", {})
+        warning_summary.append({
+            "station_id": st_id,
+            "station_name": st["name"],
+            "p50_episodes_hit": p50_b.get("episodes_hit"),
+            "p50_episodes_total": p50_b.get("episodes_total"),
+            "p90_episodes_hit": p90_b.get("episodes_hit"),
+            "p90_false_alarms_per_season": p90_b.get("false_alarms_per_season"),
+        })
+    return {
+        "positioning": "Last-mile flood communication layer (does not replace official CWC, IMD, NDMA, or Google forecasts).",
+        "evaluation_window": f"Walk-Forward ({meta.get('data_start_date', '1997-01-01')} to {meta.get('data_end_date', '2026-12-04')}, tested 2010–2026 against GloFAS v4 reanalysis)",
+        "rows": rows,
+        "warning_episodes": warning_summary,
     }
 
 
@@ -714,6 +779,78 @@ def update_station_thresholds(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
+@app.post("/api/observed/import")
+def import_observed_csv(
+    req: ObservedCSVImportRequest,
+    _superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    valid_ids = {s["id"] for s in station_service.list_stations()}
+    try:
+        res = observed_service.import_csv(
+            req.csv_text, valid_stations=valid_ids, default_source=req.source or "CWC/State CSV Upload"
+        )
+        verification_service.score_due_snapshots()
+        return res
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/observed/{station_id}")
+def get_observed_readings(station_id: str, limit: int = Query(100, ge=1, le=500)):
+    if not station_service.get_station(station_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown station: {station_id}")
+    rows = observed_service.list_readings(station_id, limit=limit)
+    return {"station_id": station_id, "count": len(rows), "readings": rows}
+
+
+@app.get("/api/verification/track-record")
+def get_public_track_record(station_id: Optional[str] = Query(None)):
+    if station_id and not station_service.get_station(station_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown station: {station_id}")
+    return verification_service.get_track_record(station_id=station_id)
+
+
+@app.get("/api/verification/exceedance-summary")
+def get_exceedance_summary():
+    path = Path("models/exceedance_evaluation.json")
+    if not path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exceedance evaluation summary not generated yet.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.put("/api/stations/{station_id}/official-threshold")
+def update_official_threshold_curve(
+    station_id: str,
+    req: OfficialThresholdRequest,
+    superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    try:
+        return station_service.set_official_threshold_and_curve(
+            station_id=station_id,
+            active_mode=req.active_mode,
+            cwc_warning_m=req.cwc_warning_m,
+            cwc_danger_m=req.cwc_danger_m,
+            rating_curve=req.rating_curve,
+            curve_source=req.curve_source,
+            verified_by=superadmin["email"],
+        )
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.post("/api/stations/{station_id}/convert-stage")
+def convert_station_discharge_to_stage(station_id: str, req: DischargeConvertRequest):
+    try:
+        stage_m = station_service.convert_discharge_to_stage_m(station_id, req.discharge_m3s)
+        return {"station_id": station_id, "discharge_m3s": req.discharge_m3s, "stage_m": stage_m}
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
 @app.get("/api/subscribers")
 def list_subscribers(_super: Dict[str, Any] = Depends(require_superadmin)):
     subs = subscriber_service.list_subscribers()
@@ -871,4 +1008,8 @@ if web_dir.exists():
 
     @app.get("/")
     def index():
+        return FileResponse(web_dir / "index.html")
+
+    @app.get("/demo")
+    def demo_index():
         return FileResponse(web_dir / "index.html")

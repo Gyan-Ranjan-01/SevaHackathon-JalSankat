@@ -16,10 +16,13 @@
 
 <h1 align="center">JalSanket (জলসংকেত / जलसंकेत)</h1>
 <p align="center">
-  <b>Community-First Flood Early Warning &amp; Multilingual Village Alert Prototype for Bihar &amp; West Bengal</b>
+  <b>Last-Mile Flood Communication Layer for Bihar &amp; West Bengal Villages</b>
 </p>
 <p align="center">
-  <b>Live Deployment:</b> <a href="https://jalsanket.vercel.app/">https://jalsanket.vercel.app/</a> (Frontend on Vercel) &bull; <a href="https://jalsanket.onrender.com/healthz">https://jalsanket.onrender.com</a> (FastAPI ML Backend on Render)
+  JalSanket is <b>not</b> a replacement for or improvement over official forecasts. CWC, state water departments, IMD, and Google already publish flood forecasts; JalSanket combines official and open signals, links checkpoints to villages, and helps authorized human operators prepare and send local-language, action-first messages.
+</p>
+<p align="center">
+  <b>Live Deployment:</b> <a href="https://jalsanket.vercel.app/">https://jalsanket.vercel.app/</a> (Frontend on Vercel) &bull; <a href="https://jalsanket.onrender.com/healthz">https://jalsanket.onrender.com</a> (FastAPI Backend on Render) &bull; <a href="docs/CLAIMS.md">Headline Claims (`docs/CLAIMS.md`)</a>
 </p>
 
 ## Demo Video (20s Walkthrough)
@@ -35,10 +38,10 @@
 ---
 
 > [!IMPORTANT]
-> **Prototype & Hydrology Honesty Disclosure:**
-> - **Complementary Layer Only:** JalSanket does **not** replace **CWC**, **IMD**, **NDMA**, **SACHET**, **C-Flood**, or District Administration authorities. Always follow official advisories and emergency helpline **112**.
-> - **Modelled Data, Not Physical Gauges:** All discharge values come from **Copernicus GloFAS v4 via Open-Meteo** (~0.05° / ~5 km grid; non-null records start `1997-01-01`). Walk-Forward (`2010–2026`) & LOYO (`1998–2026`) backtests evaluate against **GloFAS reanalysis**, never against CWC physical gauge readings.
-> - **Simulated SMS & Pre-Pilot Stage:** SMS delivery uses **`MockProvider`** by default (`Twilio` and India DLT `MSG91` adapters are disabled stubs in `.env.example`). Alert templates remain marked `DRAFT - needs native-speaker review`, and a **3–4 village pilot is planned for the 2027 monsoon**.
+> **Last-Mile Layer & Honest Disclosure (See [docs/CLAIMS.md](docs/CLAIMS.md)):**
+> - **Not a Forecast Competitor:** JalSanket does **not** replace or outperform **CWC**, **state water departments**, **IMD**, **NDMA SACHET**, **C-Flood**, **Google Flood Hub**, or District Administration authorities. Every public alert send requires an authorized human operator. Always follow official advisories and emergency helpline **112**.
+> - **Modelled Data, Not Physical Gauges:** Hydrological values come from **Copernicus GloFAS v4 via Open-Meteo** (~0.05° / ~5 km grid; non-null records start `1997-01-01`). Walk-Forward (`2010–2026`) backtests evaluate against **GloFAS reanalysis**, never physical CWC gauge levels.
+> - **Known Warning-Level Weakness & Pre-Pilot Limits:** Median predictions (`p50`) missed `4/4` historical Warning crests on Darakeswar (`p90` caught `3/4` at `0.18` FA/season). SMS uses **`MockProvider`** by default (`Twilio` and India DLT `MSG91` adapters stay disabled until TRAI DLT approval); alert templates remain marked `DRAFT - needs native-speaker review`, with no active field pilot yet.
 
 ---
 
@@ -230,7 +233,7 @@ Evaluated across **17 Walk-Forward test years (`2010–2026`)** against **GloFAS
 - **Simple 4-Tab Mobile PWA UX (`web/`):**
   1. **Flood Status:** Clickable river/area cards + saved **My Village / Area** picker + **Share Status** & printable **Panchayat Notice**, with **3-day outlook cards** and lazy-loaded **River Map**, **2010–2026 Replay Mode**, and **Technical Details**.
   2. **Village Alerts (SMS & Voice):** 5-language SMS builder (**Bengali, Hindi, Bhojpuri, Maithili, English**, `<= 134` UCS-2 chars), voice preview, two-role OTP sign-in (`admin` compose vs `superadmin` dispatch/directory/template editor/CSV import-export), dry-run guard, and audit log.
-  3. **Learn & Guides (`web/js/learn_data.js`):** Searchable plain-language cards in `EN`/`HI`/`BN` with verified source links (`CWC`, `IMD`, `NDMA`, `Open-Meteo`) and `"Last checked"` dates (`[TO VERIFY]` state helplines).
+  3. **Learn & Guides (`web/js/learn_data.js`):** Searchable plain-language cards in `EN`/`HI`/`BN` with direct links to public CWC, IMD, NDMA/SACHET, and Open-Meteo documentation plus helpline `112`.
   4. **Accuracy & Info:** Plain-English scope, Walk-Forward metrics matrix, daily forecast snapshot log, and 2027 pilot roadmap.
 - **Full Dynamic Localization (`EN` / `HI` / `BN`):** Switching the top-bar language translates UI labels, river/village names, status explanations, tips, 3-day cards, chart legends, and map popups.
 
@@ -248,7 +251,15 @@ Evaluated across **17 Walk-Forward test years (`2010–2026`)** against **GloFAS
 
 ## 8. Local Setup &amp; Reproducibility
 
-### Run Locally
+### Run Offline District Demo (`make demo`)
+```bash
+# Starts /demo completely offline from cached snapshot + replay CSVs (no external HTTP or SMTP needed)
+make demo
+# Or on Windows without make:
+python -m app.demo
+```
+
+### Run Locally (Development Server)
 ```powershell
 git clone https://github.com/Soumadipta-Konar/jalsanket.git
 cd jalsanket
