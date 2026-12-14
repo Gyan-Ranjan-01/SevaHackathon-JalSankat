@@ -1,96 +1,34 @@
-# JalSanket Prototype Summary
+# JalSanket Summary (v3)
 
-**Project:** JalSanket (জলসংকেত / जलसंकेत) — Basin-Scale ML Flood Early Warning System  
-**Basins Covered:** Rupnarayan-Darakeswar (Hooghly, WB), Lower Damodar (Howrah, WB), Kosi (Katihar, Bihar), Gandak (Vaishali, Bihar)  
-**Lead Time Window:** 1 to 3 days ahead  
-**Attribution:** Open-Meteo.com, Copernicus / GloFAS  
-**Emergency Hotline:** 112  
-
----
-
-## 1. Executive Summary
-
-JalSanket turns public river-discharge and ERA5 reanalysis rainfall data into village-level, multilingual flood alerts 1-3 days ahead for chronically flood-prone basins in West Bengal and Bihar.
-
-### Core Principles
-1. **Hydrological Truth & Honest Attribution:** Every discharge figure is explicitly labelled as **modelled discharge (GloFAS via Open-Meteo)**, not physical in-situ gauge observation. Backtest results are strictly against GloFAS reanalysis, never claimed against CWC physical gauges.
-2. **Zero Data Leakage:** Features at day $t$ depend exclusively on observations $\le t$. Unit tests (`tests/test_leakage.py`) mathematically prove zero future leakage.
-3. **Calibrated Uncertainty Bounds:** Rather than misleading single-point certainty, quantile gradient boosting provides $p_{10}$ and $p_{90}$ prediction ribbons achieving ~75-85% test coverage.
-4. **Replay / Hindcast Mode:** Because live river discharge in November is at seasonal low flow, a complete historical hindcast engine allows one-click reproduction of the 3 largest flood peaks during the 2021-2025 out-of-sample test period.
-5. **Multilingual Imperative Alerts:** 5-language action-first alerts (Bengali, Hindi, Bhojpuri, Maithili, English) designed for 2-segment UCS-2 SMS compliance ($\le 134$ characters) with Web Speech API audio synthesis.
+**Role:** JalSanket (জলসংকেত / जलसंकेत) is a **last-mile flood communication layer** for Bihar and West Bengal — combining official and open forecasts, tying alerts to villages, and requiring a human approver before local-language SMS or noticeboard delivery. It is **not** a replacement for official CWC, IMD, NDMA, or Google forecasts.  
+**Data Window:** `1997-01-01` to `2026-12-04` (Open-Meteo Copernicus GloFAS v4 & ERA5 reanalysis; see verified numbers in [docs/CLAIMS.md](CLAIMS.md))  
+**Evaluation Protocol:** Walk-Forward (`2010–2026`, per-fold Gumbel thresholds) + Supplementary LOYO (`1998–2026`, `±14d` buffer)  
+**Production Retrain:** `1997-01-01`–`2026-12-04` (`scikit-learn 1.7.2`, `window=all_history`, `formulation=direct`)  
+**Emergency Helpline:** 112 (Always follow CWC, IMD, NDMA & District Administration warnings)
 
 ---
 
-## 2. Out-of-Sample Performance Matrix (Test Period 2021-2025)
+## 1. Walk-Forward Performance Matrix (`2010–2026`, vs GloFAS Reanalysis)
 
-Models were trained on **1984-2016**, config-selected on **2017-2020**, refit on **1984-2020** (alongside pre-test Gumbel thresholds fit on 1984-2020), and evaluated strictly out-of-sample on **2021-2025** (1,823 days).
-
-| Station | River | Basin | Horizon | NSE (ML) | NSE (Persistence) | RMSE (m³/s) | MAE (m³/s) | p10-p90 Coverage | Mean Width (m³/s) | Watch CSI | Warning CSI |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+1d | **0.900** | 0.872 | 31.0 | 7.0 | 78.1% | 36.3 | 0.59 | 0.38 |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+2d | **0.790** | 0.665 | 45.0 | 10.9 | 78.8% | 44.6 | 0.43 | 0.00 |
-| **Darakeswar at Arambagh** | Darakeswar | Rupnarayan Basin (WB) | t+3d | **0.696** | 0.519 | 54.1 | 13.9 | 76.9% | 39.9 | 0.28 | 0.00 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+1d | **0.971** | 0.976 | 69.0 | 18.1 | 79.0% | 171.9 | 0.94 | 0.65 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+2d | **0.935** | 0.929 | 102.1 | 30.8 | 78.9% | 205.3 | 0.88 | 0.25 |
-| **Damodar near Udaynarayanpur** | Damodar | Lower Damodar (WB) | t+3d | **0.899** | 0.876 | 127.8 | 41.2 | 76.4% | 194.7 | 0.85 | 0.03 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+1d | **0.999** | 0.997 | 572.1 | 254.7 | 83.7% | 4954.7 | 0.96 | 0.80 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+2d | **0.995** | 0.989 | 1103.1 | 493.2 | 84.7% | 9489.3 | 0.90 | 0.65 |
-| **Kosi near Kursela** | Kosi | Kosi Basin (Bihar) | t+3d | **0.989** | 0.977 | 1601.2 | 741.9 | 82.8% | 7520.8 | 0.85 | 0.47 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+1d | **0.998** | 0.996 | 532.9 | 212.7 | 84.0% | 3575.7 | 0.94 | 0.72 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+2d | **0.994** | 0.987 | 973.5 | 400.9 | 81.2% | 4502.1 | 0.91 | 0.65 |
-| **Gandak at Hajipur** | Gandak | Gandak Basin (Bihar) | t+3d | **0.986** | 0.974 | 1442.9 | 622.5 | 82.0% | 4902.8 | 0.86 | 0.43 |
-
-### Persistence Baseline Analysis
-- **At 1-Day Lead Time (t+1d):** Channel inertia makes persistence ($Q_{t+1} \approx Q_t$) strong on Lower Damodar (`0.976` persistence vs `0.971` ML NSE), while ML improves on the flashier Darakeswar (`0.900` vs `0.872`) and slightly edges Kosi (`0.999` vs `0.997`) and Gandak (`0.998` vs `0.996`).
-- **At 2-Day and 3-Day Lead Times (t+2d, t+3d):** The ML gradient boosting model beats the persistence baseline across all 4 stations (8/8 station-horizon pairs).
-- **Uncertainty Calibration:** Enforcing monotonic bounds ($p_{10} \le \hat{y} \le p_{90}$) yields zero crossing violations and empirical coverage of **76.4% to 84.7%** (and **75.2% to 82.1%** during June–October monsoon months).
+| Station | River | Horizon | NSE (ML) | NSE (Persist) | NSE (Ridge) | RMSE (m³/s) | p10–p90 Cov. | Watch CSI | Warning CSI |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Darakeswar at Arambagh** | Darakeswar | `t+1d` | **0.9307** | 0.8892 | -155.8365 | 21.9 | 84.4% | 0.66 | 0.00 |
+| **Darakeswar at Arambagh** | Darakeswar | `t+2d` | **0.8052** | 0.7019 | -111.9960 | 36.7 | 81.3% | 0.17 | 0.00 |
+| **Darakeswar at Arambagh** | Darakeswar | `t+3d` | **0.7121** | 0.5657 | -62.3738 | 44.6 | 80.3% | 0.00 | 0.00 |
+| **Damodar near Udaynarayanpur** | Damodar | `t+1d` | **0.9850** | 0.9775 | -154.3189 | 40.5 | 84.5% | 0.81 | 0.33 |
+| **Damodar near Udaynarayanpur** | Damodar | `t+2d` | **0.9619** | 0.9312 | -374.3391 | 64.7 | 82.8% | 0.69 | 0.17 |
+| **Damodar near Udaynarayanpur** | Damodar | `t+3d` | **0.9247** | 0.8798 | -370.8460 | 90.9 | 81.3% | 0.55 | 0.00 |
+| **Kosi near Kursela** | Kosi | `t+1d` | **0.9983** | 0.9970 | 0.9167 | 629.9 | 84.5% | 0.92 | 0.57 |
+| **Kosi near Kursela** | Kosi | `t+2d` | **0.9946** | 0.9890 | 0.8944 | 1115.3 | 82.4% | 0.79 | 0.26 |
+| **Kosi near Kursela** | Kosi | `t+3d` | **0.9884** | 0.9779 | 0.8799 | 1638.9 | 80.6% | 0.64 | 0.15 |
+| **Gandak at Hajipur** | Gandak | `t+1d` | **0.9974** | 0.9968 | 0.9203 | 631.5 | 86.2% | 0.93 | 0.56 |
+| **Gandak at Hajipur** | Gandak | `t+2d` | **0.9939** | 0.9882 | 0.9136 | 962.3 | 83.6% | 0.84 | 0.38 |
+| **Gandak at Hajipur** | Gandak | `t+3d` | **0.9881** | 0.9762 | 0.9068 | 1343.2 | 80.8% | 0.73 | 0.18 |
 
 ---
 
-## 3. Prototype UI Captures
-
-### 3.1 Live Control Room Overview
-Interactive Leaflet basin map with snapped river coordinates and live status badges across West Bengal and Bihar:
-
-![Live Overview](screens/live_overview.png)
-
----
-
-### 3.2 Replay Mode (Hindcast of Test Period Peak)
-Hindcast view computing predictions strictly using data up to the selected date, displaying JalSanket ML forecast ribbon, GloFAS ensemble median, and actual post-event outcome:
-
-![Replay Peak Hindcast](screens/replay_peak.png)
-
----
-
-### 3.3 Multilingual Alert Composer & UCS-2 Segment Meter
-Multi-lingual action-first alert authoring with real-time UCS-2 SMS segment counting (strictly $\le 134$ characters), browser Web Speech API voice preview, and simulated audit log:
-
-![Alert Composer](screens/alert_composer.png)
-
----
-
-### 3.4 Multi-Year Backtest Peak Hydrographs
-Historical backtest hydrographs across the 3 largest flood peaks during the 2021-2025 out-of-sample period:
-
-![Damodar Hydrograph](screens/peak_hydrographs_damodar_udaynarayanpur.png)
-![Darakeswar Hydrograph](screens/peak_hydrographs_darakeswar_arambagh.png)
-![Kosi Hydrograph](screens/peak_hydrographs_kosi_kursela.png)
-![Gandak Hydrograph](screens/peak_hydrographs_gandak_hajipur.png)
-
----
-
-## 4. Known Limitations & Technical Realities
-
-1. **GloFAS Grid Resolution (~5 km):** GloFAS v4 operates at ~0.05° spatial resolution. Localized embankment breach dynamics and intra-village micro-topography cannot be resolved by global hydrologic models.
-2. **Dam Gate Regulations:** Discharges on the Damodar are artificially regulated by Damodar Valley Corporation (DVC) reservoirs (Maithon, Panchet, Durgapur Barrage). Unannounced gate releases can cause a rapid hydrograph jump that cannot be anticipated purely by rainfall routing.
-3. **Absence of Real-time CWC Gauge Telemetry:** Central Water Commission gauge telemetry is currently unintegrated. Thresholds are model-relative Gumbel return levels.
-4. **TRAI DLT SMS Regulation:** Commercial SMS broadcast in India strictly mandates registration under TRAI's Distributed Ledger Technology (DLT) framework. Real carrier delivery is stubbed for Phase 2.
-
----
-
-## 5. What Was Simplified or Deferred
-
-1. **Sentinel-1 SAR Radar Flood Extent Inundation Mapping:** Deferred to Phase 2. Presented on an honest "Roadmap" card rather than fabricating fake synthetic inundation layers on the map.
-2. **Audio Voice Synthesis for Bhojpuri and Maithili:** Browsers do not provide native `bho-IN` or `mai-IN` SpeechSynthesis voices. In accordance with specifications, they gracefully fall back to `hi-IN` with an explicit on-screen advisory banner.
-3. **SMS Delivery Providers:** Twilio and MSG91 adapters are provided as clean stubs behind environment variables; default execution uses `MockProvider` to maintain an in-memory and persistent JSON audit trail.
+## 2. Core Realities & Limitations
+1. **Not Better Than Official Forecasts:** Modelled discharge runs on Copernicus GloFAS v4 (~5 km grid) via Open-Meteo, not physical CWC gauge telemetry, and has not been validated against official agency skill.
+2. **Bengal Warning-Level Weakness:** Median regression (`p50`) missed `4/4` historical Warning crests on Darakeswar (`p90` caught `3/4` at `0.18` false alarms/season). Damodar depends heavily on DVC reservoir gate releases.
+3. **Simulated SMS & Pre-Pilot Status:** SMS uses `MockProvider` by default; non-English templates await native-speaker review; no village field pilot or TRAI DLT launch is live yet.
+4. **Deferrals & Honest Gaps:** Automated rating-curve conversion awaits sourced CWC curve tables.

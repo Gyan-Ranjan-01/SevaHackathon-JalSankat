@@ -3,16 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <meta name="theme-color" content="#0B3D6E">
+  <link rel="manifest" href="/manifest.webmanifest">
   <title>JalSanket (জলসংকেত / जलसंकेत) - Flood Outlook & Village Alerts</title>
 
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="icon" type="image/png" href="/static/assets/icon-192.png">
   <!-- UX4G / GIGW Inspired Stylesheet -->
-  <link rel="stylesheet" href="/static/css/styles.css?v=ux4g6">
-
-  <!-- Leaflet JS & Chart.js -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/styles.css?v=v4">
+  <script src="/static/js/learn_data.js?v=v4" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
@@ -36,9 +34,9 @@
         </div>
         <div class="text-size-group" role="group" aria-label="Text size">
           <span data-i18n="textSizeLabel">Text:</span>
-          <button type="button" class="text-size-btn" data-size="14" aria-pressed="false" aria-label="Decrease text size">A-</button>
-          <button type="button" class="text-size-btn active" data-size="16" aria-pressed="true" aria-label="Default text size">A</button>
-          <button type="button" class="text-size-btn" data-size="18" aria-pressed="false" aria-label="Increase text size">A+</button>
+          <button type="button" class="text-size-btn" data-size="14" aria-pressed="false" aria-label="A- Decrease text size">A-</button>
+          <button type="button" class="text-size-btn active" data-size="16" aria-pressed="true" aria-label="A Default text size">A</button>
+          <button type="button" class="text-size-btn" data-size="18" aria-pressed="false" aria-label="A+ Increase text size">A+</button>
         </div>
       </div>
 
@@ -72,7 +70,7 @@
     </div>
   </header>
 
-  <!-- Simple 3-Tab Navigation -->
+  <!-- 4-Tab Navigation -->
   <nav class="primary-nav" aria-label="Primary navigation">
     <div class="primary-nav-inner" role="tablist">
       <button type="button" class="tab-btn active" data-tab="status-screen" role="tab" aria-selected="true">
@@ -81,17 +79,20 @@
       <button type="button" class="tab-btn" data-tab="composer-screen" role="tab" aria-selected="false">
         <span class="nav-txt-alerts" data-i18n="tabAlerts">Village Alerts (SMS)</span>
       </button>
+      <button type="button" class="tab-btn" data-tab="learn-screen" role="tab" aria-selected="false">
+        <span class="nav-txt-learn" data-i18n="tabLearn">Learn</span>
+      </button>
       <button type="button" class="tab-btn" data-tab="info-screen" role="tab" aria-selected="false">
         <span class="nav-txt-about" data-i18n="tabInfo">Accuracy &amp; Info</span>
       </button>
     </div>
   </nav>
 
-  <!-- Operator Command Strip (Visible ONLY when signed in as admin) -->
+  <!-- Compact Capability-Driven Operator Command Strip (Visible ONLY when signed in as admin / superadmin) -->
   <section id="operator-command-bar" class="operator-command-bar" aria-label="Operator controls" style="display: none;">
     <div class="operator-command-inner">
       <div class="operator-command-meta">
-        <span class="operator-mode-pill" data-i18n="operatorModePill">OPERATOR MODE</span>
+        <span class="operator-mode-pill" id="cmd-role-pill" data-i18n="operatorModePill">OPERATOR MODE</span>
         <span id="cmd-operator-email" class="operator-meta-item"></span>
         <span id="cmd-feed-freshness" class="operator-meta-chip"></span>
         <span id="cmd-sms-readiness" class="operator-meta-chip"></span>
@@ -101,6 +102,15 @@
         <button type="button" class="btn-cmd" id="btn-cmd-refresh-feeds" data-i18n="cmdForceRefresh">Force Refresh Feeds</button>
         <button type="button" class="btn-cmd" id="btn-cmd-open-advisory" data-i18n="cmdAdvisoryOverride">Issue Advisory / Override</button>
         <button type="button" class="btn-cmd" id="btn-cmd-multi-broadcast" data-i18n="cmdMultiBroadcast">Multi-Station Broadcast</button>
+        <div class="cmd-manage-wrap">
+          <button type="button" class="btn-cmd" id="btn-cmd-manage-menu" aria-expanded="false" aria-haspopup="true" data-i18n="cmdManageMenu">Manage ▾</button>
+          <div id="cmd-manage-popover" class="cmd-manage-popover" style="display: none;" role="menu">
+            <button type="button" class="cmd-menu-item" data-cmd-action="drafts" role="menuitem" data-i18n="cmdMenuDrafts">Approvals &amp; Drafts</button>
+            <button type="button" class="cmd-menu-item" data-cmd-action="pilot" role="menuitem" data-i18n="cmdMenuPilot">Pilot Feedback</button>
+            <button type="button" class="cmd-menu-item" data-cmd-action="governance" role="menuitem" data-i18n="cmdMenuGovernance">CAP, Observed CSV, Policy &amp; Consent</button>
+            <button type="button" class="cmd-menu-item" data-cmd-action="track-record" role="menuitem" data-i18n="cmdMenuTrackRecord">Prospective Track Record</button>
+          </div>
+        </div>
         <button type="button" class="btn-cmd" id="btn-cmd-open-telemetry" data-i18n="cmdDiagnostics">Diagnostics</button>
       </div>
     </div>
@@ -111,6 +121,10 @@
   <main class="main-container" id="main-content" tabindex="-1">
     <div class="page-title-bar" style="margin-bottom: 14px;">
       <h1 id="page-title-h1" data-i18n="tabStatus">Flood Status</h1>
+    </div>
+
+    <div id="draft-ui-notice" class="gov-notice" style="display: none; font-size: 0.82rem; margin-bottom: 12px;">
+      Draft translation notice: non-English UI text has not yet completed native-speaker sign-off. Always verify official IMD/CWC bulletins.
     </div>
 
     <!-- 1. SIMPLE FLOOD STATUS SCREEN (Combines River Picker + Clear Answer + 3-Day Outlook + Collapsible Technical Extras) -->
@@ -125,6 +139,10 @@
       <div id="live-feed-notice" class="gov-notice gov-notice-warning" style="display: none;">
         <strong data-i18n="feedNoticeTitle">Data notice:</strong> <span id="live-feed-notice-text"></span>
       </div>
+
+      <div id="network-fallback-banner" class="gov-notice gov-notice-warning" style="display: none;" role="status"></div>
+
+      <div id="low-confidence-advisory" class="gov-notice gov-notice-warning" style="display: none;" role="status"></div>
 
       <!-- Active Official Operator Advisory / Override Banner (Public & Operator) -->
       <div id="operator-advisory-banner" class="operator-advisory-banner" style="display: none;" role="region" aria-live="polite">
@@ -169,6 +187,17 @@
       <h2 class="section-sub-heading" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
       <div class="outlook-3day-grid" id="outlook-3day-grid">
         <div class="outlook-day-card"><span class="field-help">Loading...</span></div>
+      </div>
+
+      <!-- Sources Side by Side (JalSanket vs GloFAS vs Official CWC/State) -->
+      <div class="gov-panel" id="sources-side-by-side-panel" style="margin-bottom: 16px;">
+        <h2 class="gov-panel-heading" data-i18n="sourcesSideHeading">Sources side by side (1–3 day outlook vs Official portals)</h2>
+        <div id="sources-disagreement-banner" class="gov-notice gov-notice-warning" style="display: none; margin-bottom: 10px;" role="status"></div>
+        <div class="sources-side-grid" id="sources-side-grid">
+          <div class="source-compare-card">
+            <span class="field-help">Loading source comparison...</span>
+          </div>
+        </div>
       </div>
 
       <!-- Collapsible Dropdown Boxes (Only shown when reader clicks to read more) -->
@@ -226,7 +255,7 @@
             <span id="chart-source-indicator" class="field-help"></span>
           </div>
           <div class="chart-wrapper">
-            <canvas id="hydrograph-canvas"></canvas>
+            <canvas id="hydrograph-canvas" role="img" aria-label="River discharge and rainfall hydrograph chart"></canvas>
           </div>
           <div class="threshold-legend-row">
             <span><span class="th-swatch th-swatch-watch" aria-hidden="true"></span><span id="leg-th-watch">Watch</span></span>
@@ -511,6 +540,61 @@
         </div>
       </details>
 
+      <!-- v3 Approval Drill & Drafts (Operator) -->
+      <details class="gov-accordion" id="review-panel" hidden>
+        <summary class="gov-accordion-summary" data-i18n="reviewPanelSummary">Approval drill &amp; governed drafts (Operator — tap to open)</summary>
+        <div class="gov-accordion-body">
+          <p class="field-help" style="margin-bottom:8px;">Choose a station, village, severity and time window in the composer. Review all 5 language previews before creating a governed draft.</p>
+          <div class="form-row">
+            <label for="drill-source" class="form-label">Source and issue date</label>
+            <input class="form-control" id="drill-source" maxlength="200" placeholder="e.g. GloFAS + CWC Bulletin">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="drill-preview">Preview five languages</button>
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="drill-save" hidden>Create draft</button>
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="drill-refresh">Refresh drafts</button>
+          </div>
+          <div id="drill-texts" class="drill-texts-grid"></div>
+          <p role="status" id="drill-status" class="field-help" aria-live="polite"></p>
+          <div id="drill-drafts"></div>
+        </div>
+      </details>
+
+      <!-- v3 Shadow Exercise Pilot Feedback (Operator) -->
+      <details class="gov-accordion" id="pilot-panel" hidden>
+        <summary class="gov-accordion-summary" data-i18n="pilotPanelSummary">Shadow exercise · staff feedback and results (Operator)</summary>
+        <div class="gov-accordion-body">
+          <p class="field-help" style="margin-bottom:10px;">Staff entry only. Ask permission first. Leave out names, phone numbers and locations.</p>
+          <form id="pilot-form" class="pilot-form-grid">
+            <div class="form-row">
+              <label for="pilot-group-sel" class="form-label">Group</label>
+              <select id="pilot-group-sel" required name="group" class="form-control"><option value="">Choose</option><option value="shadow">shadow</option><option value="comparison">comparison</option></select>
+            </div>
+            <div class="form-row">
+              <label for="pilot-lang-sel" class="form-label">Language</label>
+              <select id="pilot-lang-sel" required name="language" class="form-control"><option value="">Choose</option><option value="en">en</option><option value="bn">bn</option><option value="hi">hi</option><option value="bho">bho</option><option value="mai">mai</option></select>
+            </div>
+            <div class="form-row">
+              <label for="pilot-understood-sel" class="form-label">Understood message?</label>
+              <select id="pilot-understood-sel" required name="understood" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select>
+            </div>
+            <div class="form-row">
+              <label for="pilot-action-sel" class="form-label">Action taken</label>
+              <select id="pilot-action-sel" required name="action" class="form-control"><option value="">Choose</option><option value="none">None</option><option value="checked_bulletin">Checked bulletin</option><option value="contacted_staff">Contacted staff</option><option value="shared">Shared</option><option value="other">Other</option></select>
+            </div>
+            <div class="form-row">
+              <label for="pilot-tolerate-sel" class="form-label">Accept after false alarm?</label>
+              <select id="pilot-tolerate-sel" required name="tolerates_false_alarm" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select>
+            </div>
+            <div class="form-row" style="align-self:end;">
+              <button class="btn-gov-primary btn-gov-sm" type="submit">Record feedback</button>
+            </div>
+          </form>
+          <p role="status" id="pilot-save" class="field-help" aria-live="polite"></p>
+          <div id="pilot-results" aria-live="polite"></div>
+        </div>
+      </details>
+
       <details class="gov-accordion" id="audit-log-details">
         <summary class="gov-accordion-summary" data-i18n="auditLogSummary">Sent test message history (tap to view)</summary>
         <div class="gov-accordion-body">
@@ -611,17 +695,63 @@
       </details>
     </section>
 
-    <!-- 3. ACCURACY, MODEL CARD & ABOUT SCREEN (All Technical Depth Tucked in Dropdowns) -->
+    <!-- 3. LEARN & INFORMATION HUB SCREEN (Plain-Language Guides with Official Sources) -->
+    <section id="learn-screen" class="screen-section">
+      <div class="gov-panel" style="margin-bottom: 16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+          <div>
+            <h2 class="gov-panel-heading" style="margin-bottom:4px;" data-i18n="learnHeading">Flood Knowledge &amp; Official Sources</h2>
+            <p class="field-help" style="margin:0;" data-i18n="learnSubtitle">Plain-language guides based on IMD, CWC, and NDMA public guidance. Every card lists its source and verification date.</p>
+          </div>
+          <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-print-learn" data-i18n="btnPrintLearn">Print Hub Guides</button>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label for="learn-search-input" class="form-label" data-i18n="learnSearchLabel">Search topics (e.g. DVC, Kosi, cumec, NDMA, 112, shelter)</label>
+          <input type="search" id="learn-search-input" class="form-control" placeholder="Type to filter guides..." data-i18n-placeholder="phLearnSearch">
+        </div>
+      </div>
+      <div id="learn-cards-container"></div>
+    </section>
+
+    <!-- 4. ACCURACY, MODEL CARD & ABOUT SCREEN (All Technical Depth Tucked in Dropdowns) -->
     <section id="info-screen" class="screen-section">
       <div class="gov-panel" style="margin-bottom: 16px;">
-        <h2 class="gov-panel-heading" data-i18n="aboutHeading">About JalSanket</h2>
+        <h2 class="gov-panel-heading" data-i18n="aboutHeading">About JalSanket (Last-Mile Layer)</h2>
         <p style="margin-bottom: 10px;" data-i18n="aboutSummary">
-          JalSanket turns public river and rain data into simple 1–3 day flood outlooks and local-language village alerts for Bihar and West Bengal. It is a community communication helper — it does NOT replace CWC, IMD, NDMA, or District Administration warnings.
+          JalSanket is a last-mile flood communication layer — NOT a claim of a better forecast. CWC, state water departments, IMD, and Google already publish forecasts; JalSanket combines official and open signals, links checkpoints to villages, and prepares plain-language local alerts with human approval before sending.
         </p>
         <p class="text-sm">
           <strong data-i18n="helplinePrefix">Emergency Helpline:</strong> <a href="tel:112" class="emergency-link">112</a>
         </p>
+        <div id="claims-summary-box" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-border); font-size: 0.85rem;">
+          <strong>Verified Summary (from <code>docs/CLAIMS.md</code>):</strong> Loading...
+        </div>
       </div>
+
+      <details class="gov-accordion" id="track-record-details">
+        <summary class="gov-accordion-summary" data-i18n="trackRecordSummary">Track record: prospective hit rate, misses &amp; baselines (tap to view)</summary>
+        <div class="gov-accordion-body">
+          <p class="field-help" id="track-record-note">Loading prospective verification scores...</p>
+          <div id="track-record-split-cards" class="telemetry-kpi-grid" style="margin: 10px 0;"></div>
+          <div class="table-scroll">
+            <table class="gov-table mobile-card-table" id="track-record-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="colTrSource">Source</th>
+                  <th scope="col" data-i18n="colTrScored">Scored Forecasts</th>
+                  <th scope="col" data-i18n="colTrHits">Watch Hits</th>
+                  <th scope="col" data-i18n="colTrMisses">Misses</th>
+                  <th scope="col" data-i18n="colTrFalseAlarms">False Alarms</th>
+                  <th scope="col" data-i18n="colTrHitRate">Hit Rate</th>
+                  <th scope="col" data-i18n="colTrLead">Lead (days)</th>
+                  <th scope="col" data-i18n="colTrMae">MAE (m³/s)</th>
+                </tr>
+              </thead>
+              <tbody id="track-record-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
 
       <details class="gov-accordion" id="about-sources-details">
         <summary class="gov-accordion-summary" data-i18n="aboutSourcesSummary">Where the data comes from &amp; honest limitations (tap to read)</summary>
@@ -919,6 +1049,58 @@
     </div>
   </div>
 
+  <!-- Operator Governance, CAP, Observed CSV, Policy & Consent Modal (Admin/Superadmin) -->
+  <div class="modal-overlay" id="governance-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="governance-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="governance-modal-title" data-i18n="govModalTitle">Governance, CAP, Observed Data &amp; Consent Hub</h3>
+        <button type="button" id="btn-close-governance-modal" class="modal-close-btn" aria-label="Close governance dialog" data-i18n="btnClose">Close</button>
+      </div>
+      <div class="gov-modal-grid">
+        <div class="gov-subcard">
+          <h4>1. Observed CWC/State CSV Import (Admin+)</h4>
+          <textarea id="gov-observed-csv" class="form-control" rows="3" placeholder="date,station_id,discharge_m3s,source,quality_flag"></textarea>
+          <div class="btn-row" style="margin-top:6px;margin-bottom:0;">
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-gov-import-observed">Import Observed CSV</button>
+          </div>
+        </div>
+        <div class="gov-subcard" id="gov-cap-card">
+          <h4>2. Official NDMA/CWC CAP Bulletin (Superadmin)</h4>
+          <textarea id="gov-cap-xml" class="form-control" rows="3" placeholder="Paste CAP v1.2 XML alert..."></textarea>
+          <div class="btn-row" style="margin-top:6px;margin-bottom:0;">
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-gov-ingest-cap">Ingest CAP XML</button>
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-gov-load-cap">View Active CAP</button>
+          </div>
+          <div id="gov-cap-list" class="field-help" style="margin-top:6px;"></div>
+        </div>
+        <div class="gov-subcard" id="gov-consent-card">
+          <h4>3. Resident Consent / STOP Registry (Superadmin)</h4>
+          <div class="form-row-two">
+            <select id="gov-consent-source" class="form-control">
+              <option value="panchayat">panchayat</option>
+              <option value="whatsapp">whatsapp</option>
+              <option value="missed_call">missed_call</option>
+            </select>
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-gov-submit-consent">Process JOIN / STOP CSV</button>
+          </div>
+          <textarea id="gov-consent-csv" class="form-control" rows="2" placeholder="phone,command,language,consent,lgd_code,station_id"></textarea>
+        </div>
+        <div class="gov-subcard" id="gov-policy-card">
+          <h4>4. Alert Policy &amp; Cooldown (Superadmin)</h4>
+          <div class="form-row-two">
+            <label class="form-label">Cooldown (hrs) <input type="number" id="gov-pol-cooldown" class="form-control" min="0" max="168" value="6"></label>
+            <label class="form-label">Daily Cap <input type="number" id="gov-pol-cap" class="form-control" min="1" max="100000" value="50"></label>
+          </div>
+          <div class="btn-row" style="margin-top:6px;margin-bottom:0;">
+            <button type="button" class="btn-gov-primary btn-gov-sm" id="btn-gov-save-policy">Update Policy</button>
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-gov-audit-export">Export Governance Audit CSV</button>
+          </div>
+        </div>
+      </div>
+      <div id="gov-modal-status" class="gov-notice" style="display: none; margin-top: 8px;" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- Footer -->
   <footer class="control-footer">
     <div class="footer-inner">
@@ -935,6 +1117,6 @@
   </footer>
 
   <!-- Frontend Logic -->
-  <script src="/static/js/app.js?v=ux4g6"></script>
+  <script src="/static/js/app.js?v=v4"></script>
 </body>
 </html>

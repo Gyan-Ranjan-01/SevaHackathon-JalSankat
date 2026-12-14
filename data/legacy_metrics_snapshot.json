@@ -1,0 +1,698 @@
+{
+  "darakeswar_arambagh": {
+    "station_name": "Darakeswar at Arambagh",
+    "river": "Darakeswar",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9002,
+          "rmse_ml_m3s": 30.98,
+          "mae_ml_m3s": 6.97,
+          "nse_persistence": 0.8722,
+          "rmse_persistence_m3s": 35.06,
+          "mae_persistence_m3s": 8.88,
+          "nse_delta_vs_persistence": 0.028,
+          "rmse_reduction_pct": 11.63
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.8641,
+          "rmse_ml_m3s": 46.82,
+          "mae_ml_m3s": 15.27,
+          "nse_persistence": 0.8252,
+          "rmse_persistence_m3s": 53.12,
+          "mae_persistence_m3s": 19.54,
+          "nse_delta_vs_persistence": 0.039
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.787,
+          "monsoon_coverage": 0.763,
+          "mean_width_m3s": 34.6,
+          "median_width_m3s": 5.9,
+          "monsoon_mean_width_m3s": 75.0,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 284.1,
+          "hits": 47,
+          "misses": 23,
+          "false_alarms": 8,
+          "correct_negatives": 1745,
+          "pod": 0.671,
+          "far": 0.145,
+          "csi": 0.603
+        },
+        "events_warning_level": {
+          "threshold": 571.98,
+          "hits": 4,
+          "misses": 2,
+          "false_alarms": 2,
+          "correct_negatives": 1815,
+          "pod": 0.667,
+          "far": 0.333,
+          "csi": 0.5
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.7913,
+          "rmse_ml_m3s": 44.81,
+          "mae_ml_m3s": 11.01,
+          "nse_persistence": 0.665,
+          "rmse_persistence_m3s": 56.76,
+          "mae_persistence_m3s": 15.07,
+          "nse_delta_vs_persistence": 0.1262,
+          "rmse_reduction_pct": 21.06
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.7169,
+          "rmse_ml_m3s": 67.5,
+          "mae_ml_m3s": 24.06,
+          "nse_persistence": 0.5404,
+          "rmse_persistence_m3s": 86.0,
+          "mae_persistence_m3s": 33.08,
+          "nse_delta_vs_persistence": 0.1765
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.775,
+          "monsoon_coverage": 0.748,
+          "mean_width_m3s": 41.8,
+          "median_width_m3s": 7.4,
+          "monsoon_mean_width_m3s": 90.8,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 284.1,
+          "hits": 30,
+          "misses": 40,
+          "false_alarms": 5,
+          "correct_negatives": 1748,
+          "pod": 0.429,
+          "far": 0.143,
+          "csi": 0.4
+        },
+        "events_warning_level": {
+          "threshold": 571.98,
+          "hits": 0,
+          "misses": 6,
+          "false_alarms": 0,
+          "correct_negatives": 1817,
+          "pod": 0.0,
+          "far": 0.0,
+          "csi": 0.0
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.6956,
+          "rmse_ml_m3s": 54.11,
+          "mae_ml_m3s": 14.34,
+          "nse_persistence": 0.5188,
+          "rmse_persistence_m3s": 68.03,
+          "mae_persistence_m3s": 19.69,
+          "nse_delta_vs_persistence": 0.1767,
+          "rmse_reduction_pct": 20.46
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.582,
+          "rmse_ml_m3s": 81.91,
+          "mae_ml_m3s": 31.48,
+          "nse_persistence": 0.3374,
+          "rmse_persistence_m3s": 103.13,
+          "mae_persistence_m3s": 43.07,
+          "nse_delta_vs_persistence": 0.2445
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.755,
+          "monsoon_coverage": 0.748,
+          "mean_width_m3s": 36.7,
+          "median_width_m3s": 4.3,
+          "monsoon_mean_width_m3s": 82.4,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 284.1,
+          "hits": 24,
+          "misses": 46,
+          "false_alarms": 5,
+          "correct_negatives": 1748,
+          "pod": 0.343,
+          "far": 0.172,
+          "csi": 0.32
+        },
+        "events_warning_level": {
+          "threshold": 571.98,
+          "hits": 0,
+          "misses": 6,
+          "false_alarms": 0,
+          "correct_negatives": 1817,
+          "pod": 0.0,
+          "far": 0.0,
+          "csi": 0.0
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2024-09-17",
+        "peak_discharge_m3s": 1311.2,
+        "level": "DANGER"
+      },
+      {
+        "date": "2021-09-22",
+        "peak_discharge_m3s": 786.0,
+        "level": "WARNING"
+      },
+      {
+        "date": "2025-08-01",
+        "peak_discharge_m3s": 573.1,
+        "level": "WARNING"
+      }
+    ]
+  },
+  "damodar_udaynarayanpur": {
+    "station_name": "Damodar near Udaynarayanpur",
+    "river": "Damodar",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9709,
+          "rmse_ml_m3s": 68.53,
+          "mae_ml_m3s": 17.89,
+          "nse_persistence": 0.9759,
+          "rmse_persistence_m3s": 62.4,
+          "mae_persistence_m3s": 20.6,
+          "nse_delta_vs_persistence": -0.005,
+          "rmse_reduction_pct": -9.84
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9615,
+          "rmse_ml_m3s": 104.81,
+          "mae_ml_m3s": 39.25,
+          "nse_persistence": 0.9684,
+          "rmse_persistence_m3s": 94.97,
+          "mae_persistence_m3s": 44.19,
+          "nse_delta_vs_persistence": -0.0069
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.816,
+          "monsoon_coverage": 0.816,
+          "mean_width_m3s": 165.4,
+          "median_width_m3s": 30.8,
+          "monsoon_mean_width_m3s": 362.9,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 828.98,
+          "hits": 166,
+          "misses": 7,
+          "false_alarms": 4,
+          "correct_negatives": 1646,
+          "pod": 0.96,
+          "far": 0.024,
+          "csi": 0.938
+        },
+        "events_warning_level": {
+          "threshold": 1625.3,
+          "hits": 28,
+          "misses": 9,
+          "false_alarms": 7,
+          "correct_negatives": 1779,
+          "pod": 0.757,
+          "far": 0.2,
+          "csi": 0.636
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9391,
+          "rmse_ml_m3s": 99.12,
+          "mae_ml_m3s": 29.45,
+          "nse_persistence": 0.9292,
+          "rmse_persistence_m3s": 106.88,
+          "mae_persistence_m3s": 37.1,
+          "nse_delta_vs_persistence": 0.0099,
+          "rmse_reduction_pct": 7.26
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9196,
+          "rmse_ml_m3s": 151.29,
+          "mae_ml_m3s": 64.11,
+          "nse_persistence": 0.9067,
+          "rmse_persistence_m3s": 162.95,
+          "mae_persistence_m3s": 79.88,
+          "nse_delta_vs_persistence": 0.0129
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.777,
+          "monsoon_coverage": 0.791,
+          "mean_width_m3s": 203.3,
+          "median_width_m3s": 18.2,
+          "monsoon_mean_width_m3s": 462.2,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 828.98,
+          "hits": 160,
+          "misses": 13,
+          "false_alarms": 4,
+          "correct_negatives": 1646,
+          "pod": 0.925,
+          "far": 0.024,
+          "csi": 0.904
+        },
+        "events_warning_level": {
+          "threshold": 1625.3,
+          "hits": 12,
+          "misses": 25,
+          "false_alarms": 3,
+          "correct_negatives": 1783,
+          "pod": 0.324,
+          "far": 0.2,
+          "csi": 0.3
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.8998,
+          "rmse_ml_m3s": 127.18,
+          "mae_ml_m3s": 40.91,
+          "nse_persistence": 0.8757,
+          "rmse_persistence_m3s": 141.66,
+          "mae_persistence_m3s": 51.75,
+          "nse_delta_vs_persistence": 0.0241,
+          "rmse_reduction_pct": 10.22
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.8665,
+          "rmse_ml_m3s": 194.71,
+          "mae_ml_m3s": 89.47,
+          "nse_persistence": 0.8351,
+          "rmse_persistence_m3s": 216.34,
+          "mae_persistence_m3s": 111.6,
+          "nse_delta_vs_persistence": 0.0313
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.777,
+          "monsoon_coverage": 0.796,
+          "mean_width_m3s": 212.7,
+          "median_width_m3s": 22.9,
+          "monsoon_mean_width_m3s": 481.8,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 828.98,
+          "hits": 150,
+          "misses": 23,
+          "false_alarms": 4,
+          "correct_negatives": 1646,
+          "pod": 0.867,
+          "far": 0.026,
+          "csi": 0.847
+        },
+        "events_warning_level": {
+          "threshold": 1625.3,
+          "hits": 2,
+          "misses": 35,
+          "false_alarms": 0,
+          "correct_negatives": 1786,
+          "pod": 0.054,
+          "far": 0.0,
+          "csi": 0.054
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2024-09-18",
+        "peak_discharge_m3s": 3075.1,
+        "level": "DANGER"
+      },
+      {
+        "date": "2025-08-27",
+        "peak_discharge_m3s": 2364.9,
+        "level": "WARNING"
+      },
+      {
+        "date": "2024-08-31",
+        "peak_discharge_m3s": 1900.1,
+        "level": "WARNING"
+      }
+    ]
+  },
+  "kosi_kursela": {
+    "station_name": "Kosi near Kursela",
+    "river": "Kosi",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9986,
+          "rmse_ml_m3s": 563.08,
+          "mae_ml_m3s": 252.44,
+          "nse_persistence": 0.9967,
+          "rmse_persistence_m3s": 853.18,
+          "mae_persistence_m3s": 438.07,
+          "nse_delta_vs_persistence": 0.0018,
+          "rmse_reduction_pct": 34.0
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9965,
+          "rmse_ml_m3s": 858.76,
+          "mae_ml_m3s": 541.55,
+          "nse_persistence": 0.9919,
+          "rmse_persistence_m3s": 1300.14,
+          "mae_persistence_m3s": 933.79,
+          "nse_delta_vs_persistence": 0.0046
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.833,
+          "monsoon_coverage": 0.817,
+          "mean_width_m3s": 9095.3,
+          "median_width_m3s": 1526.5,
+          "monsoon_mean_width_m3s": 20405.2,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 34792.83,
+          "hits": 215,
+          "misses": 3,
+          "false_alarms": 3,
+          "correct_negatives": 1602,
+          "pod": 0.986,
+          "far": 0.014,
+          "csi": 0.973
+        },
+        "events_warning_level": {
+          "threshold": 54672.1,
+          "hits": 15,
+          "misses": 3,
+          "false_alarms": 1,
+          "correct_negatives": 1804,
+          "pod": 0.833,
+          "far": 0.062,
+          "csi": 0.789
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9945,
+          "rmse_ml_m3s": 1104.85,
+          "mae_ml_m3s": 494.59,
+          "nse_persistence": 0.9885,
+          "rmse_persistence_m3s": 1605.43,
+          "mae_persistence_m3s": 847.14,
+          "nse_delta_vs_persistence": 0.0061,
+          "rmse_reduction_pct": 31.18
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9863,
+          "rmse_ml_m3s": 1684.56,
+          "mae_ml_m3s": 1068.36,
+          "nse_persistence": 0.9711,
+          "rmse_persistence_m3s": 2447.17,
+          "mae_persistence_m3s": 1804.73,
+          "nse_delta_vs_persistence": 0.0152
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.842,
+          "monsoon_coverage": 0.814,
+          "mean_width_m3s": 8864.8,
+          "median_width_m3s": 1657.2,
+          "monsoon_mean_width_m3s": 19633.6,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 34792.83,
+          "hits": 207,
+          "misses": 11,
+          "false_alarms": 11,
+          "correct_negatives": 1594,
+          "pod": 0.95,
+          "far": 0.05,
+          "csi": 0.904
+        },
+        "events_warning_level": {
+          "threshold": 54672.1,
+          "hits": 13,
+          "misses": 5,
+          "false_alarms": 3,
+          "correct_negatives": 1802,
+          "pod": 0.722,
+          "far": 0.188,
+          "csi": 0.619
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.9885,
+          "rmse_ml_m3s": 1602.72,
+          "mae_ml_m3s": 743.57,
+          "nse_persistence": 0.977,
+          "rmse_persistence_m3s": 2270.02,
+          "mae_persistence_m3s": 1229.0,
+          "nse_delta_vs_persistence": 0.0116,
+          "rmse_reduction_pct": 29.4
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9711,
+          "rmse_ml_m3s": 2443.97,
+          "mae_ml_m3s": 1609.7,
+          "nse_persistence": 0.9419,
+          "rmse_persistence_m3s": 3461.84,
+          "mae_persistence_m3s": 2619.45,
+          "nse_delta_vs_persistence": 0.0291
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.828,
+          "monsoon_coverage": 0.786,
+          "mean_width_m3s": 7277.6,
+          "median_width_m3s": 988.4,
+          "monsoon_mean_width_m3s": 16310.7,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 34792.83,
+          "hits": 199,
+          "misses": 19,
+          "false_alarms": 18,
+          "correct_negatives": 1587,
+          "pod": 0.913,
+          "far": 0.083,
+          "csi": 0.843
+        },
+        "events_warning_level": {
+          "threshold": 54672.1,
+          "hits": 10,
+          "misses": 8,
+          "false_alarms": 3,
+          "correct_negatives": 1802,
+          "pod": 0.556,
+          "far": 0.231,
+          "csi": 0.476
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2025-08-11",
+        "peak_discharge_m3s": 62660.4,
+        "level": "WARNING"
+      },
+      {
+        "date": "2021-08-15",
+        "peak_discharge_m3s": 57808.6,
+        "level": "WARNING"
+      },
+      {
+        "date": "2025-09-03",
+        "peak_discharge_m3s": 52238.6,
+        "level": "WATCH"
+      }
+    ]
+  },
+  "gandak_hajipur": {
+    "station_name": "Gandak at Hajipur",
+    "river": "Gandak",
+    "test_period": "2021-01-01 to 2025-12-31",
+    "horizons": {
+      "t+1d": {
+        "all_days": {
+          "nse_ml": 0.9981,
+          "rmse_ml_m3s": 531.96,
+          "mae_ml_m3s": 212.79,
+          "nse_persistence": 0.9964,
+          "rmse_persistence_m3s": 728.07,
+          "mae_persistence_m3s": 358.09,
+          "nse_delta_vs_persistence": 0.0017,
+          "rmse_reduction_pct": 26.94
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9957,
+          "rmse_ml_m3s": 815.49,
+          "mae_ml_m3s": 471.07,
+          "nse_persistence": 0.992,
+          "rmse_persistence_m3s": 1113.26,
+          "mae_persistence_m3s": 777.4,
+          "nse_delta_vs_persistence": 0.0037
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.835,
+          "monsoon_coverage": 0.831,
+          "mean_width_m3s": 4191.2,
+          "median_width_m3s": 623.3,
+          "monsoon_mean_width_m3s": 9340.3,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 28628.49,
+          "hits": 191,
+          "misses": 9,
+          "false_alarms": 3,
+          "correct_negatives": 1620,
+          "pod": 0.955,
+          "far": 0.015,
+          "csi": 0.941
+        },
+        "events_warning_level": {
+          "threshold": 43753.37,
+          "hits": 23,
+          "misses": 6,
+          "false_alarms": 3,
+          "correct_negatives": 1791,
+          "pod": 0.793,
+          "far": 0.115,
+          "csi": 0.719
+        }
+      },
+      "t+2d": {
+        "all_days": {
+          "nse_ml": 0.9937,
+          "rmse_ml_m3s": 970.16,
+          "mae_ml_m3s": 401.48,
+          "nse_persistence": 0.9871,
+          "rmse_persistence_m3s": 1384.17,
+          "mae_persistence_m3s": 695.95,
+          "nse_delta_vs_persistence": 0.0065,
+          "rmse_reduction_pct": 29.91
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.9856,
+          "rmse_ml_m3s": 1487.72,
+          "mae_ml_m3s": 895.89,
+          "nse_persistence": 0.9708,
+          "rmse_persistence_m3s": 2117.03,
+          "mae_persistence_m3s": 1508.97,
+          "nse_delta_vs_persistence": 0.0148
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.813,
+          "monsoon_coverage": 0.805,
+          "mean_width_m3s": 4533.1,
+          "median_width_m3s": 389.8,
+          "monsoon_mean_width_m3s": 10346.6,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 28628.49,
+          "hits": 190,
+          "misses": 10,
+          "false_alarms": 7,
+          "correct_negatives": 1616,
+          "pod": 0.95,
+          "far": 0.036,
+          "csi": 0.918
+        },
+        "events_warning_level": {
+          "threshold": 43753.37,
+          "hits": 22,
+          "misses": 7,
+          "false_alarms": 5,
+          "correct_negatives": 1789,
+          "pod": 0.759,
+          "far": 0.185,
+          "csi": 0.647
+        }
+      },
+      "t+3d": {
+        "all_days": {
+          "nse_ml": 0.9857,
+          "rmse_ml_m3s": 1461.34,
+          "mae_ml_m3s": 626.92,
+          "nse_persistence": 0.9744,
+          "rmse_persistence_m3s": 1951.21,
+          "mae_persistence_m3s": 1004.57,
+          "nse_delta_vs_persistence": 0.0112,
+          "rmse_reduction_pct": 25.11
+        },
+        "monsoon_june_oct": {
+          "nse_ml": 0.967,
+          "rmse_ml_m3s": 2245.24,
+          "mae_ml_m3s": 1401.44,
+          "nse_persistence": 0.9416,
+          "rmse_persistence_m3s": 2985.22,
+          "mae_persistence_m3s": 2175.92,
+          "nse_delta_vs_persistence": 0.0254
+        },
+        "uncertainty_p10_p90": {
+          "nominal_coverage": 0.8,
+          "empirical_coverage": 0.828,
+          "monsoon_coverage": 0.796,
+          "mean_width_m3s": 5263.4,
+          "median_width_m3s": 746.4,
+          "monsoon_mean_width_m3s": 11708.2,
+          "crossing_violations": 0
+        },
+        "events_watch_level": {
+          "threshold": 28628.49,
+          "hits": 181,
+          "misses": 19,
+          "false_alarms": 12,
+          "correct_negatives": 1611,
+          "pod": 0.905,
+          "far": 0.062,
+          "csi": 0.854
+        },
+        "events_warning_level": {
+          "threshold": 43753.37,
+          "hits": 16,
+          "misses": 13,
+          "false_alarms": 8,
+          "correct_negatives": 1786,
+          "pod": 0.552,
+          "far": 0.333,
+          "csi": 0.432
+        }
+      }
+    },
+    "top_test_peaks": [
+      {
+        "date": "2025-08-09",
+        "peak_discharge_m3s": 53087.4,
+        "level": "WARNING"
+      },
+      {
+        "date": "2021-08-14",
+        "peak_discharge_m3s": 45080.7,
+        "level": "WARNING"
+      },
+      {
+        "date": "2025-09-09",
+        "peak_discharge_m3s": 44257.8,
+        "level": "WARNING"
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "web",
+  "rewrites": [
+    {
+      "source": "/static/:path*",
+      "destination": "/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://jalsanket.onrender.com/api/:path*"
+    },
+    {
+      "source": "/healthz",
+      "destination": "https://jalsanket.onrender.com/healthz"
+    }
+  ]
+}

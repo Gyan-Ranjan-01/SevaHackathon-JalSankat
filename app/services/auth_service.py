@@ -1,8 +1,11 @@
 """
 Authentication & Role-Based Access Control (RBAC) Service for JalSanket.
-Provides email-whitelisted operator authentication using 6-digit OTP verification
-(via SMTP when configured, or server console log in local dev), HMAC-SHA256
-signed session tokens with jti revocation support, and auth posture diagnostics.
+Supports two operator roles via email whitelisting:
+- admin: compose alerts, preview multilingual templates, view logs, refresh feeds, dry-run previews
+- superadmin: dispatch/broadcast alerts, manage subscriber directory, consent/STOP, policy & thresholds
+Enforces authoritative auth-mode resolution, per-email & per-IP rate limiting,
+5th-attempt OTP lockout, HMAC-SHA256 session tokens, SQLite-backed jti revocation,
+and fail-closed production secret enforcement.
 """
 
 import base64
@@ -15,14 +18,27 @@ import secrets
 import smtplib
 import threading
 import time
+from collections import defaultdict
+from datetime import datetime, timezone
 from email.message import EmailMessage
-from typing import Any, Dict, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+
+if TYPE_CHECKING:
+    from app.db import Database
 
 logger = logging.getLogger("jalsanket.auth")
 
 OTP_TTL_SECONDS = 300
 SESSION_TTL_SECONDS = 8 * 3600
 MAX_OTP_ATTEMPTS = 5
+RATE_WINDOW_SECONDS = 600
+MAX_REQUEST_OTP_PER_WINDOW = 5
+MAX_VERIFY_ATTEMPTS_PER_WINDOW = 8
+DEFAULT_DEMO_ADMIN_EMAIL = "admin@jalsanket.local"
+
+
+class RateLimitError(Exception):
+    """Raised when per-email or per-IP auth rate limits are exceeded."""
 
 
 def _b64url_encode(data: bytes) -> str:
@@ -34,29 +50,133 @@ def _b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + padding)
 
 
-class AuthService:
-    """Manages email whitelist validation, OTP challenges, and signed operator sessions."""
+def is_production_env() -> bool:
+    """True when running in production deployment (not pytest/local dev)."""
+    env_mode = os.getenv("ENVIRONMENT", "").strip().lower()
+    render_flag = os.getenv("RENDER", "").strip().lower()
+    return env_mode == "production" or render_flag == "true"
 
-    def __init__(self) -> None:
+
+def is_isolated_demo_process() -> bool:
+    """True only when launched via isolated demo runner (python -m app.demo)."""
+    if is_production_env():
+        return False
+    return os.getenv("JALSANKET_ISOLATED_DEMO", "0").strip().lower() in ("1", "true", "yes")
+
+
+def is_demo_mode() -> bool:
+    """Explicit offline district-conclave / local demo mode. Strictly disabled in production."""
+    if is_production_env():
+        return False
+    return is_isolated_demo_process() or (
+        os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
+    )
+
+
+def resolve_auth_mode() -> Dict[str, Any]:
+    """
+    Single authoritative auth-mode resolver shared by AuthService, /api/config,
+    /api/admin/telemetry, and frontend UI hints.
+    """
+    prod = is_production_env()
+    isolated_demo = is_isolated_demo_process()
+    explicit_demo = is_demo_mode()
+    smtp_configured = bool(os.getenv("SMTP_HOST", "").strip())
+    twilio_on = os.getenv("TWILIO_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+    msg91_on = os.getenv("MSG91_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+    live_sms_armed = twilio_on or msg91_on
+    allow_dev_console = os.getenv("ALLOW_DEV_CONSOLE_OTP", "false").strip().lower() in ("true", "1", "yes")
+
+    if prod:
+        mode = "production_smtp" if smtp_configured else "production_fail_closed"
+        static_otp_enabled = False
+    elif isolated_demo or explicit_demo:
+        mode = "isolated_demo" if isolated_demo else "explicit_demo"
+        static_otp_enabled = not live_sms_armed
+    elif smtp_configured:
+        mode = "smtp"
+        static_otp_enabled = False
+    elif live_sms_armed:
+        mode = "live_sms_no_smtp"
+        static_otp_enabled = False
+    else:
+        mode = "local_simulated"
+        static_otp_enabled = True
+
+    return {
+        "mode": mode,
+        "is_production": prod,
+        "isolated_demo": isolated_demo,
+        "explicit_demo": explicit_demo,
+        "smtp_configured": smtp_configured,
+        "live_sms_armed": live_sms_armed,
+        "static_otp_enabled": static_otp_enabled,
+        "allow_dev_console_otp": allow_dev_console,
+        "designated_demo_admin": DEFAULT_DEMO_ADMIN_EMAIL,
+    }
+
+
+class AuthService:
+    """Manages email whitelist RBAC, rate-limited OTP challenges, and signed operator sessions."""
+
+    def __init__(self, db: Optional["Database"] = None) -> None:
+        self.db = db
+        self._lock = threading.RLock()
         env_secret = os.getenv("AUTH_SECRET_KEY", "").strip()
-        self._using_ephemeral_secret = False
+        self._ephemeral_secret_in_use = False
         if not env_secret or env_secret == "change-me-to-a-long-random-secret":
+            if is_production_env():
+                raise RuntimeError(
+                    "AUTH_SECRET_KEY must be set to a strong random value in production."
+                )
             logger.warning(
                 "AUTH_SECRET_KEY is not set or uses default placeholder; "
-                "using ephemeral per-process secret for session signing."
+                "using ephemeral per-process secret for local session signing."
             )
             env_secret = secrets.token_hex(32)
-            self._using_ephemeral_secret = True
+            self._ephemeral_secret_in_use = True
         self._secret = env_secret.encode("utf-8")
-        self._lock = threading.RLock()
         self._otp_challenges: Dict[str, Dict[str, Any]] = {}
-        self._revoked_tokens: Dict[str, float] = {}
+        self._rate_buckets: Dict[str, List[float]] = defaultdict(list)
+        self._revoked_jtis: Dict[str, float] = {}
 
     @staticmethod
-    def get_whitelist() -> Set[str]:
-        raw = os.getenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
-        parsed = {e.strip().lower() for e in raw.split(",") if e.strip()}
-        return parsed or {"admin@jalsanket.local"}
+    def _parse_email_list(raw: str) -> Set[str]:
+        return {e.strip().lower() for e in raw.split(",") if e.strip() and "@" in e}
+
+    @classmethod
+    def get_superadmin_whitelist(cls) -> Set[str]:
+        return cls._parse_email_list(os.getenv("SUPERADMIN_WHITELIST_EMAILS", ""))
+
+    @classmethod
+    def get_whitelist(cls) -> Set[str]:
+        raw_admins = os.getenv("ADMIN_WHITELIST_EMAILS", DEFAULT_DEMO_ADMIN_EMAIL)
+        admins = cls._parse_email_list(raw_admins)
+        supers = cls.get_superadmin_whitelist()
+        combined = admins | supers
+        if combined:
+            return combined
+        if is_production_env():
+            return set()
+        return {DEFAULT_DEMO_ADMIN_EMAIL}
+
+    @classmethod
+    def get_role_for_email(cls, email: str) -> Optional[str]:
+        normalized = email.strip().lower()
+        if not normalized or "@" not in normalized:
+            return None
+        if normalized in cls.get_superadmin_whitelist():
+            return "superadmin"
+        raw_admins = os.getenv("ADMIN_WHITELIST_EMAILS", DEFAULT_DEMO_ADMIN_EMAIL)
+        admins = cls._parse_email_list(raw_admins)
+        if not admins and not is_production_env() and not cls.get_superadmin_whitelist():
+            admins = {DEFAULT_DEMO_ADMIN_EMAIL}
+        if normalized in admins:
+            return "admin"
+        return None
+
+    def is_whitelisted(self, email: str) -> bool:
+        return self.get_role_for_email(email) is not None
 
     @staticmethod
     def _is_live_sms_armed() -> bool:
@@ -64,11 +184,46 @@ class AuthService:
         msg91_on = os.getenv("MSG91_ENABLED", "false").strip().lower() in ("true", "1", "yes")
         return twilio_on or msg91_on
 
-    def is_whitelisted(self, email: str) -> bool:
-        normalized = email.strip().lower()
-        if not normalized or "@" not in normalized:
-            return False
-        return normalized in self.get_whitelist()
+    @classmethod
+    def capabilities_for_role(cls, role: str) -> Dict[str, bool]:
+        """Server-authoritative capability flags for frontend UI and diagnostics."""
+        is_admin = role in ("admin", "superadmin")
+        is_super = role == "superadmin"
+        return {
+            "view_public": True,
+            "refresh_feeds": is_admin,
+            "create_drafts": is_admin,
+            "approve_drafts": is_admin,
+            "broadcast_preview": is_admin,
+            "submit_pilot_feedback": is_admin,
+            "view_telemetry": is_admin,
+            "manage_advisories": is_admin,
+            "verify_cwc_snapshots": is_admin,
+            "import_observed_csv": is_admin,
+            "manage_subscribers": is_super,
+            "manage_consent": is_super,
+            "manage_policies": is_super,
+            "manage_thresholds": is_super,
+            "manage_templates": is_super,
+            "ingest_cap": is_super,
+            "dispatch_alerts": is_super,
+            "purge_simulated_logs": is_super,
+            "export_audit_pii": is_super,
+        }
+
+    def _check_rate_limit(self, key: str, limit: int, window: int = RATE_WINDOW_SECONDS) -> None:
+        now = time.time()
+        with self._lock:
+            hits = [ts for ts in self._rate_buckets[key] if (now - ts) < window]
+            if len(hits) >= limit:
+                self._rate_buckets[key] = hits
+                raise RateLimitError("Too many authentication requests. Please wait before trying again.")
+            hits.append(now)
+            self._rate_buckets[key] = hits
+
+    def reset_rate_limits(self) -> None:
+        with self._lock:
+            self._rate_buckets.clear()
 
     def _hash_otp(self, email: str, otp: str, salt: str) -> str:
         msg = f"{email}:{otp}:{salt}".encode("utf-8")
@@ -101,47 +256,94 @@ class AuthService:
             server.send_message(msg)
         return True
 
-    def request_otp(self, email: str) -> Dict[str, Any]:
+    def request_otp(self, email: str, client_ip: str = "local") -> Dict[str, Any]:
         normalized = email.strip().lower()
-        if not self.is_whitelisted(normalized):
-            logger.warning("Rejected login attempt from non-whitelisted email: %s", normalized)
+        self._check_rate_limit(f"req_ip:{client_ip}", MAX_REQUEST_OTP_PER_WINDOW)
+        self._check_rate_limit(f"req_email:{normalized}", MAX_REQUEST_OTP_PER_WINDOW)
+
+        role = self.get_role_for_email(normalized)
+        if not role:
+            logger.warning("Rejected login attempt from non-whitelisted email")
             raise PermissionError("Email address is not on the authorized operator whitelist.")
 
-        smtp_host = os.getenv("SMTP_HOST", "").strip()
-        demo_otp = os.getenv("DEMO_STATIC_OTP", "000000").strip()
-        if not smtp_host and not self._is_live_sms_armed() and len(demo_otp) == 6 and demo_otp.isdigit():
-            otp = demo_otp
-        else:
-            otp = f"{secrets.randbelow(1_000_000):06d}"
+        auth_mode = resolve_auth_mode()
+        explicit_demo = auth_mode["explicit_demo"]
+        smtp_host = "" if explicit_demo else os.getenv("SMTP_HOST", "").strip()
+
+        raw_demo_otp = os.getenv(
+            "DEMO_STATIC_OTP", "123456" if explicit_demo else "000000"
+        ).strip()
+        demo_otp = raw_demo_otp if (len(raw_demo_otp) == 6 and raw_demo_otp.isdigit()) else "000000"
+
+        use_static_otp = False
+        if (
+            not auth_mode["is_production"]
+            and not smtp_host
+            and not auth_mode["live_sms_armed"]
+        ):
+            if explicit_demo:
+                use_static_otp = True
+            elif normalized == DEFAULT_DEMO_ADMIN_EMAIL and role == "admin":
+                # Zero-config local simulated default applies ONLY to designated demo admin
+                use_static_otp = True
+
+        otp = demo_otp if use_static_otp else f"{secrets.randbelow(1_000_000):06d}"
         salt = secrets.token_hex(8)
         with self._lock:
             self._otp_challenges[normalized] = {
                 "hash": self._hash_otp(normalized, otp, salt),
                 "salt": salt,
+                "role": role,
                 "expires_at": time.time() + OTP_TTL_SECONDS,
                 "attempts": 0,
             }
 
         smtp_sent = False
         try:
-            smtp_sent = self._send_otp_email(normalized, otp)
+            smtp_sent = False if explicit_demo else self._send_otp_email(normalized, otp)
         except Exception as exc:
             with self._lock:
                 self._otp_challenges.pop(normalized, None)
-            logger.error("SMTP delivery failed for %s: %s", normalized, exc)
-            raise RuntimeError(f"Failed to send verification email via SMTP: {exc}") from exc
+            logger.error("SMTP delivery failed: %s", type(exc).__name__)
+            raise RuntimeError("Failed to send verification email via SMTP.") from exc
 
         if smtp_sent:
-            logger.info("Sent operator login OTP via SMTP to %s", normalized)
+            logger.info("Sent operator login OTP via SMTP")
             return {
                 "sent": True,
                 "email": normalized,
+                "role": role,
                 "delivery": "smtp_email",
                 "expires_in_seconds": OTP_TTL_SECONDS,
                 "message": f"6-digit verification code emailed to {normalized}.",
             }
 
-        # Local dev fallback when SMTP_HOST is unconfigured: log ONLY to server console
+        if auth_mode["is_production"] and not auth_mode["allow_dev_console_otp"]:
+            with self._lock:
+                self._otp_challenges.pop(normalized, None)
+            raise RuntimeError(
+                "SMTP_HOST is not configured in production; cannot deliver operator OTP safely."
+            )
+
+        if auth_mode["live_sms_armed"] and not smtp_host and not auth_mode["allow_dev_console_otp"]:
+            with self._lock:
+                self._otp_challenges.pop(normalized, None)
+            raise RuntimeError(
+                "Live SMS is armed without SMTP_HOST; secure OTP delivery is unavailable."
+            )
+
+        if explicit_demo:
+            logger.info("[DEMO MODE] Fixed offline OTP activated for %s", normalized)
+            return {
+                "sent": True,
+                "email": normalized,
+                "role": role,
+                "delivery": "demo_on_screen",
+                "demo_otp": otp,
+                "expires_in_seconds": OTP_TTL_SECONDS,
+                "message": f"Offline demo mode: enter demo code {otp}.",
+            }
+
         logger.warning(
             "[DEV CONSOLE OTP] SMTP_HOST not configured. Operator code for %s: %s (valid 5 min)",
             normalized,
@@ -150,14 +352,19 @@ class AuthService:
         return {
             "sent": True,
             "email": normalized,
+            "role": role,
             "delivery": "server_console",
             "expires_in_seconds": OTP_TTL_SECONDS,
-            "message": "SMTP not configured. Check the server terminal/logs for your 6-digit verification code.",
+            "message": "SMTP not configured. Check the local server logs for your 6-digit verification code.",
         }
 
-    def verify_otp(self, email: str, otp: str) -> Dict[str, Any]:
+    def verify_otp(self, email: str, otp: str, client_ip: str = "local") -> Dict[str, Any]:
         normalized = email.strip().lower()
-        if not self.is_whitelisted(normalized):
+        self._check_rate_limit(f"ver_ip:{client_ip}", MAX_VERIFY_ATTEMPTS_PER_WINDOW)
+        self._check_rate_limit(f"ver_email:{normalized}", MAX_VERIFY_ATTEMPTS_PER_WINDOW)
+
+        role = self.get_role_for_email(normalized)
+        if not role:
             raise PermissionError("Email address is not on the authorized operator whitelist.")
 
         with self._lock:
@@ -179,30 +386,33 @@ class AuthService:
             if not hmac.compare_digest(expected_hash, actual_hash):
                 if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
                     self._otp_challenges.pop(normalized, None)
-                    raise PermissionError("Too many invalid attempts. Request a new code.")
+                    raise ValueError("Invalid verification code. Too many invalid attempts; request a new code.")
                 raise ValueError("Invalid verification code.")
 
-            # Consume challenge on success
             self._otp_challenges.pop(normalized, None)
 
-        token = self.create_session_token(normalized, role="admin")
-        logger.info("Operator authenticated: %s", normalized)
+        token = self.create_session_token(normalized, role=role)
+        csrf_token = secrets.token_urlsafe(24)
+        logger.info("Operator authenticated with role=%s", role)
         return {
             "authenticated": True,
             "email": normalized,
-            "role": "admin",
+            "role": role,
+            "capabilities": self.capabilities_for_role(role),
             "token": token,
+            "csrf_token": csrf_token,
             "expires_in_seconds": SESSION_TTL_SECONDS,
         }
 
     def create_session_token(self, email: str, role: str = "admin") -> str:
-        now = int(time.time())
+        if role not in ("admin", "superadmin"):
+            raise ValueError("Invalid operator role")
         payload = {
             "email": email.strip().lower(),
             "role": role,
-            "jti": secrets.token_hex(12),
-            "iat": now,
-            "exp": now + SESSION_TTL_SECONDS,
+            "jti": secrets.token_hex(16),
+            "iat": int(time.time()),
+            "exp": int(time.time()) + SESSION_TTL_SECONDS,
         }
         payload_b64 = _b64url_encode(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
         sig = hmac.new(self._secret, payload_b64.encode("ascii"), hashlib.sha256).digest()
@@ -220,82 +430,95 @@ class AuthService:
             if not hmac.compare_digest(expected_sig, actual_sig):
                 return None
             payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
-            return payload if isinstance(payload, dict) else None
+            if not isinstance(payload, dict):
+                return None
+            return payload
         except Exception:
             return None
 
-    @staticmethod
-    def _token_revocation_key(token: str, payload: Dict[str, Any]) -> str:
-        jti = payload.get("jti")
-        if jti:
-            return str(jti)
-        return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-    def _prune_revoked_locked(self) -> None:
+    def _is_jti_revoked(self, jti: str) -> bool:
         now = time.time()
-        expired = [k for k, exp in self._revoked_tokens.items() if exp <= now]
-        for k in expired:
-            self._revoked_tokens.pop(k, None)
+        with self._lock:
+            exp = self._revoked_jtis.get(jti)
+            if exp is not None:
+                if exp > now:
+                    return True
+                self._revoked_jtis.pop(jti, None)
+        if self.db is not None:
+            with self.db.connect() as conn:
+                row = conn.execute(
+                    "SELECT expires_at FROM revoked_sessions WHERE jti=?", (jti,)
+                ).fetchone()
+                if row:
+                    if float(row["expires_at"]) > now:
+                        with self._lock:
+                            self._revoked_jtis[jti] = float(row["expires_at"])
+                        return True
+                    conn.execute("DELETE FROM revoked_sessions WHERE jti=?", (jti,))
+        return False
 
-    def revoke_token(self, token: Optional[str]) -> bool:
-        """Revokes a signed token until its natural expiration."""
-        if not token:
-            return False
+    def revoke_token(self, token: Optional[str]) -> None:
+        """Verify token signature first, then persist jti revocation."""
         payload = self._decode_verified_payload(token)
         if not payload:
-            return False
-        key = self._token_revocation_key(token, payload)
-        exp = float(payload.get("exp", time.time() + SESSION_TTL_SECONDS))
+            return
+        jti = str(payload.get("jti", "")).strip()
+        if not jti:
+            return
+        try:
+            exp = int(float(payload.get("exp", time.time() + SESSION_TTL_SECONDS)))
+        except (TypeError, ValueError):
+            exp = int(time.time() + SESSION_TTL_SECONDS)
+
+        now = int(time.time())
         with self._lock:
-            self._prune_revoked_locked()
-            self._revoked_tokens[key] = exp
-        return True
+            self._revoked_jtis[jti] = float(exp)
+            self._revoked_jtis = {k: v for k, v in self._revoked_jtis.items() if v > now}
+        if self.db is not None:
+            with self.db.connect() as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO revoked_sessions(jti, expires_at, revoked_at_utc) VALUES (?,?,?)",
+                    (jti, exp, datetime.now(timezone.utc).isoformat()),
+                )
+                conn.execute("DELETE FROM revoked_sessions WHERE expires_at <= ?", (now,))
+
+    def revoked_count(self) -> int:
+        now = int(time.time())
+        if self.db is not None:
+            with self.db.connect() as conn:
+                row = conn.execute(
+                    "SELECT COUNT(*) FROM revoked_sessions WHERE expires_at > ?", (now,)
+                ).fetchone()
+                return int(row[0]) if row else 0
+        with self._lock:
+            return sum(1 for v in self._revoked_jtis.values() if v > now)
 
     def verify_token(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
         payload = self._decode_verified_payload(token)
-        if not payload or not token:
+        if not payload:
             return None
-        if time.time() > float(payload.get("exp", 0)):
-            return None
-
-        key = self._token_revocation_key(token, payload)
-        with self._lock:
-            self._prune_revoked_locked()
-            if key in self._revoked_tokens:
+        try:
+            exp = float(payload.get("exp", 0))
+            if time.time() > exp:
                 return None
-
-        email = str(payload.get("email", "")).lower()
-        role = str(payload.get("role") or "public").lower()
-        if role == "admin" and not self.is_whitelisted(email):
+            jti = str(payload.get("jti", "")).strip()
+            if not jti or self._is_jti_revoked(jti):
+                return None
+            email = str(payload.get("email", "")).strip().lower()
+            allowed_role = self.get_role_for_email(email)
+            if not allowed_role:
+                return None
+            # Reject missing or malformed role claims; require reauth on any role change (promotion or demotion)
+            token_role = payload.get("role")
+            if not isinstance(token_role, str) or token_role not in ("admin", "superadmin"):
+                return None
+            if token_role != allowed_role:
+                return None
+            return {
+                "email": email,
+                "role": allowed_role,
+                "jti": jti,
+                "exp": payload.get("exp"),
+            }
+        except Exception:
             return None
-
-        return {
-            "email": email,
-            "role": role,
-            "exp": payload.get("exp"),
-        }
-
-    def get_diagnostics(self) -> Dict[str, Any]:
-        smtp_host = os.getenv("SMTP_HOST", "").strip()
-        demo_otp = os.getenv("DEMO_STATIC_OTP", "000000").strip()
-        live_sms = self._is_live_sms_armed()
-        with self._lock:
-            self._prune_revoked_locked()
-            now = time.time()
-            active_challenges = sum(
-                1 for ch in self._otp_challenges.values() if float(ch.get("expires_at", 0)) > now
-            )
-            revoked_count = len(self._revoked_tokens)
-
-        return {
-            "whitelist_count": len(self.get_whitelist()),
-            "smtp_configured": bool(smtp_host),
-            "live_sms_armed": live_sms,
-            "demo_static_otp_active": bool(
-                not smtp_host and not live_sms and len(demo_otp) == 6 and demo_otp.isdigit()
-            ),
-            "ephemeral_secret_in_use": self._using_ephemeral_secret,
-            "session_ttl_seconds": SESSION_TTL_SECONDS,
-            "active_otp_challenges_count": active_challenges,
-            "revoked_tokens_count": revoked_count,
-        }

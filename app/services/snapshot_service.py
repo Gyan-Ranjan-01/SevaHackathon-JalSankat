@@ -1,54 +1,54 @@
 """
 Prospective Forecast Snapshot Service for JalSanket.
-Records lightweight daily forecast issuances (JalSanket ML vs GloFAS operational
-median/p25/p75) when live forecasts are fetched, enabling future fair prospective
-comparisons against GloFAS forecasts and physical CWC gauge readings during pilots.
+Records deduplicated daily forecast issuances (JalSanket ML vs GloFAS operational
+median/p25/p75) in SQLite when live forecasts are fetched, enabling fair forward verification.
 """
 
 import json
 import logging
-import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.services.persistence import atomic_write_json
+from app.db import Database
 
 logger = logging.getLogger("jalsanket.snapshots")
 
 
 class SnapshotService:
-    """Thread-safe deduplicated prospective forecast snapshots backed by atomic JSON."""
+    """Stores deduplicated prospective forecast snapshots in SQLite."""
 
-    def __init__(self, file_path: str = "data/forecast_snapshots.json", max_entries: int = 200):
+    _DEFAULT_FILE_PATH = Path("data/forecast_snapshots.json")
+
+    def __init__(
+        self,
+        file_path: str = "data/forecast_snapshots.json",
+        max_entries: int = 500,
+        db: Optional[Database] = None,
+    ):
         self.file_path = Path(file_path)
         self.max_entries = max_entries
-        self._lock = threading.RLock()
+        self._db = db
+        self._db_by_path: Dict[str, Database] = {}
         self._snapshots: List[Dict[str, Any]] = []
-        self._load()
+        if db is None and self.file_path == self._DEFAULT_FILE_PATH:
+            default_db = Database()
+            default_db.migrate_legacy_json(snapshots_json=self.file_path)
+            self._db = default_db
 
-    def _load(self) -> None:
-        if self.file_path.exists():
-            try:
-                with open(self.file_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if isinstance(data, list):
-                        self._snapshots = data
-            except Exception as exc:
-                logger.warning("Failed to load forecast snapshots from %s: %s", self.file_path, exc)
-                self._snapshots = []
-
-    def _save_locked(self) -> None:
-        try:
-            atomic_write_json(self.file_path, self._snapshots[: self.max_entries])
-        except Exception as exc:
-            logger.error("Failed to save forecast snapshots: %s", exc)
+    def _active_db(self) -> Database:
+        if self.file_path != self._DEFAULT_FILE_PATH:
+            key = str(self.file_path.resolve())
+            if key not in self._db_by_path:
+                self.file_path.parent.mkdir(parents=True, exist_ok=True)
+                self._db_by_path[key] = Database(self.file_path.with_suffix(".db"))
+            return self._db_by_path[key]
+        if self._db is None:
+            self._db = Database()
+        return self._db
 
     def record_snapshot(self, live_payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """
-        Records a single prospective snapshot per (station_id, issue_date) when
-        fresh live/cached-live feed data and 3-day forecasts exist.
-        """
+        """Record one prospective snapshot per (station_id, issue_date) when live/cached data exists."""
         if not live_payload or not live_payload.get("is_live_data"):
             return None
 
@@ -64,94 +64,194 @@ class SnapshotService:
         if not station_id or not issue_date or not ml_3d:
             return None
 
-        with self._lock:
-            for existing in self._snapshots:
-                if existing.get("station_id") == station_id and existing.get("issue_date") == issue_date:
-                    return dict(existing)
+        snapshot_id = f"{station_id}_{issue_date}"
+        db = self._active_db()
+        with db.connect() as conn:
+            existing = conn.execute(
+                "SELECT * FROM forecast_snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+            if existing:
+                return self._row_to_dict(existing)
 
-            entry = {
-                "snapshot_id": f"{station_id}_{issue_date}",
-                "station_id": station_id,
-                "station_name": station.get("name"),
-                "issue_date": issue_date,
-                "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
-                "feed_source": feed_src,
-                "alert_level": live_payload.get("alert", {}).get("level"),
-                "jalsanket_3d": [
-                    {
-                        "date": x.get("date"),
-                        "horizon": x.get("horizon"),
-                        "point_m3s": x.get("discharge_median_m3s"),
-                        "p10_m3s": x.get("p10_m3s"),
-                        "p90_m3s": x.get("p90_m3s"),
-                    }
-                    for x in ml_3d
-                ],
-                "glofas_3d": [
-                    {
-                        "date": x.get("date"),
-                        "median_m3s": x.get("median_m3s"),
-                        "p25_m3s": x.get("p25_m3s"),
-                        "p75_m3s": x.get("p75_m3s"),
-                    }
-                    for x in glofas_3d
-                ],
-                "observed_cwc_gauge_m3s": None,
-            }
+            recorded_at = datetime.now(timezone.utc).isoformat()
+            j3 = [
+                {
+                    "date": x.get("date"),
+                    "horizon": x.get("horizon"),
+                    "point_m3s": x.get("discharge_median_m3s"),
+                    "p10_m3s": x.get("p10_m3s"),
+                    "p90_m3s": x.get("p90_m3s"),
+                }
+                for x in ml_3d
+            ]
+            g3 = [
+                {
+                    "date": x.get("date"),
+                    "median_m3s": x.get("median_m3s"),
+                    "p25_m3s": x.get("p25_m3s"),
+                    "p75_m3s": x.get("p75_m3s"),
+                }
+                for x in glofas_3d
+            ]
 
-            self._snapshots.insert(0, entry)
-            self._snapshots = self._snapshots[: self.max_entries]
-            self._save_locked()
-            return dict(entry)
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO forecast_snapshots
+                (snapshot_id, station_id, station_name, issue_date, recorded_at_utc,
+                 feed_source, alert_level, jalsanket_3d_json, glofas_3d_json, observed_cwc_gauge_m3s)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                """,
+                (
+                    snapshot_id,
+                    station_id,
+                    station.get("name"),
+                    issue_date,
+                    recorded_at,
+                    feed_src,
+                    live_payload.get("alert", {}).get("level"),
+                    json.dumps(j3, ensure_ascii=False),
+                    json.dumps(g3, ensure_ascii=False),
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM forecast_snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+            return self._row_to_dict(row)
+
+    @staticmethod
+    def _row_to_dict(r: Any, include_internal: bool = False) -> Dict[str, Any]:
+        keys = set(r.keys())
+        item = {
+            "snapshot_id": r["snapshot_id"],
+            "station_id": r["station_id"],
+            "station_name": r["station_name"],
+            "issue_date": r["issue_date"],
+            "recorded_at_utc": r["recorded_at_utc"],
+            "feed_source": r["feed_source"],
+            "alert_level": r["alert_level"],
+            "jalsanket_3d": json.loads(r["jalsanket_3d_json"] or "[]"),
+            "glofas_3d": json.loads(r["glofas_3d_json"] or "[]"),
+            "observed_cwc_gauge_m3s": r["observed_cwc_gauge_m3s"],
+            "verified": bool(r["verified_at_utc"]) if "verified_at_utc" in keys else (r["observed_cwc_gauge_m3s"] is not None),
+            "verified_at_utc": r["verified_at_utc"] if "verified_at_utc" in keys else None,
+        }
+        if include_internal:
+            item["verified_by"] = r["verified_by"] if "verified_by" in keys else None
+            item["verification_note"] = r["verification_note"] if "verification_note" in keys else None
+            item["observed_reading_id"] = r["observed_reading_id"] if "observed_reading_id" in keys else None
+        return item
 
     def verify_snapshot(
         self,
         snapshot_id: str,
         observed_cwc_gauge_m3s: float,
         verified_by: str,
+        observation_date: Optional[str] = None,
+        horizon_days: Optional[int] = None,
+        observation_source: str = "CWC Gauge Manual Entry",
         verification_note: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
-        """Attaches an operator-recorded physical CWC gauge observation to a snapshot."""
-        with self._lock:
-            for idx, snap in enumerate(self._snapshots):
-                if snap.get("snapshot_id") == snapshot_id:
-                    updated = dict(snap)
-                    obs = round(float(observed_cwc_gauge_m3s), 2)
-                    updated["observed_cwc_gauge_m3s"] = obs
-                    updated["verified_by"] = verified_by
-                    updated["verified_at_utc"] = datetime.now(timezone.utc).isoformat()
-                    if verification_note is not None:
-                        updated["verification_note"] = verification_note
+        """Record a physical CWC discharge observation for a specific forecast target date/horizon and rescore."""
+        db = self._active_db()
+        now_utc = datetime.now(timezone.utc).isoformat()
+        val = round(float(observed_cwc_gauge_m3s), 4)
+        src = (observation_source or "CWC Gauge Manual Entry").strip()
+        note = verification_note.strip() if verification_note else None
 
-                    ml_3d = updated.get("jalsanket_3d") or []
-                    gl_3d = updated.get("glofas_3d") or []
-                    if ml_3d and ml_3d[0].get("point_m3s") is not None:
-                        updated["jalsanket_t1d_diff_m3s"] = round(float(ml_3d[0]["point_m3s"]) - obs, 2)
-                    if gl_3d and gl_3d[0].get("median_m3s") is not None:
-                        updated["glofas_t1d_diff_m3s"] = round(float(gl_3d[0]["median_m3s"]) - obs, 2)
+        with db.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM forecast_snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+            if not row:
+                return None
 
-                    self._snapshots[idx] = updated
-                    self._save_locked()
-                    logger.info("Recorded CWC gauge reading %.2f m3/s on snapshot %s", obs, snapshot_id)
-                    return dict(updated)
-        return None
+            j3 = json.loads(row["jalsanket_3d_json"] or "[]")
+            target_date = observation_date.strip() if observation_date else None
+            if horizon_days is not None:
+                if horizon_days not in (1, 2, 3) or horizon_days > len(j3):
+                    raise ValueError("horizon_days must be 1, 2, or 3 within snapshot horizon range")
+                target_date = str(j3[horizon_days - 1].get("date") or "")[:10]
+            if not target_date:
+                target_date = str(j3[0].get("date") or row["issue_date"])[:10] if j3 else str(row["issue_date"])[:10]
+
+            conn.execute(
+                """
+                INSERT INTO observed_readings
+                (station_id, date, discharge_m3s, stage_m, original_value, original_unit, quality_flag, source, imported_at)
+                VALUES (?, ?, ?, NULL, ?, 'm3s', 'verified', ?, ?)
+                ON CONFLICT(station_id, date, source) DO UPDATE SET
+                    discharge_m3s = excluded.discharge_m3s,
+                    original_value = excluded.original_value,
+                    quality_flag = 'verified',
+                    imported_at = excluded.imported_at
+                """,
+                (row["station_id"], target_date, val, val, src, now_utc),
+            )
+            obs_row = conn.execute(
+                "SELECT id FROM observed_readings WHERE station_id = ? AND date = ? AND source = ?",
+                (row["station_id"], target_date, src),
+            ).fetchone()
+            obs_id = int(obs_row["id"]) if obs_row else None
+
+            conn.execute(
+                """
+                UPDATE forecast_snapshots
+                SET observed_cwc_gauge_m3s = ?,
+                    verified_by = ?,
+                    verified_at_utc = ?,
+                    verification_note = ?,
+                    observed_reading_id = ?
+                WHERE snapshot_id = ?
+                """,
+                (val, verified_by, now_utc, note, obs_id, snapshot_id),
+            )
+            updated = conn.execute(
+                "SELECT * FROM forecast_snapshots WHERE snapshot_id = ?", (snapshot_id,)
+            ).fetchone()
+
+        from app.services.verification_service import VerificationService
+        VerificationService(db=db).score_due_snapshots()
+
+        out = self._row_to_dict(updated, include_internal=True)
+        out["observation_date"] = target_date
+        out["observation_source"] = src
+        return out
 
     def list_snapshots(
-        self, station_id: Optional[str] = None, limit: int = 40
+        self, station_id: Optional[str] = None, limit: int = 40, include_internal: bool = False
     ) -> List[Dict[str, Any]]:
-        with self._lock:
-            items = [dict(s) for s in self._snapshots]
-        if station_id:
-            items = [s for s in items if s.get("station_id") == station_id]
-        return items[:limit]
+        db = self._active_db()
+        with db.connect() as conn:
+            if station_id:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM forecast_snapshots
+                    WHERE station_id = ?
+                    ORDER BY issue_date DESC, recorded_at_utc DESC
+                    LIMIT ?
+                    """,
+                    (station_id, min(limit, self.max_entries)),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM forecast_snapshots
+                    ORDER BY issue_date DESC, recorded_at_utc DESC
+                    LIMIT ?
+                    """,
+                    (min(limit, self.max_entries),),
+                ).fetchall()
+        return [self._row_to_dict(r, include_internal=include_internal) for r in rows]
 
     def get_stats(self) -> Dict[str, Any]:
-        with self._lock:
-            total = len(self._snapshots)
-            verified = sum(1 for s in self._snapshots if s.get("observed_cwc_gauge_m3s") is not None)
-            stations = sorted({str(s.get("station_id")) for s in self._snapshots if s.get("station_id")})
-            return {
-                "total": total,
-                "verified_cwc_count": verified,
-                "stations_covered": stations,
-            }
+        db = self._active_db()
+        with db.connect() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM forecast_snapshots").fetchone()[0]
+            verified = conn.execute(
+                "SELECT COUNT(*) FROM forecast_snapshots WHERE observed_cwc_gauge_m3s IS NOT NULL"
+            ).fetchone()[0]
+        return {"total_snapshots": int(total), "verified_snapshots": int(verified)}
+
+    def get_latest_snapshot_time(self, station_id: Optional[str] = None) -> Optional[str]:
+        snaps = self.list_snapshots(station_id=station_id, limit=1)
+        return snaps[0]["recorded_at_utc"] if snaps else None

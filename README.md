@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Seva%20First%20Challenge-Disaster%20Management%20%26%20Safety-0B3D6E?style=for-the-badge" alt="Seva First Innovation Challenge">
   <img src="https://img.shields.io/badge/Lead%20Time-1--3%20Days%20Ahead-0284C7?style=for-the-badge" alt="1-3 days lead time">
   <img src="https://img.shields.io/badge/Data%20Leakage-0%20(Pytest%20Verified)-166534?style=for-the-badge" alt="Zero data leakage">
-  <img src="https://img.shields.io/badge/Tests-25%20Passed-15803D?style=for-the-badge" alt="25 tests passed">
+  <img src="https://img.shields.io/badge/Tests-79%20Passed-15803D?style=for-the-badge" alt="79 tests passed">
   <img src="https://img.shields.io/badge/Languages-BN%20%7C%20HI%20%7C%20BHO%20%7C%20MAI%20%7C%20EN-6D28D9?style=for-the-badge" alt="5 alert languages">
   <img src="https://img.shields.io/badge/License-MIT-CA8A04?style=for-the-badge" alt="MIT License">
 </p>
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com/?font=JetBrains+Mono&size=15&pause=1300&color=38BDF8&center=true&vCenter=true&width=880&lines=1-3+Day+River+Discharge+Forecasts+(t%2B1d%2C+t%2B2d%2C+t%2B3d)+for+Kosi%2C+Gandak%2C+Darakeswar+%26+Damodar;Strictly+Causal+ML+Features+(%E2%89%A4+t)+%2B+Pre-Test+Gumbel+Thresholds+(1984-2020);Monotonic+Non-Crossing+%5Bp10%2C+p90%5D+Uncertainty+Ribbons+%26+Persistence+Benchmarks;Everyday+3-Tab+UI+(EN%2FHI%2FBN)+%2B+UCS-2+Safe+Village+SMS+(%E2%89%A4134+chars)+in+5+Languages" alt="JalSanket Typing Highlights">
+  <img src="https://readme-typing-svg.demolab.com/?font=JetBrains+Mono&size=15&pause=1300&color=38BDF8&center=true&vCenter=true&width=880&lines=1-3+Day+River+Discharge+Forecasts+(t%2B1d%2C+t%2B2d%2C+t%2B3d)+for+Kosi%2C+Gandak%2C+Darakeswar+%26+Damodar;Strictly+Causal+ML+Features+(%E2%89%A4+t)+%2B+Pre-Test+Gumbel+Thresholds+(1984-2020);Monotonic+Non-Crossing+%5Bp10%2C+p90%5D+Uncertainty+Ribbons+%26+Walk-Forward+Calibration;Unified+4-Tab+PWA+(EN%2FHI%2FBN)+%2B+SQLite+Governance+%26+Dual-Role+RBAC+(%E2%89%A4134+char+SMS)" alt="JalSanket Typing Highlights">
 </p>
 
 ---
@@ -53,7 +53,7 @@ Rural communities along the **Kosi and Gandak in Bihar** and the **Darakeswar an
 | **Short Reaction Window** | Forecasts river discharge **1 to 3 days ahead** (`t+1d`, `t+2d`, `t+3d`) so families have time to move cattle, grain, elderly members, and documents. |
 | **False Certainty from Single Numbers** | Outputs monotonic **`[p10, p90]` uncertainty bounds** (`p10 <= point <= p90`) alongside Watch / Warning / Danger levels. |
 | **Language & Feature-Phone Barriers** | Drafts plain, community-advisory alerts in **Bengali, Hindi, Bhojpuri, Maithili, and English** strictly under **$\le 134$ characters (2 UCS-2 SMS segments)** plus browser voice preview. |
-| **Dry-Season Testing & Overwhelming Dashboards** | Provides a simple **3-tab portal** (`Flood Status`, `Village Alerts`, `Accuracy & Info`) with collapsed technical dropdowns, **3-day plain-language outlook cards**, and **2021–2025 Replay Hindcast Mode**. |
+| **Dry-Season Testing & Overwhelming Dashboards** | Provides a **4-tab offline-ready PWA portal** (`Flood Status`, `Village Alerts`, `Learn`, `Accuracy & Info`) with collapsed technical dropdowns, **3-day plain-language outlook cards**, **Sources side-by-side**, **2021–2025 Replay Hindcast Mode**, and a role-aware **Operator Command Bar** (`admin` / `superadmin` on SQLite). |
 
 ---
 
@@ -280,7 +280,8 @@ docker run -d -p 8000:8000 --env-file .env --name jalsanket-app jalsanket:latest
 | `GET` / `POST` / `DELETE` | `/api/subscribers` | Operator | Manage field-officer test phone directory |
 | `GET` | `/api/alerts/log` | Public* | Dispatch audit log (phone numbers masked for public viewers) |
 
-**Automated Verification (`25/25` Pytest Tests Passing):**
+**Automated Verification (`79/79` Pytest Tests Passing):**
+> Note: `docs/jalsanket_demo.mp4` shows the earlier 3-tab prototype interface prior to the Unified v3+ upgrade (4-tab PWA, SQLite governance, dual-role RBAC, and Operator Command Bar).
 - [tests/test_leakage.py](tests/test_leakage.py): Random-$t$ feature truncation & future-perturbation invariance proofs.
 - [tests/test_thresholds.py](tests/test_thresholds.py): Monotonicity, pre-test `1984–2020` calibration, and distinct WB station checks (`corr < 0.90`).
 - [tests/test_templates.py](tests/test_templates.py): 5-language rendering across all configured villages, `DRAFT` tags, localized windows, and `<= 2` UCS-2 segment compliance.

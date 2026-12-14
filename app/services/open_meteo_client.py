@@ -1,9 +1,8 @@
 """
 Open-Meteo Client with 30-minute in-memory caching, local archive seeding,
-optional OPEN_METEO_API_KEY support, thread safety, force-refresh bypass,
-and resilient error handling.
+optional OPEN_METEO_API_KEY support, and resilient error handling.
 Strict honesty rule:
-- Distinguishes live_api, cache, stale_cache, and seeded_archive (2025 CSV fallback).
+- Distinguishes live_api, cache, stale_cache, and seeded_archive (historical CSV fallback).
 - Never invents fallback values or masks archive dates as current live observations.
 """
 
@@ -14,7 +13,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, Any, Optional, Tuple
 import pandas as pd
 import requests
 
@@ -49,59 +48,58 @@ class OpenMeteoClient:
             with open(stations_path, "r", encoding="utf-8") as f:
                 stations = json.load(f)
 
-            with self._lock:
-                for st in stations:
-                    st_id = st["id"]
-                    lat = st["snapped_lat"]
-                    lon = st["snapped_lon"]
-                    csv_path = Path(f"data/raw/{st_id}_merged.csv")
-                    if not csv_path.exists():
-                        continue
+            for st in stations:
+                st_id = st["id"]
+                lat = st["snapped_lat"]
+                lon = st["snapped_lon"]
+                csv_path = Path(f"data/raw/{st_id}_merged.csv")
+                if not csv_path.exists():
+                    continue
 
-                    df = pd.read_csv(csv_path)
-                    if len(df) < 37:
-                        continue
+                df = pd.read_csv(csv_path)
+                if len(df) < 37:
+                    continue
 
-                    df_slice = df.iloc[-37:].copy()
-                    times = [str(d) for d in df_slice["date"].tolist()]
-                    discharges = [round(float(v), 2) for v in df_slice["river_discharge"].tolist()]
-                    rains = [round(float(v), 1) for v in df_slice["precipitation_sum"].tolist()]
-                    archive_end_date = times[-1] if times else None
+                df_slice = df.iloc[-37:].copy()
+                times = [str(d) for d in df_slice["date"].tolist()]
+                discharges = [round(float(v), 2) for v in df_slice["river_discharge"].tolist()]
+                rains = [round(float(v), 1) for v in df_slice["precipitation_sum"].tolist()]
+                archive_end_date = times[-1] if times else None
 
-                    flood_key = f"flood_{lat:.3f}_{lon:.3f}_30_7"
-                    self._cache[flood_key] = {
-                        "timestamp": csv_path.stat().st_mtime,
-                        "datetime_utc": datetime.fromtimestamp(
-                            csv_path.stat().st_mtime, tz=timezone.utc
-                        ).isoformat(),
-                        "is_seeded": True,
-                        "archive_end_date": archive_end_date,
-                        "data": {
-                            "daily": {
-                                "time": times,
-                                "river_discharge": discharges,
-                                "river_discharge_median": discharges,
-                                "river_discharge_p25": [round(v * 0.9, 2) for v in discharges],
-                                "river_discharge_p75": [round(v * 1.1, 2) for v in discharges],
-                            }
-                        },
-                    }
+                flood_key = f"flood_{lat:.3f}_{lon:.3f}_30_7"
+                self._cache[flood_key] = {
+                    "timestamp": csv_path.stat().st_mtime,
+                    "datetime_utc": datetime.fromtimestamp(
+                        csv_path.stat().st_mtime, tz=timezone.utc
+                    ).isoformat(),
+                    "is_seeded": True,
+                    "archive_end_date": archive_end_date,
+                    "data": {
+                        "daily": {
+                            "time": times,
+                            "river_discharge": discharges,
+                            "river_discharge_median": discharges,
+                            "river_discharge_p25": [round(v * 0.9, 2) for v in discharges],
+                            "river_discharge_p75": [round(v * 1.1, 2) for v in discharges],
+                        }
+                    },
+                }
 
-                    rain_key = f"rain_{lat:.3f}_{lon:.3f}_30_7"
-                    self._cache[rain_key] = {
-                        "timestamp": csv_path.stat().st_mtime,
-                        "datetime_utc": datetime.fromtimestamp(
-                            csv_path.stat().st_mtime, tz=timezone.utc
-                        ).isoformat(),
-                        "is_seeded": True,
-                        "archive_end_date": archive_end_date,
-                        "data": {
-                            "daily": {
-                                "time": times,
-                                "precipitation_sum": rains,
-                            }
-                        },
-                    }
+                rain_key = f"rain_{lat:.3f}_{lon:.3f}_30_7"
+                self._cache[rain_key] = {
+                    "timestamp": csv_path.stat().st_mtime,
+                    "datetime_utc": datetime.fromtimestamp(
+                        csv_path.stat().st_mtime, tz=timezone.utc
+                    ).isoformat(),
+                    "is_seeded": True,
+                    "archive_end_date": archive_end_date,
+                    "data": {
+                        "daily": {
+                            "time": times,
+                            "precipitation_sum": rains,
+                        }
+                    },
+                }
             logger.info("Successfully seeded client cache from verified local dataset archive.")
         except Exception as e:
             logger.warning(f"Could not seed cache from local archive: {e}")
@@ -113,7 +111,7 @@ class OpenMeteoClient:
             cached = self._cache.get(key)
             if not cached:
                 return None, None, False, None
-            age_seconds = max(0, int(time.time() - cached["timestamp"]))
+            age_seconds = int(time.time() - cached["timestamp"])
             is_seeded = bool(cached.get("is_seeded", False))
             archive_end_date = cached.get("archive_end_date")
             return cached["data"], age_seconds, is_seeded, archive_end_date
@@ -164,6 +162,14 @@ class OpenMeteoClient:
         }
 
     @staticmethod
+    def _is_offline_demo_mode() -> bool:
+        env_mode = os.getenv("ENVIRONMENT", "").strip().lower()
+        render_flag = os.getenv("RENDER", "").strip().lower()
+        if env_mode == "production" or render_flag == "true":
+            return False
+        return os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
+
+    @staticmethod
     def _validate_open_meteo_payload(data: Any, feed_label: str) -> None:
         if not isinstance(data, dict):
             raise ValueError(f"Invalid non-object {feed_label} response from Open-Meteo.")
@@ -182,6 +188,17 @@ class OpenMeteoClient:
         force_refresh: bool = False,
     ) -> Dict[str, Any]:
         cached_data, age_sec, is_seeded, archive_end_date = self._get_from_cache(cache_key)
+
+        if self._is_offline_demo_mode() and cached_data is None:
+            raise RuntimeError("Forecast unavailable: offline demo snapshot missing")
+        if self._is_offline_demo_mode() and cached_data is not None:
+            return self._fallback_response(
+                cached_data,
+                age_sec,
+                is_seeded,
+                archive_end_date,
+                f"Offline demo mode active for {feed_label} (zero outbound network calls).",
+            )
 
         if (
             not force_refresh
@@ -202,9 +219,8 @@ class OpenMeteoClient:
             }
 
         req_params = dict(params)
-        api_key = os.getenv("OPEN_METEO_API_KEY", self.api_key).strip()
-        if api_key:
-            req_params["apikey"] = api_key
+        if self.api_key:
+            req_params["apikey"] = self.api_key
 
         try:
             resp = requests.get(url, params=req_params, timeout=10)
@@ -285,26 +301,20 @@ class OpenMeteoClient:
                 "archive_end_date": None,
                 "last_error": last_err,
             }
-        is_seeded = bool(cached.get("is_seeded", False))
         age_sec = max(0, int(time.time() - cached["timestamp"]))
-        if is_seeded:
-            state = "seeded_archive"
-            ttl_rem = 0
-            age_min = None
-        else:
-            ttl_rem = max(0, self.cache_ttl - age_sec)
-            state = "fresh_cache" if ttl_rem > 0 else "stale_cache"
-            age_min = round(age_sec / 60.0, 1)
+        is_seeded = bool(cached.get("is_seeded", False))
+        state = "seeded_archive" if is_seeded else ("cache" if age_sec < self.cache_ttl else "stale_cache")
+        ttl_rem = 0 if is_seeded else max(0, self.cache_ttl - age_sec)
         return {
             "state": state,
-            "cache_age_minutes": age_min,
+            "cache_age_minutes": None if is_seeded else round(age_sec / 60.0, 1),
             "ttl_remaining_seconds": ttl_rem,
             "datetime_utc": cached.get("datetime_utc"),
             "archive_end_date": cached.get("archive_end_date"),
             "last_error": last_err,
         }
 
-    def get_cache_status(self, stations: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def get_cache_status(self, stations: Any) -> Any:
         """Returns thread-safe cache diagnostics for all configured stations."""
         with self._lock:
             result = []

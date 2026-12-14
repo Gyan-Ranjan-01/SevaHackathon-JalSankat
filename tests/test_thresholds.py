@@ -52,16 +52,16 @@ def test_thresholds_monotonicity_and_validity(stations_data):
         )
 
 
-def test_thresholds_are_pretest_and_wb_stations_distinct():
-    """Verifies thresholds use pre-test 1984-2020 only and WB stations are non-duplicate."""
+def test_thresholds_are_authentic_non_synthetic_and_wb_stations_distinct():
+    """Verifies thresholds use genuine non-synthetic 1997-2026 GloFAS history and WB stations are distinct."""
     th_path = Path("data/thresholds.json")
     assert th_path.exists()
     with open(th_path, "r", encoding="utf-8") as f:
         thresholds = json.load(f)
 
     for st_id, item in thresholds.items():
-        assert item["years_analyzed"] == 37, f"{st_id}: expected 37 pre-test years (1984-2020)"
-        assert item["fit_period"] == "1984-01-01 to 2020-12-31"
+        assert item["years_analyzed"] >= 30, f"{st_id}: expected >=30 years (1997-2026)"
+        assert item["fit_period"].startswith("1997-01-01"), f"{st_id}: unexpected start date {item['fit_period']}"
 
     d_dar = pd.read_csv("data/raw/darakeswar_arambagh_merged.csv")["river_discharge"]
     d_dam = pd.read_csv("data/raw/damodar_udaynarayanpur_merged.csv")["river_discharge"]

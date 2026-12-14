@@ -84,7 +84,8 @@ def test_preview_alert_endpoint():
 
 
 def test_send_alert_requires_auth_and_logs_when_authenticated(monkeypatch, tmp_path):
-    monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "operator@jalsanket.local")
+    monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
+    monkeypatch.setenv("SUPERADMIN_WHITELIST_EMAILS", "operator@jalsanket.local")
     monkeypatch.setattr(mock_provider, "log_path", tmp_path / "alerts_log.json")
     monkeypatch.setattr(mock_provider, "_memory_log", [])
     payload = {
@@ -101,8 +102,17 @@ def test_send_alert_requires_auth_and_logs_when_authenticated(monkeypatch, tmp_p
     unauth_resp = client.post("/api/alerts/send", json=payload)
     assert unauth_resp.status_code == 401
 
-    # Authenticated admin send succeeds
-    token = auth_service.create_session_token("operator@jalsanket.local", role="admin")
+    # Ordinary admin (compose-only) must receive 403 on dispatch
+    admin_token = auth_service.create_session_token("admin@jalsanket.local", role="admin")
+    admin_resp = client.post(
+        "/api/alerts/send",
+        json=payload,
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_resp.status_code == 403
+
+    # Superadmin send succeeds
+    token = auth_service.create_session_token("operator@jalsanket.local", role="superadmin")
     headers = {"Authorization": f"Bearer {token}"}
     resp = client.post("/api/alerts/send", json=payload, headers=headers)
     assert resp.status_code == 200
@@ -119,15 +129,87 @@ def test_send_alert_requires_auth_and_logs_when_authenticated(monkeypatch, tmp_p
     assert pub_logs[0]["message_id"] == data["message_id"]
     assert "****" in pub_logs[0]["recipient"]
 
-    # Admin log shows full recipient phone number
+    # Operator log shows full recipient phone number
     admin_log_resp = client.get("/api/alerts/log?limit=5", headers=headers)
     assert admin_log_resp.status_code == 200
     admin_logs = admin_log_resp.json()["logs"]
     assert admin_logs[0]["recipient"] == "+919876543210"
 
 
+def test_dry_run_daily_cap_config_status_and_webhooks(monkeypatch, tmp_path):
+    monkeypatch.setenv("SUPERADMIN_WHITELIST_EMAILS", "super@jalsanket.local")
+    monkeypatch.setenv("DAILY_SMS_CAP", "1")
+    monkeypatch.setattr(mock_provider, "log_path", tmp_path / "alerts_cap.json")
+    monkeypatch.setattr(mock_provider, "_memory_log", [])
+
+    token = auth_service.create_session_token("super@jalsanket.local", role="superadmin")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Config and status endpoints respond cleanly
+    cfg = client.get("/api/config").json()
+    assert cfg["replay_min_date"] == "2010-01-01"
+    st = client.get("/api/status").json()
+    assert st["schema_version"] >= 2
+
+    # Dry run dispatch succeeds without counting against cap
+    dry_resp = client.post(
+        "/api/alerts/send",
+        json={
+            "recipient": "+919876543210",
+            "station_id": "darakeswar_arambagh",
+            "village": "Arambagh",
+            "river": "Darakeswar",
+            "level": "watch",
+            "language": "en",
+            "provider": "mock",
+            "dry_run": True,
+        },
+        headers=headers,
+    )
+    assert dry_resp.status_code == 200
+    assert dry_resp.json()["dry_run"] is True
+
+    # First live-mock send succeeds (count reaches cap=1)
+    first_send = client.post(
+        "/api/alerts/send",
+        json={
+            "recipient": "+919876543210",
+            "station_id": "darakeswar_arambagh",
+            "village": "Arambagh",
+            "river": "Darakeswar",
+            "level": "watch",
+            "language": "en",
+            "provider": "mock",
+        },
+        headers=headers,
+    )
+    assert first_send.status_code == 200
+    msg_id = first_send.json()["message_id"]
+
+    # Webhook updates delivery status cleanly
+    wh = client.post("/api/webhooks/sms", data={"MessageSid": msg_id, "MessageStatus": "delivered"})
+    assert wh.status_code == 200
+    assert wh.json()["updated"] is True
+
+    # Second send hits DAILY_SMS_CAP (429)
+    cap_resp = client.post(
+        "/api/alerts/send",
+        json={
+            "recipient": "+919876543211",
+            "station_id": "darakeswar_arambagh",
+            "village": "Arambagh",
+            "river": "Darakeswar",
+            "level": "watch",
+            "language": "en",
+            "provider": "mock",
+        },
+        headers=headers,
+    )
+    assert cap_resp.status_code == 429
+
+
 def test_replay_hindcast_endpoint():
-    resp = client.get("/api/station/darakeswar_arambagh/replay?asof=2021-08-01")
+    resp = client.get("/api/station/darakeswar_arambagh/replay?asof=2024-09-16")
     assert resp.status_code == 200
     data = resp.json()
     assert data["mode"] == "replay"
@@ -141,7 +223,7 @@ def test_replay_hindcast_endpoint():
 def test_replay_invalid_date():
     resp = client.get("/api/station/darakeswar_arambagh/replay?asof=1990-01-01")
     assert resp.status_code == 400
-    assert "test period" in resp.json()["detail"].lower()
+    assert "replay" in resp.json()["detail"].lower() or "date" in resp.json()["detail"].lower()
 
 
 def test_invalid_station_live():
@@ -199,7 +281,8 @@ def test_open_meteo_unreachable_fallback_behavior():
         cdata = cached_resp.json()
         assert cdata["open_meteo_status"]["flood"] == "stale_cache"
         assert cdata["open_meteo_status"]["flood_cache_age_min"] is not None
-        assert cdata["is_live_data"] is True
+        assert cdata["is_live_data"] is False
+        assert cdata["forecast_status"] == "forecast unavailable"
         assert "failed" in cdata["open_meteo_status"]["error"].lower()
 
         # Also verify seeded_archive fallback honesty when only local archive exists

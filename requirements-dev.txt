@@ -1,0 +1,7 @@
+flake8>=7.0.0,<8.0.0
+mypy>=1.10.0,<2.0.0
+pytest>=8.0.0,<10.0.0
+playwright>=1.45.0,<2.0.0
+axe-playwright-python>=0.1.10,<1.0.0
+pip-audit>=2.7.0,<3.0.0
+types-requests>=2.31.0,<3.0.0

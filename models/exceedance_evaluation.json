@@ -1,0 +1,827 @@
+{
+  "protocol": "Walk-Forward 2010-2026 (strictly causal per-fold Gumbel thresholds)",
+  "regional_architecture": "Pooled HistGradientBoostingClassifier with categorical station_idx embedding + Isotonic calibration",
+  "reliability_plot": "docs/screens/reliability_warning.png",
+  "stations": {
+    "darakeswar_arambagh": {
+      "station_name": "Darakeswar at Arambagh",
+      "watch_reliability": {
+        "brier_score": 0.00584,
+        "ece": 0.00195,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 6117,
+            "mean_pred": 0.0054,
+            "empirical_freq": 0.0047
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 17,
+            "mean_pred": 0.1436,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 14,
+            "mean_pred": 0.2998,
+            "empirical_freq": 0.0714
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 10,
+            "mean_pred": 0.4285,
+            "empirical_freq": 0.4
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 4,
+            "mean_pred": 0.5194,
+            "empirical_freq": 0.5
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 3,
+            "mean_pred": 0.7513,
+            "empirical_freq": 0.3333
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 14,
+            "mean_pred": 1.0,
+            "empirical_freq": 0.9286
+          }
+        ]
+      },
+      "warning_reliability": {
+        "brier_score": 0.00217,
+        "ece": 0.00272,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 6161,
+            "mean_pred": 0.0042,
+            "empirical_freq": 0.0018
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 12,
+            "mean_pred": 0.1715,
+            "empirical_freq": 0.0833
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 6,
+            "mean_pred": 0.3194,
+            "empirical_freq": 0.1667
+          }
+        ]
+      },
+      "regional_warning_best": {
+        "prob_threshold": 0.3,
+        "episodes_total": 4,
+        "episodes_hit": 2,
+        "episode_hit_rate": 0.5,
+        "false_alarm_clusters": 1,
+        "false_alarms_per_season": 0.06,
+        "episode_f1": 0.571,
+        "mean_lead_days": 0.5,
+        "daily_3d_pod": 0.077,
+        "daily_3d_far": 0.75,
+        "daily_3d_csi": 0.062
+      },
+      "regional_tradeoff_table": [
+        {
+          "prob_threshold": 0.05,
+          "episodes_total": 4,
+          "episodes_hit": 4,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 52,
+          "false_alarms_per_season": 3.06,
+          "episode_f1": 0.133,
+          "mean_lead_days": 1.5,
+          "daily_3d_pod": 0.462,
+          "daily_3d_far": 0.943,
+          "daily_3d_csi": 0.053
+        },
+        {
+          "prob_threshold": 0.1,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 18,
+          "false_alarms_per_season": 1.06,
+          "episode_f1": 0.24,
+          "mean_lead_days": 1.33,
+          "daily_3d_pod": 0.308,
+          "daily_3d_far": 0.892,
+          "daily_3d_csi": 0.087
+        },
+        {
+          "prob_threshold": 0.15,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 12,
+          "false_alarms_per_season": 0.71,
+          "episode_f1": 0.316,
+          "mean_lead_days": 1.0,
+          "daily_3d_pod": 0.231,
+          "daily_3d_far": 0.857,
+          "daily_3d_csi": 0.097
+        },
+        {
+          "prob_threshold": 0.2,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 9,
+          "false_alarms_per_season": 0.53,
+          "episode_f1": 0.375,
+          "mean_lead_days": 1.0,
+          "daily_3d_pod": 0.231,
+          "daily_3d_far": 0.833,
+          "daily_3d_csi": 0.107
+        },
+        {
+          "prob_threshold": 0.3,
+          "episodes_total": 4,
+          "episodes_hit": 2,
+          "episode_hit_rate": 0.5,
+          "false_alarm_clusters": 1,
+          "false_alarms_per_season": 0.06,
+          "episode_f1": 0.571,
+          "mean_lead_days": 0.5,
+          "daily_3d_pod": 0.077,
+          "daily_3d_far": 0.75,
+          "daily_3d_csi": 0.062
+        },
+        {
+          "prob_threshold": 0.4,
+          "episodes_total": 4,
+          "episodes_hit": 1,
+          "episode_hit_rate": 0.25,
+          "false_alarm_clusters": 0,
+          "false_alarms_per_season": 0.0,
+          "episode_f1": 0.4,
+          "mean_lead_days": 1.0,
+          "daily_3d_pod": 0.077,
+          "daily_3d_far": 0.0,
+          "daily_3d_csi": 0.077
+        },
+        {
+          "prob_threshold": 0.5,
+          "episodes_total": 4,
+          "episodes_hit": 1,
+          "episode_hit_rate": 0.25,
+          "false_alarm_clusters": 0,
+          "false_alarms_per_season": 0.0,
+          "episode_f1": 0.4,
+          "mean_lead_days": 1.0,
+          "daily_3d_pod": 0.077,
+          "daily_3d_far": 0.0,
+          "daily_3d_csi": 0.077
+        }
+      ]
+    },
+    "damodar_udaynarayanpur": {
+      "station_name": "Damodar near Udaynarayanpur",
+      "watch_reliability": {
+        "brier_score": 0.00723,
+        "ece": 0.00606,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 5957,
+            "mean_pred": 0.0016,
+            "empirical_freq": 0.003
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 41,
+            "mean_pred": 0.1628,
+            "empirical_freq": 0.3659
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 22,
+            "mean_pred": 0.2982,
+            "empirical_freq": 0.0455
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 27,
+            "mean_pred": 0.421,
+            "empirical_freq": 0.1481
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 7,
+            "mean_pred": 0.5706,
+            "empirical_freq": 0.4286
+          },
+          {
+            "bin": "0.62-0.75",
+            "count": 6,
+            "mean_pred": 0.7051,
+            "empirical_freq": 0.5
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 7,
+            "mean_pred": 0.8006,
+            "empirical_freq": 1.0
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 112,
+            "mean_pred": 0.9946,
+            "empirical_freq": 0.9554
+          }
+        ]
+      },
+      "warning_reliability": {
+        "brier_score": 0.0056,
+        "ece": 0.00621,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 6075,
+            "mean_pred": 0.0011,
+            "empirical_freq": 0.002
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 65,
+            "mean_pred": 0.1652,
+            "empirical_freq": 0.0308
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 2,
+            "mean_pred": 0.3333,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 17,
+            "mean_pred": 0.5758,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 1,
+            "mean_pred": 0.7637,
+            "empirical_freq": 1.0
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 19,
+            "mean_pred": 0.994,
+            "empirical_freq": 0.2632
+          }
+        ]
+      },
+      "regional_warning_best": {
+        "prob_threshold": 0.4,
+        "episodes_total": 4,
+        "episodes_hit": 3,
+        "episode_hit_rate": 0.75,
+        "false_alarm_clusters": 0,
+        "false_alarms_per_season": 0.0,
+        "episode_f1": 0.857,
+        "mean_lead_days": 1.67,
+        "daily_3d_pod": 0.2,
+        "daily_3d_far": 0.0,
+        "daily_3d_csi": 0.2
+      },
+      "regional_tradeoff_table": [
+        {
+          "prob_threshold": 0.05,
+          "episodes_total": 4,
+          "episodes_hit": 4,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 68,
+          "false_alarms_per_season": 4.0,
+          "episode_f1": 0.105,
+          "mean_lead_days": 2.25,
+          "daily_3d_pod": 0.65,
+          "daily_3d_far": 0.929,
+          "daily_3d_csi": 0.068
+        },
+        {
+          "prob_threshold": 0.1,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 37,
+          "false_alarms_per_season": 2.18,
+          "episode_f1": 0.136,
+          "mean_lead_days": 2.33,
+          "daily_3d_pod": 0.4,
+          "daily_3d_far": 0.905,
+          "daily_3d_csi": 0.083
+        },
+        {
+          "prob_threshold": 0.15,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 12,
+          "false_alarms_per_season": 0.71,
+          "episode_f1": 0.316,
+          "mean_lead_days": 2.33,
+          "daily_3d_pod": 0.4,
+          "daily_3d_far": 0.742,
+          "daily_3d_csi": 0.186
+        },
+        {
+          "prob_threshold": 0.2,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 7,
+          "false_alarms_per_season": 0.41,
+          "episode_f1": 0.429,
+          "mean_lead_days": 2.33,
+          "daily_3d_pod": 0.4,
+          "daily_3d_far": 0.68,
+          "daily_3d_csi": 0.216
+        },
+        {
+          "prob_threshold": 0.3,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 1,
+          "false_alarms_per_season": 0.06,
+          "episode_f1": 0.75,
+          "mean_lead_days": 1.67,
+          "daily_3d_pod": 0.2,
+          "daily_3d_far": 0.333,
+          "daily_3d_csi": 0.182
+        },
+        {
+          "prob_threshold": 0.4,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 0,
+          "false_alarms_per_season": 0.0,
+          "episode_f1": 0.857,
+          "mean_lead_days": 1.67,
+          "daily_3d_pod": 0.2,
+          "daily_3d_far": 0.0,
+          "daily_3d_csi": 0.2
+        },
+        {
+          "prob_threshold": 0.5,
+          "episodes_total": 4,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.75,
+          "false_alarm_clusters": 0,
+          "false_alarms_per_season": 0.0,
+          "episode_f1": 0.857,
+          "mean_lead_days": 1.67,
+          "daily_3d_pod": 0.2,
+          "daily_3d_far": 0.0,
+          "daily_3d_csi": 0.2
+        }
+      ]
+    },
+    "kosi_kursela": {
+      "station_name": "Kosi near Kursela",
+      "watch_reliability": {
+        "brier_score": 0.01142,
+        "ece": 0.00455,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 5709,
+            "mean_pred": 0.001,
+            "empirical_freq": 0.0007
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 83,
+            "mean_pred": 0.1817,
+            "empirical_freq": 0.241
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 27,
+            "mean_pred": 0.2753,
+            "empirical_freq": 0.3704
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 34,
+            "mean_pred": 0.4352,
+            "empirical_freq": 0.4412
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 27,
+            "mean_pred": 0.538,
+            "empirical_freq": 0.2963
+          },
+          {
+            "bin": "0.62-0.75",
+            "count": 60,
+            "mean_pred": 0.6573,
+            "empirical_freq": 0.6833
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 8,
+            "mean_pred": 0.8124,
+            "empirical_freq": 0.5
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 231,
+            "mean_pred": 0.9832,
+            "empirical_freq": 0.9481
+          }
+        ]
+      },
+      "warning_reliability": {
+        "brier_score": 0.00745,
+        "ece": 0.00531,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 6026,
+            "mean_pred": 0.0022,
+            "empirical_freq": 0.0035
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 69,
+            "mean_pred": 0.1707,
+            "empirical_freq": 0.1304
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 41,
+            "mean_pred": 0.2723,
+            "empirical_freq": 0.0976
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 4,
+            "mean_pred": 0.3902,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 5,
+            "mean_pred": 0.5371,
+            "empirical_freq": 0.6
+          },
+          {
+            "bin": "0.62-0.75",
+            "count": 2,
+            "mean_pred": 0.695,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 7,
+            "mean_pred": 0.841,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 25,
+            "mean_pred": 0.9965,
+            "empirical_freq": 0.76
+          }
+        ]
+      },
+      "regional_warning_best": {
+        "prob_threshold": 0.4,
+        "episodes_total": 6,
+        "episodes_hit": 3,
+        "episode_hit_rate": 0.5,
+        "false_alarm_clusters": 3,
+        "false_alarms_per_season": 0.18,
+        "episode_f1": 0.5,
+        "mean_lead_days": 4.0,
+        "daily_3d_pod": 0.286,
+        "daily_3d_far": 0.273,
+        "daily_3d_csi": 0.258
+      },
+      "regional_tradeoff_table": [
+        {
+          "prob_threshold": 0.05,
+          "episodes_total": 6,
+          "episodes_hit": 6,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 47,
+          "false_alarms_per_season": 2.76,
+          "episode_f1": 0.203,
+          "mean_lead_days": 4.83,
+          "daily_3d_pod": 0.75,
+          "daily_3d_far": 0.793,
+          "daily_3d_csi": 0.194
+        },
+        {
+          "prob_threshold": 0.1,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 26,
+          "false_alarms_per_season": 1.53,
+          "episode_f1": 0.27,
+          "mean_lead_days": 4.4,
+          "daily_3d_pod": 0.482,
+          "daily_3d_far": 0.713,
+          "daily_3d_csi": 0.22
+        },
+        {
+          "prob_threshold": 0.15,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 13,
+          "false_alarms_per_season": 0.76,
+          "episode_f1": 0.417,
+          "mean_lead_days": 4.2,
+          "daily_3d_pod": 0.429,
+          "daily_3d_far": 0.6,
+          "daily_3d_csi": 0.261
+        },
+        {
+          "prob_threshold": 0.2,
+          "episodes_total": 6,
+          "episodes_hit": 4,
+          "episode_hit_rate": 0.667,
+          "false_alarm_clusters": 7,
+          "false_alarms_per_season": 0.41,
+          "episode_f1": 0.471,
+          "mean_lead_days": 3.5,
+          "daily_3d_pod": 0.339,
+          "daily_3d_far": 0.587,
+          "daily_3d_csi": 0.229
+        },
+        {
+          "prob_threshold": 0.3,
+          "episodes_total": 6,
+          "episodes_hit": 4,
+          "episode_hit_rate": 0.667,
+          "false_alarm_clusters": 7,
+          "false_alarms_per_season": 0.41,
+          "episode_f1": 0.471,
+          "mean_lead_days": 3.25,
+          "daily_3d_pod": 0.321,
+          "daily_3d_far": 0.5,
+          "daily_3d_csi": 0.243
+        },
+        {
+          "prob_threshold": 0.4,
+          "episodes_total": 6,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.5,
+          "false_alarm_clusters": 3,
+          "false_alarms_per_season": 0.18,
+          "episode_f1": 0.5,
+          "mean_lead_days": 4.0,
+          "daily_3d_pod": 0.286,
+          "daily_3d_far": 0.273,
+          "daily_3d_csi": 0.258
+        },
+        {
+          "prob_threshold": 0.5,
+          "episodes_total": 6,
+          "episodes_hit": 3,
+          "episode_hit_rate": 0.5,
+          "false_alarm_clusters": 3,
+          "false_alarms_per_season": 0.18,
+          "episode_f1": 0.5,
+          "mean_lead_days": 4.0,
+          "daily_3d_pod": 0.286,
+          "daily_3d_far": 0.273,
+          "daily_3d_csi": 0.258
+        }
+      ]
+    },
+    "gandak_hajipur": {
+      "station_name": "Gandak at Hajipur",
+      "watch_reliability": {
+        "brier_score": 0.01042,
+        "ece": 0.00734,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 5730,
+            "mean_pred": 0.0011,
+            "empirical_freq": 0.0026
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 52,
+            "mean_pred": 0.1683,
+            "empirical_freq": 0.1346
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 13,
+            "mean_pred": 0.3029,
+            "empirical_freq": 0.1538
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 13,
+            "mean_pred": 0.4345,
+            "empirical_freq": 0.5385
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 44,
+            "mean_pred": 0.5398,
+            "empirical_freq": 0.4318
+          },
+          {
+            "bin": "0.62-0.75",
+            "count": 14,
+            "mean_pred": 0.7011,
+            "empirical_freq": 0.5
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 17,
+            "mean_pred": 0.8496,
+            "empirical_freq": 0.1765
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 296,
+            "mean_pred": 0.9885,
+            "empirical_freq": 0.9459
+          }
+        ]
+      },
+      "warning_reliability": {
+        "brier_score": 0.01142,
+        "ece": 0.00713,
+        "bins": [
+          {
+            "bin": "0.00-0.12",
+            "count": 5986,
+            "mean_pred": 0.0024,
+            "empirical_freq": 0.0037
+          },
+          {
+            "bin": "0.12-0.25",
+            "count": 76,
+            "mean_pred": 0.1622,
+            "empirical_freq": 0.25
+          },
+          {
+            "bin": "0.25-0.38",
+            "count": 64,
+            "mean_pred": 0.2956,
+            "empirical_freq": 0.2344
+          },
+          {
+            "bin": "0.38-0.50",
+            "count": 15,
+            "mean_pred": 0.4377,
+            "empirical_freq": 0.2667
+          },
+          {
+            "bin": "0.50-0.62",
+            "count": 11,
+            "mean_pred": 0.5216,
+            "empirical_freq": 0.1818
+          },
+          {
+            "bin": "0.62-0.75",
+            "count": 7,
+            "mean_pred": 0.6685,
+            "empirical_freq": 0.0
+          },
+          {
+            "bin": "0.75-0.88",
+            "count": 5,
+            "mean_pred": 0.8305,
+            "empirical_freq": 1.0
+          },
+          {
+            "bin": "0.88-1.00",
+            "count": 15,
+            "mean_pred": 0.949,
+            "empirical_freq": 0.0
+          }
+        ]
+      },
+      "regional_warning_best": {
+        "prob_threshold": 0.4,
+        "episodes_total": 6,
+        "episodes_hit": 5,
+        "episode_hit_rate": 0.833,
+        "false_alarm_clusters": 2,
+        "false_alarms_per_season": 0.12,
+        "episode_f1": 0.769,
+        "mean_lead_days": 3.2,
+        "daily_3d_pod": 0.269,
+        "daily_3d_far": 0.182,
+        "daily_3d_csi": 0.254
+      },
+      "regional_tradeoff_table": [
+        {
+          "prob_threshold": 0.05,
+          "episodes_total": 6,
+          "episodes_hit": 6,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 50,
+          "false_alarms_per_season": 2.94,
+          "episode_f1": 0.194,
+          "mean_lead_days": 5.0,
+          "daily_3d_pod": 0.657,
+          "daily_3d_far": 0.815,
+          "daily_3d_csi": 0.169
+        },
+        {
+          "prob_threshold": 0.1,
+          "episodes_total": 6,
+          "episodes_hit": 6,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 32,
+          "false_alarms_per_season": 1.88,
+          "episode_f1": 0.273,
+          "mean_lead_days": 4.5,
+          "daily_3d_pod": 0.478,
+          "daily_3d_far": 0.746,
+          "daily_3d_csi": 0.199
+        },
+        {
+          "prob_threshold": 0.15,
+          "episodes_total": 6,
+          "episodes_hit": 6,
+          "episode_hit_rate": 1.0,
+          "false_alarm_clusters": 18,
+          "false_alarms_per_season": 1.06,
+          "episode_f1": 0.4,
+          "mean_lead_days": 4.0,
+          "daily_3d_pod": 0.388,
+          "daily_3d_far": 0.649,
+          "daily_3d_csi": 0.226
+        },
+        {
+          "prob_threshold": 0.2,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 12,
+          "false_alarms_per_season": 0.71,
+          "episode_f1": 0.435,
+          "mean_lead_days": 4.0,
+          "daily_3d_pod": 0.343,
+          "daily_3d_far": 0.603,
+          "daily_3d_csi": 0.225
+        },
+        {
+          "prob_threshold": 0.3,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 6,
+          "false_alarms_per_season": 0.35,
+          "episode_f1": 0.588,
+          "mean_lead_days": 3.2,
+          "daily_3d_pod": 0.299,
+          "daily_3d_far": 0.429,
+          "daily_3d_csi": 0.244
+        },
+        {
+          "prob_threshold": 0.4,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 2,
+          "false_alarms_per_season": 0.12,
+          "episode_f1": 0.769,
+          "mean_lead_days": 3.2,
+          "daily_3d_pod": 0.269,
+          "daily_3d_far": 0.182,
+          "daily_3d_csi": 0.254
+        },
+        {
+          "prob_threshold": 0.5,
+          "episodes_total": 6,
+          "episodes_hit": 5,
+          "episode_hit_rate": 0.833,
+          "false_alarm_clusters": 2,
+          "false_alarms_per_season": 0.12,
+          "episode_f1": 0.769,
+          "mean_lead_days": 3.2,
+          "daily_3d_pod": 0.269,
+          "daily_3d_far": 0.182,
+          "daily_3d_csi": 0.254
+        }
+      ]
+    }
+  }
+}

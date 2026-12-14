@@ -9,3 +9,9 @@ htmlcov/
 .env
 .env.local
 data/forecast_snapshots.json
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/advisories.json
+data/subscribers.json
+.mp4

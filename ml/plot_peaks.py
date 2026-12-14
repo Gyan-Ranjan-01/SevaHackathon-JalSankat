@@ -1,14 +1,13 @@
 """
 Peak Hydrograph Plotting Module.
 Generates publication-quality backtest hydrograph plots for the 3 largest flood peaks
-per station in the out-of-sample test period (2021-2025).
+per station in the Walk-Forward period (2010-2026).
 """
 
 import json
 from pathlib import Path
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-import numpy as np
 import pandas as pd
 
 plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
@@ -38,7 +37,7 @@ def plot_station_peaks(station_id: str, st_metrics: dict):
         
     fig.suptitle(
         f"JalSanket Out-of-Sample Peak Backtest: {st_name} ({river})\n"
-        f"Against GloFAS v4 Reanalysis (2021-2025 Test Period)",
+        f"Against GloFAS v4 Reanalysis (2010-2026 Walk-Forward)",
         fontsize=13, fontweight="bold", y=0.99
     )
     

@@ -119,13 +119,37 @@ const I18N = {
     brandSubtitle: "Simple 1–3 day flood outlook and village alert helper for West Bengal & Bihar",
     tabStatus: "Flood Status",
     tabAlerts: "Village Alerts (SMS)",
+    tabLearn: "Learn",
     tabInfo: "Accuracy & Info",
     operatorModePill: "OPERATOR MODE",
     cmdForceRefresh: "Force Refresh Feeds",
     cmdRefreshing: "Refreshing feeds...",
     cmdAdvisoryOverride: "Issue Advisory / Override",
     cmdMultiBroadcast: "Multi-Station Broadcast",
+    cmdManageMenu: "Manage ▾",
+    cmdMenuDrafts: "Approvals & Drafts",
+    cmdMenuPilot: "Pilot Feedback",
+    cmdMenuGovernance: "CAP, Observed CSV, Policy & Consent",
+    cmdMenuTrackRecord: "Prospective Track Record",
     cmdDiagnostics: "Diagnostics",
+    sourcesSideHeading: "Sources side by side (1–3 day outlook vs Official portals)",
+    reviewPanelSummary: "Approval drill & governed drafts (Operator — tap to open)",
+    pilotPanelSummary: "Shadow exercise · staff feedback and results (Operator)",
+    learnHeading: "Flood Knowledge & Official Sources",
+    learnSubtitle: "Plain-language guides based on IMD, CWC, and NDMA public guidance. Every card lists its source and verification date.",
+    btnPrintLearn: "Print Hub Guides",
+    learnSearchLabel: "Search topics (e.g. DVC, Kosi, cumec, NDMA, 112, shelter)",
+    phLearnSearch: "Type to filter guides...",
+    trackRecordSummary: "Track record: prospective hit rate, misses & baselines (tap to view)",
+    colTrSource: "Source",
+    colTrScored: "Scored Forecasts",
+    colTrHits: "Watch Hits",
+    colTrMisses: "Misses",
+    colTrFalseAlarms: "False Alarms",
+    colTrHitRate: "Hit Rate",
+    colTrLead: "Lead (days)",
+    colTrMae: "MAE (m³/s)",
+    govModalTitle: "Governance, CAP, Observed Data & Consent Hub",
     cmdSmsArmed: "Live SMS Armed",
     cmdSmsMockOnly: "SMS: Simulated Only",
     cmdOverridesCount: "Overrides:",
@@ -456,8 +480,32 @@ const I18N = {
     brandSubtitle: "बिहार और पश्चिम बंगाल के लिए अगले 3 दिनों की बाढ़ जानकारी और सरल गाँव संदेश",
     tabStatus: "बाढ़ की स्थिति",
     tabAlerts: "गाँव संदेश (SMS)",
+    tabLearn: "सीखें (गाइड)",
     tabInfo: "भरोसा और जानकारी",
     operatorModePill: "ऑपरेटर मोड",
+    cmdManageMenu: "प्रबंधन ▾",
+    cmdMenuDrafts: "मंजूरी और ड्राफ्ट",
+    cmdMenuPilot: "पायलट फ़ीडबैक",
+    cmdMenuGovernance: "CAP, गेज CSV, नीति व सहमति",
+    cmdMenuTrackRecord: "प्रॉस्पेक्टिव ट्रैक रिकॉर्ड",
+    sourcesSideHeading: "स्रोत साथ-साथ (1–3 दिन का अनुमान बनाम सरकारी पोर्टल)",
+    reviewPanelSummary: "मंजूरी अभ्यास और ड्राफ्ट (ऑपरेटर — खोलने के लिए दबाएं)",
+    pilotPanelSummary: "शैडो अभ्यास · स्टाफ प्रतिक्रिया व परिणाम (ऑपरेटर)",
+    learnHeading: "बाढ़ की जानकारी और आधिकारिक स्रोत",
+    learnSubtitle: "IMD, CWC और NDMA के सार्वजनिक दिशानिर्देशों पर आधारित सरल गाइड।",
+    btnPrintLearn: "गाइड प्रिंट करें",
+    learnSearchLabel: "विषय खोजें (जैसे DVC, कोसी, क्यूमेक, NDMA, 112, आश्रय)",
+    phLearnSearch: "गाइड फ़िल्टर करने के लिए लिखें...",
+    trackRecordSummary: "ट्रैक रिकॉर्ड: पूर्वानुमान सटीकता और तुलना (देखने के लिए दबाएं)",
+    colTrSource: "स्रोत",
+    colTrScored: "जाँचे गए अनुमान",
+    colTrHits: "सही निगरानी",
+    colTrMisses: "चूक",
+    colTrFalseAlarms: "झूठे अलर्ट",
+    colTrHitRate: "सफलता दर",
+    colTrLead: "लीड (दिन)",
+    colTrMae: "त्रुटि MAE",
+    govModalTitle: "गवर्नेंस, CAP, वास्तविक गेज डेटा व सहमति केंद्र",
     cmdForceRefresh: "लाइव डेटा रीफ्रेश करें",
     cmdRefreshing: "डेटा रीफ्रेश हो रहा है...",
     cmdAdvisoryOverride: "सलाह / स्तर बदलें",
@@ -793,8 +841,32 @@ const I18N = {
     brandSubtitle: "পশ্চিমবঙ্গ ও বিহারের জন্য ১–৩ দিনের সহজ বন্যা পূর্বাভাস ও গ্রামের বার্তা",
     tabStatus: "বন্যার অবস্থা",
     tabAlerts: "গ্রামের বার্তা (SMS)",
+    tabLearn: "শিখুন (গাইড)",
     tabInfo: "তথ্য ও ভরসা",
     operatorModePill: "অপারেটর মোড",
+    cmdManageMenu: "পরিচালনা ▾",
+    cmdMenuDrafts: "অনুমোদন ও খসড়া",
+    cmdMenuPilot: "পাইলট মতামত",
+    cmdMenuGovernance: "CAP, গেজ CSV, নীতি ও সম্মতি",
+    cmdMenuTrackRecord: "সম্ভাব্য ট্র্যাক রেকর্ড",
+    sourcesSideHeading: "উৎস পাশাপাশি (১–৩ দিনের পূর্বাভাস বনাম সরকারি পোর্টাল)",
+    reviewPanelSummary: "অনুমোদন অনুশীলন ও খসড়া (অপারেটর — খুলতে চাপুন)",
+    pilotPanelSummary: "শ্যাডো অনুশীলন · কর্মীদের মতামত ও ফলাফল (অপারেটর)",
+    learnHeading: "বন্যা জ্ঞান ও সরকারি উৎস",
+    learnSubtitle: "IMD, CWC ও NDMA-এর জনসাধারণের নির্দেশিকার ওপর ভিত্তি করে সহজ গাইড।",
+    btnPrintLearn: "গাইড প্রিন্ট করুন",
+    learnSearchLabel: "বিষয় খুঁজুন (যেমন DVC, কোশী, কিউমেক, NDMA, 112, আশ্রয়)",
+    phLearnSearch: "গাইড খুঁজতে লিখুন...",
+    trackRecordSummary: "ট্র্যাক রেকর্ড: পূর্বাভাসের নির্ভুলতা ও তুলনা (দেখতে চাপুন)",
+    colTrSource: "উৎস",
+    colTrScored: "যাচাইকৃত পূর্বাভাস",
+    colTrHits: "সঠিক সতর্কতা",
+    colTrMisses: "বাদ পড়া",
+    colTrFalseAlarms: "ভুল সংকেত",
+    colTrHitRate: "সফলতার হার",
+    colTrLead: "অগ্রিম সময় (দিন)",
+    colTrMae: "গড় ত্রুটি MAE",
+    govModalTitle: "গভর্নেন্স, CAP, গেজ ডেটা ও সম্মতি কেন্দ্র",
     cmdForceRefresh: "লাইভ ডেটা রিফ্রেশ",
     cmdRefreshing: "রিফ্রেশ হচ্ছে...",
     cmdAdvisoryOverride: "পরামর্শ / স্তর পরিবর্তন",
@@ -1144,8 +1216,19 @@ function showInlineNotice(el, message, kind = "info") {
   el.textContent = message;
 }
 
+function getCsrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)jalsanket_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
 async function apiFetchJson(url, options = {}) {
-  const res = await fetch(url, options);
+  const method = (options.method || "GET").toUpperCase();
+  const headers = new Headers(options.headers || {});
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !headers.has("X-CSRF-Token")) {
+    const csrf = getCsrfToken();
+    if (csrf) headers.set("X-CSRF-Token", csrf);
+  }
+  const res = await fetch(url, { ...options, headers });
   const contentType = res.headers.get("content-type") || "";
   let data = null;
   if (contentType.includes("application/json")) {
@@ -1422,6 +1505,11 @@ function setupGlobalModalDismissal() {
 function applyUiLanguage(lang) {
   currentUiLang = I18N[lang] ? lang : "en";
   document.documentElement.lang = currentUiLang;
+  const draftUiNotice = document.getElementById("draft-ui-notice");
+  if (draftUiNotice) {
+    draftUiNotice.style.display = currentUiLang === "en" ? "none" : "block";
+  }
+  if (window._renderLearnCards) window._renderLearnCards();
   try {
     localStorage.setItem("jalsanket_ui_lang", currentUiLang);
   } catch (_e) {
@@ -1489,8 +1577,13 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAlertComposer();
   setupAdminPowerControls();
   setupPilotPrepSheet();
+  setupLearnTab();
+  setupUnifiedV3Controls();
+  registerServiceWorker();
   loadAlertLogs();
   loadMetricsTable();
+  loadTrackRecord();
+  loadClaimsSummary();
 
   const mapAccordion = document.getElementById("map-details");
   if (mapAccordion) {
@@ -1784,30 +1877,46 @@ function applyAuthUIState() {
   const cmdEmail = document.getElementById("cmd-operator-email");
   const adminLogActions = document.getElementById("admin-log-actions");
 
-  const isAdmin = Boolean(currentAuth.authenticated && currentAuth.role === "admin");
+  const role = currentAuth.role || "public";
+  const isOperator = Boolean(currentAuth.authenticated && (role === "admin" || role === "superadmin"));
+  const caps = currentAuth.capabilities || {};
+  const canSubscribers = Boolean(isOperator && (caps.manage_subscribers || role === "superadmin"));
+  const canPurgeOrExport = Boolean(isOperator && (caps.purge_simulated_logs || role === "superadmin"));
+  const canDispatch = Boolean(isOperator && (caps.dispatch_alerts || role === "superadmin"));
+
+  const cmdRolePill = document.getElementById("cmd-role-pill");
+  const reviewPanel = document.getElementById("review-panel");
+  const pilotPanel = document.getElementById("pilot-panel");
+  const drillSaveBtn = document.getElementById("drill-save");
+  const multiDispatchBtn = document.getElementById("btn-multi-dispatch");
 
   document.querySelectorAll(".admin-only-btn").forEach(el => {
-    el.style.display = isAdmin ? "inline-flex" : "none";
+    el.style.display = isOperator ? "inline-flex" : "none";
   });
 
-  if (isAdmin) {
+  if (isOperator) {
     pillBtn?.classList.add("authenticated");
     if (pillText) pillText.textContent = t("signOut");
-    if (userStatus) userStatus.textContent = `${t("signedInPrefix")} ${currentAuth.email}`;
+    if (userStatus) userStatus.textContent = `${t("signedInPrefix")} ${currentAuth.email} (${role})`;
+    if (cmdRolePill) cmdRolePill.textContent = role === "superadmin" ? "OPERATOR (SUPERADMIN)" : "OPERATOR (ADMIN)";
     if (cmdBar) cmdBar.style.display = "block";
     if (cmdEmail) cmdEmail.textContent = currentAuth.email || "";
     if (lockBox) lockBox.style.display = "none";
-    if (sendBtn) sendBtn.disabled = false;
-    if (deliveryDetails) deliveryDetails.open = true;
+    if (sendBtn) sendBtn.disabled = !canDispatch;
+    if (reviewPanel) reviewPanel.hidden = false;
+    if (pilotPanel) pilotPanel.hidden = false;
+    if (drillSaveBtn) drillSaveBtn.hidden = false;
+    if (multiDispatchBtn) multiDispatchBtn.style.display = canDispatch ? "inline-flex" : "none";
     if (dirCard) {
-      dirCard.style.display = "block";
-      dirCard.open = true;
+      dirCard.style.display = canSubscribers ? "block" : "none";
+      dirCard.open = canSubscribers;
     }
     if (multiCard) multiCard.style.display = "block";
-    if (adminLogActions) adminLogActions.style.display = "inline-flex";
+    if (adminLogActions) adminLogActions.style.display = canPurgeOrExport ? "inline-flex" : "none";
     updateCommandStripChips();
-    loadSubscribers();
+    if (canSubscribers) loadSubscribers();
     loadTelemetrySummary();
+    loadDraftsList();
   } else {
     pillBtn?.classList.remove("authenticated");
     if (pillText) pillText.textContent = t("operatorSignin");
@@ -1816,6 +1925,9 @@ function applyAuthUIState() {
     if (lockBox) lockBox.style.display = "block";
     if (sendBtn) sendBtn.disabled = true;
     if (deliveryDetails) deliveryDetails.open = false;
+    if (reviewPanel) reviewPanel.hidden = true;
+    if (pilotPanel) pilotPanel.hidden = true;
+    if (drillSaveBtn) drillSaveBtn.hidden = true;
     if (dirCard) {
       dirCard.style.display = "none";
       dirCard.open = false;
@@ -1896,6 +2008,16 @@ async function logoutOperator() {
 
 // 3. Map Initialization
 function initMap() {
+  if (!window.L) {
+    const mapBox = document.getElementById("leaflet-map");
+    if (mapBox) {
+      mapBox.innerHTML =
+        "<p class='field-help'><strong>Offline map fallback:</strong> External map tiles unavailable.</p>" +
+        "<p class='field-help'>West Bengal: Darakeswar (22.88°N, 87.78°E) • Damodar (22.72°N, 87.98°E)</p>" +
+        "<p class='field-help'>Bihar: Kosi (25.41°N, 87.26°E) • Gandak (25.69°N, 85.21°E)</p>";
+    }
+    return;
+  }
   leafletMap = L.map("leaflet-map").setView([24.2, 86.8], 6);
 
   osmStandardLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -2104,35 +2226,37 @@ async function loadStations() {
     populateStationSelects();
     renderStationCardsList();
 
-    stationsData.forEach((st) => {
-      const lat = st.snapped_lat;
-      const lon = st.snapped_lon;
-      const marker = L.circleMarker([lat, lon], {
-        radius: 9,
-        fillColor: "#10b981",
-        color: "#ffffff",
-        weight: 2,
-        opacity: 1,
-        fillOpacity: 0.92
-      }).addTo(leafletMap);
+    if (window.L && leafletMap) {
+      stationsData.forEach((st) => {
+        const lat = st.snapped_lat;
+        const lon = st.snapped_lon;
+        const marker = L.circleMarker([lat, lon], {
+          radius: 9,
+          fillColor: "#10b981",
+          color: "#ffffff",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.92
+        }).addTo(leafletMap);
 
-      const placement = TOOLTIP_PLACEMENTS[st.id] || { direction: "top", offset: [0, -10] };
-      marker.bindTooltip(locRiverName(st.river), {
-        permanent: true,
-        direction: placement.direction,
-        offset: placement.offset,
-        className: "map-river-label"
+        const placement = TOOLTIP_PLACEMENTS[st.id] || { direction: "top", offset: [0, -10] };
+        marker.bindTooltip(locRiverName(st.river), {
+          permanent: true,
+          direction: placement.direction,
+          offset: placement.offset,
+          className: "map-river-label"
+        });
+        marker.bindPopup(buildMarkerPopupHtml(st), {
+          autoPan: true,
+          autoPanPaddingTopLeft: L.point(24, 96),
+          autoPanPaddingBottomRight: L.point(24, 24),
+          maxWidth: 280
+        });
+        marker.on("click", () => selectStation(st.id));
+        mapMarkers[st.id] = marker;
       });
-      marker.bindPopup(buildMarkerPopupHtml(st), {
-        autoPan: true,
-        autoPanPaddingTopLeft: L.point(24, 96),
-        autoPanPaddingBottomRight: L.point(24, 24),
-        maxWidth: 280
-      });
-      marker.on("click", () => selectStation(st.id));
-      mapMarkers[st.id] = marker;
-    });
-    refreshMapMarkersPresentation();
+      refreshMapMarkersPresentation();
+    }
 
     if (stationsData.length > 0) {
       updateComposerVillages();
@@ -2263,6 +2387,7 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
     ? `/api/station/${stationId}/live`
     : `/api/station/${stationId}/replay?asof=${asofDate || "2021-08-01"}`;
 
+  const netBanner = document.getElementById("network-fallback-banner");
   try {
     const res = await fetch(url);
     if (!res.ok) {
@@ -2270,6 +2395,16 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
       throw new Error(err.detail || "Forecast request failed");
     }
     const data = await res.json();
+    const isOfflineCached = res.headers.get("X-JalSanket-Offline") === "1";
+    if (netBanner) {
+      if (isOfflineCached) {
+        netBanner.style.display = "block";
+        netBanner.textContent = "Offline or network fallback active: showing cached snapshot. Live updates will resume when connected.";
+      } else {
+        netBanner.style.display = "none";
+        netBanner.textContent = "";
+      }
+    }
     const modelLvl = data.alert?.level || "NORMAL";
     const overrideObj = mode === "live" ? getActiveOverrideForStation(stationId, data) : null;
     const effLvl = mode === "live" ? (data.effective_level || overrideObj?.override_level || modelLvl) : modelLvl;
@@ -2296,6 +2431,10 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
     }
   } catch (err) {
     console.error("Failed to fetch forecast:", err);
+    if (netBanner) {
+      netBanner.style.display = "block";
+      netBanner.textContent = "Offline or network fallback active: showing last available / bundled snapshot. Live updates will resume when connected.";
+    }
     document.getElementById("asb-rationale-text").textContent = err.message;
   }
 }
@@ -2432,6 +2571,21 @@ function updateAlertSummary(data) {
     rainText.textContent = buildPlainRainNote(rc);
   } else if (rainBox) {
     rainBox.style.display = "none";
+  }
+
+  renderSourcesComparison(data);
+
+  const confBox = document.getElementById("low-confidence-advisory");
+  if (confBox) {
+    const ca = data.confidence_advisory;
+    const msg = ca?.advisory_note || ca?.advisory_text;
+    if (ca && (ca.low_confidence || ca.p90_warning_advisory) && msg) {
+      confBox.style.display = "block";
+      confBox.textContent = msg;
+    } else {
+      confBox.style.display = "none";
+      confBox.textContent = "";
+    }
   }
 
   // Official Operator Advisory / Manual Flood Override Banner (Public & Operator)
@@ -2583,7 +2737,7 @@ function renderQuickPeaks(peaks) {
 // 6. Chart.js Hydrograph Rendering
 function renderHydrograph(data) {
   const canvas = document.getElementById("hydrograph-canvas");
-  if (!canvas) return;
+  if (!canvas || !window.Chart) return;
   const ctx = canvas.getContext("2d");
 
   const thresholds = data.thresholds || {};
@@ -3238,7 +3392,7 @@ async function sendAlertDispatch() {
 }
 
 async function loadSubscribers() {
-  if (!currentAuth.authenticated || currentAuth.role !== "admin") return;
+  if (!currentAuth.authenticated || currentAuth.role !== "superadmin") return;
   try {
     const params = new URLSearchParams();
     const q = document.getElementById("dir-filter-q")?.value.trim();
@@ -3631,7 +3785,7 @@ async function loadMetricsTable() {
 async function loadForecastSnapshots() {
   const tbody = document.getElementById("snapshots-tbody");
   if (!tbody) return;
-  const isAdmin = Boolean(currentAuth.authenticated && currentAuth.role === "admin");
+  const isAdmin = Boolean(currentAuth.authenticated && (currentAuth.role === "admin" || currentAuth.role === "superadmin"));
 
   try {
     const res = await fetch("/api/forecasts/snapshots?limit=15");
@@ -3988,7 +4142,7 @@ async function refreshAdvisoryModalLists() {
       }
     }
 
-    if (histTbody && currentAuth.authenticated && currentAuth.role === "admin") {
+    if (histTbody && currentAuth.authenticated && (currentAuth.role === "admin" || currentAuth.role === "superadmin")) {
       const histData = await apiFetchJson("/api/admin/advisories/history");
       const historyList = Array.isArray(histData) ? histData : (histData.history || histData.advisories || []);
       histTbody.innerHTML = "";
@@ -4237,7 +4391,7 @@ async function clearSimulatedAuditLogs() {
 }
 
 async function loadTelemetrySummary() {
-  if (!currentAuth.authenticated || currentAuth.role !== "admin") return null;
+  if (!currentAuth.authenticated || (currentAuth.role !== "admin" && currentAuth.role !== "superadmin")) return null;
   try {
     const data = await apiFetchJson("/api/admin/telemetry");
     updateCommandStripChips(data);
@@ -4384,4 +4538,496 @@ async function loadTelemetryIntoModal() {
     errDiv.textContent = err.message;
     body.appendChild(errDiv);
   }
+}
+
+// ==============================================================================
+// 11. Unified v3+ Modules: PWA, Sources Side-by-Side, Learn, Track Record, Drafts & Governance
+// ==============================================================================
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("/sw.js").catch(() => null);
+}
+
+function renderSourcesComparison(data) {
+  const grid = document.getElementById("sources-side-grid");
+  const banner = document.getElementById("sources-disagreement-banner");
+  if (!grid) return;
+
+  const sc = data?.sources_comparison;
+  if (!sc) {
+    grid.innerHTML = `<div class="source-compare-card"><span class="field-help">-</span></div>`;
+    if (banner) banner.style.display = "none";
+    return;
+  }
+
+  if (banner) {
+    if (sc.sources_disagree && sc.comparison_note) {
+      banner.style.display = "block";
+      banner.textContent = sc.comparison_note;
+    } else if (sc.comparison_note && data.mode === "replay") {
+      banner.style.display = "block";
+      banner.textContent = sc.comparison_note;
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  const js = sc.jalsanket || {};
+  const gl = sc.glofas || {};
+  const off = sc.official_portals || {};
+  const cards = [
+    {
+      title: "JalSanket 1–3d ML",
+      badge: js.level || "NORMAL",
+      lines: [
+        `Peak: ${js.peak_m3s ?? "-"} m³/s`,
+        `Upper p90: ${js.peak_p90_m3s ?? "-"} m³/s`,
+        js.disclaimer || "Modelled causal ML forecast",
+      ],
+    },
+    {
+      title: "Copernicus GloFAS v4",
+      badge: gl.level || "NORMAL",
+      lines: [
+        `Median peak: ${gl.peak_median_m3s ?? "-"} m³/s`,
+        `Range: [${gl.p25_m3s ?? "-"} – ${gl.p75_m3s ?? "-"}]`,
+        gl.source || "Open-Meteo Flood API",
+      ],
+    },
+    {
+      title: "Official CWC / State",
+      badge: null,
+      lines: [
+        off.cwc_portal || "CWC Flood Forecast",
+        off.state_agency || "State WRD / FMISC",
+        `Helpline: ${off.emergency_helpline || "112"}`,
+      ],
+    },
+  ];
+
+  grid.innerHTML = "";
+  cards.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "source-compare-card";
+    const h3 = document.createElement("h3");
+    h3.textContent = c.title;
+    card.appendChild(h3);
+    if (c.badge) {
+      const b = document.createElement("span");
+      applyBadgeStyle(b, c.badge);
+      card.appendChild(b);
+    }
+    c.lines.forEach(line => {
+      const p = document.createElement("div");
+      p.className = "field-help";
+      p.textContent = line;
+      card.appendChild(p);
+    });
+    grid.appendChild(card);
+  });
+}
+
+function setupLearnTab() {
+  const container = document.getElementById("learn-cards-container");
+  const searchEl = document.getElementById("learn-search-input");
+  const printBtn = document.getElementById("btn-print-learn");
+  if (!container) return;
+
+  const renderCards = () => {
+    const cards = Array.isArray(window.JALSANKET_LEARN_CARDS) ? window.JALSANKET_LEARN_CARDS : [];
+    const q = (searchEl?.value || "").trim().toLowerCase();
+    const filtered = cards.filter(c => {
+      const loc = c[currentUiLang] || c.en || {};
+      if (!q) return true;
+      const hay = `${loc.title || ""} ${loc.body || ""} ${(loc.bullets || []).join(" ")} ${c.sourceLabel || ""} ${c.category || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+    container.innerHTML = "";
+    if (!filtered.length) {
+      container.innerHTML = `<div class="gov-panel"><span class="field-help">No matching guides found.</span></div>`;
+      return;
+    }
+    filtered.forEach(c => {
+      const loc = c[currentUiLang] || c.en || {};
+      const card = document.createElement("article");
+      card.className = "learn-card";
+      const h3 = document.createElement("h3");
+      h3.textContent = loc.title || "";
+      const sum = document.createElement("p");
+      sum.className = "text-sm";
+      sum.textContent = loc.body || "";
+      card.append(h3, sum);
+      if (Array.isArray(loc.bullets) && loc.bullets.length) {
+        const ul = document.createElement("ul");
+        ul.style.paddingLeft = "18px";
+        ul.style.margin = "0";
+        loc.bullets.forEach(b => {
+          const li = document.createElement("li");
+          li.className = "text-sm";
+          li.textContent = b;
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+      }
+      const meta = document.createElement("div");
+      meta.className = "learn-card-meta";
+      meta.textContent = `${c.sourceLabel || "NDMA / CWC / IMD"} • ${c.lastChecked || ""}`;
+      card.appendChild(meta);
+      container.appendChild(card);
+    });
+  };
+
+  window._renderLearnCards = renderCards;
+  renderCards();
+  searchEl?.addEventListener("input", renderCards);
+  printBtn?.addEventListener("click", () => window.print());
+}
+
+async function loadClaimsSummary() {
+  const box = document.getElementById("claims-summary-box");
+  if (!box) return;
+  try {
+    const data = await apiFetchJson("/api/claims");
+    box.innerHTML = "";
+    const strong = document.createElement("strong");
+    strong.textContent = "Verified Summary: ";
+    const span = document.createElement("span");
+    span.textContent = `${data.evaluation_window || ""} — ${data.positioning || ""}`;
+    box.append(strong, span);
+  } catch (_e) {
+    // Keep fallback text
+  }
+}
+
+async function loadTrackRecord() {
+  const noteEl = document.getElementById("track-record-note");
+  const tbody = document.getElementById("track-record-tbody");
+  const splitEl = document.getElementById("track-record-split-cards");
+  if (!tbody) return;
+
+  try {
+    const data = await apiFetchJson("/api/verification/track-record");
+    if (noteEl) noteEl.textContent = data.note || "";
+    if (splitEl) {
+      splitEl.innerHTML = "";
+      const cards = [
+        ["Physical CWC Gauge Samples", String(data.physical_observed_count ?? 0)],
+        ["GloFAS Reanalysis Samples", String(data.glofas_reanalysis_count ?? 0)],
+        ["Total Scored Predictions", String(data.total_scored_predictions ?? 0)],
+      ];
+      cards.forEach(([lblText, valText]) => {
+        const kpi = document.createElement("div");
+        kpi.className = "telemetry-kpi";
+        const lbl = document.createElement("div");
+        lbl.className = "telemetry-kpi-lbl";
+        lbl.textContent = lblText;
+        const val = document.createElement("div");
+        val.className = "telemetry-kpi-val";
+        val.textContent = valText;
+        kpi.append(lbl, val);
+        splitEl.appendChild(kpi);
+      });
+    }
+
+    tbody.innerHTML = "";
+    const baselines = data.baselines || {};
+    Object.entries(baselines).forEach(([src, stats]) => {
+      const tr = document.createElement("tr");
+      const cols = [
+        src,
+        String(stats.scored_forecasts ?? 0),
+        String(stats.watch_hits ?? 0),
+        String(stats.watch_misses ?? 0),
+        String(stats.watch_false_alarms ?? 0),
+        stats.watch_hit_rate != null ? `${Math.round(stats.watch_hit_rate * 100)}%` : "-",
+        stats.mean_lead_days != null ? String(stats.mean_lead_days) : "-",
+        stats.mae_m3s != null ? String(stats.mae_m3s) : "-",
+      ];
+      cols.forEach(val => {
+        const td = document.createElement("td");
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  } catch (_e) {
+    if (noteEl) noteEl.textContent = "Track record unavailable offline.";
+  }
+}
+
+async function loadDraftsList() {
+  const box = document.getElementById("drill-drafts");
+  if (!box || !currentAuth.authenticated) return;
+  try {
+    const data = await apiFetchJson("/api/alerts/drafts");
+    const drafts = data.drafts || [];
+    box.innerHTML = "";
+    if (!drafts.length) {
+      box.innerHTML = `<p class="field-help" style="margin-top:8px;">No drafts created yet.</p>`;
+      return;
+    }
+    drafts.slice(0, 8).forEach(d => {
+      const card = document.createElement("div");
+      card.className = "advisory-list-item";
+      const left = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `${d.draft_id} • ${d.station_id} (${d.village}) [${d.level.toUpperCase()}]`;
+      const meta = document.createElement("div");
+      meta.className = "field-help";
+      meta.textContent = `Status: ${d.status} • Approvals: ${(d.approvers || []).length}/${d.approvals_required} • By: ${d.created_by}`;
+      left.append(title, meta);
+      const right = document.createElement("div");
+      right.style.display = "flex";
+      right.style.gap = "6px";
+      if (d.status === "PENDING_APPROVAL" && d.created_by !== currentAuth.email) {
+        const appBtn = document.createElement("button");
+        appBtn.type = "button";
+        appBtn.className = "btn-gov-primary btn-gov-sm";
+        appBtn.textContent = "Approve";
+        appBtn.addEventListener("click", async () => {
+          try {
+            await apiFetchJson(`/api/alerts/drafts/${d.draft_id}/approve`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reason: "Verified forecast sources & local copy" }),
+            });
+            loadDraftsList();
+          } catch (err) {
+            showInlineNotice(document.getElementById("drill-status"), err.message, "danger");
+          }
+        });
+        right.appendChild(appBtn);
+      }
+      card.append(left, right);
+      box.appendChild(card);
+    });
+  } catch (_e) {
+    // ignore
+  }
+}
+
+function setupUnifiedV3Controls() {
+  // Compact Manage dropdown in Operator Command Bar
+  const manageBtn = document.getElementById("btn-cmd-manage-menu");
+  const popover = document.getElementById("cmd-manage-popover");
+  if (manageBtn && popover) {
+    manageBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = popover.style.display === "flex";
+      popover.style.display = isOpen ? "none" : "flex";
+      manageBtn.setAttribute("aria-expanded", String(!isOpen));
+    });
+    document.addEventListener("click", () => {
+      popover.style.display = "none";
+      manageBtn.setAttribute("aria-expanded", "false");
+    });
+    popover.querySelectorAll(".cmd-menu-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const action = btn.getAttribute("data-cmd-action");
+        popover.style.display = "none";
+        manageBtn.setAttribute("aria-expanded", "false");
+        if (action === "drafts") {
+          document.querySelector('.tab-btn[data-tab="composer-screen"]')?.click();
+          const rp = document.getElementById("review-panel");
+          if (rp) { rp.hidden = false; rp.open = true; rp.scrollIntoView({ behavior: "smooth" }); }
+        } else if (action === "pilot") {
+          document.querySelector('.tab-btn[data-tab="composer-screen"]')?.click();
+          const pp = document.getElementById("pilot-panel");
+          if (pp) { pp.hidden = false; pp.open = true; pp.scrollIntoView({ behavior: "smooth" }); }
+        } else if (action === "track-record") {
+          document.querySelector('.tab-btn[data-tab="info-screen"]')?.click();
+          const tr = document.getElementById("track-record-details");
+          if (tr) { tr.open = true; tr.scrollIntoView({ behavior: "smooth" }); }
+          loadTrackRecord();
+        } else if (action === "governance") {
+          const isSuper = currentAuth.role === "superadmin";
+          ["gov-cap-card", "gov-consent-card", "gov-policy-card"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = isSuper ? "flex" : "none";
+          });
+          openModal(document.getElementById("governance-modal-overlay"), manageBtn);
+        }
+      });
+    });
+  }
+
+  document.getElementById("btn-close-governance-modal")?.addEventListener("click", () => {
+    closeModal(document.getElementById("governance-modal-overlay"));
+  });
+
+  // Approval Drill: Preview 5 languages & Create Draft
+  let lastDrillPreviews = {};
+  document.getElementById("drill-preview")?.addEventListener("click", async () => {
+    const stId = document.getElementById("comp-station-select")?.value;
+    const st = stationsData.find(s => s.id === stId) || stationsData[0];
+    const village = document.getElementById("comp-village-select")?.value || st?.villages?.[0] || "Village";
+    const level = document.getElementById("comp-level-select")?.value || "watch";
+    const win = document.getElementById("comp-window-select")?.value || "24-48 hrs";
+    const container = document.getElementById("drill-texts");
+    if (!container || !st) return;
+    container.innerHTML = "";
+    lastDrillPreviews = {};
+    for (const lang of ["en", "hi", "bn", "bho", "mai"]) {
+      const res = await apiFetchJson("/api/alerts/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ level, language: lang, village, river: st.river, window: win }),
+      });
+      lastDrillPreviews[lang] = res.rendered_text;
+      const card = document.createElement("div");
+      card.className = "drill-lang-card";
+      card.innerHTML = `<strong>${lang.toUpperCase()}</strong><p>${escapeHtml(res.rendered_text)}</p>`;
+      container.appendChild(card);
+    }
+  });
+
+  document.getElementById("drill-save")?.addEventListener("click", async () => {
+    const statusEl = document.getElementById("drill-status");
+    const stId = document.getElementById("comp-station-select")?.value;
+    const st = stationsData.find(s => s.id === stId) || stationsData[0];
+    const village = document.getElementById("comp-village-select")?.value || st?.villages?.[0] || "Village";
+    const level = document.getElementById("comp-level-select")?.value || "watch";
+    const win = document.getElementById("comp-window-select")?.value || "24-48 hrs";
+    try {
+      if (Object.keys(lastDrillPreviews).length < 5) {
+        document.getElementById("drill-preview")?.click();
+        throw new Error("Click 'Preview five languages' first, then create draft.");
+      }
+      await apiFetchJson("/api/alerts/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          station_id: st.id,
+          village,
+          river: st.river,
+          level,
+          window: win,
+          preview_texts: lastDrillPreviews,
+          previews_viewed: ["en", "hi", "bn", "bho", "mai"],
+          sources_snapshot: { note: document.getElementById("drill-source")?.value || "Live Portal Review" },
+        }),
+      });
+      showInlineNotice(statusEl, "Governed draft created.", "success");
+      loadDraftsList();
+    } catch (err) {
+      showInlineNotice(statusEl, err.message, "danger");
+    }
+  });
+
+  document.getElementById("drill-refresh")?.addEventListener("click", loadDraftsList);
+
+  async function refreshPilotMetrics() {
+    const resBox = document.getElementById("pilot-results");
+    if (!resBox || !currentAuth.authenticated) return;
+    try {
+      const metrics = await apiFetchJson("/api/pilot/metrics");
+      resBox.textContent = `Simulations only · ${metrics.sent ?? 0} approved messages · Recorded feedback entries: ${metrics.feedback_count ?? 0}`;
+    } catch (err) {
+      resBox.textContent = "Simulations only · Pilot metrics unavailable.";
+    }
+  }
+
+  document.getElementById("pilot-panel")?.addEventListener("toggle", (e) => {
+    if (e.target.open) refreshPilotMetrics();
+  });
+
+  // Pilot Feedback Form
+  document.getElementById("pilot-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saveEl = document.getElementById("pilot-save");
+    const fd = new FormData(e.target);
+    try {
+      await apiFetchJson("/api/pilot/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cohort: fd.get("group"),
+          language: fd.get("language"),
+          understood: fd.get("understood") === "true",
+          action: fd.get("action"),
+          tolerates: fd.get("tolerates_false_alarm") === "true",
+        }),
+      });
+      if (saveEl) saveEl.textContent = "Pilot feedback recorded.";
+      await refreshPilotMetrics();
+      e.target.reset();
+    } catch (err) {
+      if (saveEl) saveEl.textContent = err.message;
+    }
+  });
+
+  // Governance Modal Actions
+  const govStatus = document.getElementById("gov-modal-status");
+  document.getElementById("btn-gov-import-observed")?.addEventListener("click", async () => {
+    try {
+      const csvText = document.getElementById("gov-observed-csv")?.value || "";
+      const res = await apiFetchJson("/api/observed/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csv_text: csvText }),
+      });
+      showInlineNotice(govStatus, `Imported ${res.imported ?? 0} observed rows.`, "success");
+      loadTrackRecord();
+    } catch (err) {
+      showInlineNotice(govStatus, err.message, "danger");
+    }
+  });
+
+  document.getElementById("btn-gov-ingest-cap")?.addEventListener("click", async () => {
+    try {
+      const xmlText = document.getElementById("gov-cap-xml")?.value || "";
+      const res = await apiFetchJson("/api/alerts/official-cap/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ xml_text: xmlText }),
+      });
+      showInlineNotice(govStatus, `Ingested CAP alerts: ${res.ingested ?? 0}.`, "success");
+    } catch (err) {
+      showInlineNotice(govStatus, err.message, "danger");
+    }
+  });
+
+  document.getElementById("btn-gov-load-cap")?.addEventListener("click", async () => {
+    try {
+      const res = await apiFetchJson("/api/alerts/official-cap");
+      const el = document.getElementById("gov-cap-list");
+      if (el) el.textContent = `Active CAP bulletins: ${(res.alerts || []).length}`;
+    } catch (err) {
+      showInlineNotice(govStatus, err.message, "danger");
+    }
+  });
+
+  document.getElementById("btn-gov-submit-consent")?.addEventListener("click", async () => {
+    try {
+      const src = document.getElementById("gov-consent-source")?.value || "panchayat";
+      const csvText = document.getElementById("gov-consent-csv")?.value || "";
+      const res = await apiFetchJson(`/api/registrations/${src}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csv_text: csvText }),
+      });
+      showInlineNotice(govStatus, `Processed consent commands: ${res.processed ?? 0}.`, "success");
+    } catch (err) {
+      showInlineNotice(govStatus, err.message, "danger");
+    }
+  });
+
+  document.getElementById("btn-gov-save-policy")?.addEventListener("click", async () => {
+    try {
+      const cooldown = Number(document.getElementById("gov-pol-cooldown")?.value || 6);
+      const cap = Number(document.getElementById("gov-pol-cap")?.value || 50);
+      await apiFetchJson("/api/policies", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cooldown_hours: cooldown, daily_cap: cap }),
+      });
+      showInlineNotice(govStatus, "Policy updated.", "success");
+    } catch (err) {
+      showInlineNotice(govStatus, err.message, "danger");
+    }
+  });
+
+  document.getElementById("btn-gov-audit-export")?.addEventListener("click", () => {
+    window.open("/api/audit-log/export?fmt=csv", "_blank", "noopener");
+  });
 }

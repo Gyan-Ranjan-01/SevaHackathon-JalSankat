@@ -24,12 +24,12 @@
       "Pursurah"
     ],
     "thresholds": {
-      "watch": 284.1,
-      "warning": 571.98,
-      "danger": 945.42,
-      "rising_fast_24h": 48.1,
-      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
-      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
+      "watch": 496.96,
+      "warning": 771.96,
+      "danger": 1128.67,
+      "rising_fast_24h": 74.5,
+      "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -55,12 +55,12 @@
       "Amta"
     ],
     "thresholds": {
-      "watch": 828.98,
-      "warning": 1625.3,
-      "danger": 2658.27,
-      "rising_fast_24h": 124.3,
-      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
-      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
+      "watch": 1372.07,
+      "warning": 2174.87,
+      "danger": 3216.24,
+      "rising_fast_24h": 205.8,
+      "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -86,12 +86,12 @@
       "Baltara"
     ],
     "thresholds": {
-      "watch": 34792.83,
-      "warning": 54672.1,
-      "danger": 87518.08,
-      "rising_fast_24h": 5218.9,
-      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
-      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
+      "watch": 49303.81,
+      "warning": 58516.04,
+      "danger": 71095.74,
+      "rising_fast_24h": 7395.6,
+      "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
     }
   },
   {
@@ -117,12 +117,12 @@
       "Sonepur"
     ],
     "thresholds": {
-      "watch": 28628.49,
-      "warning": 43753.37,
-      "danger": 70145.16,
-      "rising_fast_24h": 4294.3,
-      "method": "Gumbel (GEV Type I) fit to pre-test annual maximum discharge (1984-2020)",
-      "cwc_note": "Model-relative hydrological thresholds derived from pre-test GloFAS v4 reanalysis (1984-2020). Not official CWC gauge warning/danger levels."
+      "watch": 39163.18,
+      "warning": 47231.14,
+      "danger": 57696.72,
+      "rising_fast_24h": 5874.5,
+      "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
+      "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
     }
   }
 ]

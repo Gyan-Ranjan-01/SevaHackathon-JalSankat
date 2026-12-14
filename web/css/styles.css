@@ -2,7 +2,7 @@
    JalSanket Design System Tokens (UX4G / GIGW Inspired Government Portal)
    Light theme, WCAG 2.1 AA contrast, 4/8px spacing scale, 2-4px radii.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap');
+/* System & regional script font stack (zero external font requests for offline PWA privacy) */
 
 :root {
   /* Colour Tokens */
@@ -1852,6 +1852,152 @@ a:hover {
 .log-msg-cell {
   max-width: 240px;
   overflow-wrap: anywhere;
+}
+
+/* Unified v3+ Components: Sources Side-by-Side, Learn Hub, Drafts, Pilot, Manage Popover */
+.sources-side-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.source-compare-card {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.source-compare-card h3 {
+  font-size: var(--font-size-sm);
+  color: var(--color-heading);
+  margin: 0 0 2px;
+}
+
+.cmd-manage-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.cmd-manage-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  z-index: 1500;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cmd-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.cmd-menu-item:hover,
+.cmd-menu-item:focus-visible {
+  background: var(--color-surface-alt);
+  color: var(--color-navy);
+}
+
+.drill-texts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.drill-lang-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: var(--font-size-xs);
+}
+
+.pilot-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+#learn-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.learn-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.learn-card h3 {
+  font-size: var(--font-size-base);
+  color: var(--color-heading);
+  margin: 0;
+}
+
+.learn-card-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+  padding-top: 6px;
+}
+
+.gov-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.gov-subcard {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gov-subcard h4 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-heading);
+}
+
+@media (max-width: 600px) {
+  .primary-nav .tab-btn {
+    padding: 8px 4px;
+    font-size: 0.72rem;
+  }
+  .cmd-manage-popover {
+    left: 0;
+    right: auto;
+  }
 }
 
 @media print {
