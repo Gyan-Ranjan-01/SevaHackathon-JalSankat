@@ -89,6 +89,10 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
 
             # 1. Verify status view, Darakeswar lower-confidence note & no horizontal overflow on 390px phone
             expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=8000)
+            expect(page.locator("#sources-side-by-side-panel h2")).to_have_text("River forecasts and official bulletins")
+            expect(page.locator("#live-feed-notice-text")).to_contain_text("Offline demonstration")
+            expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis")
+            expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible()
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert overflow is False, "Mobile 390px viewport has horizontal overflow"
 
@@ -113,7 +117,12 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
 
             expect(page.locator("#hydrograph-canvas")).to_have_attribute("role", "img")
             page.click("#map-details summary")
-            expect(page.locator("#map-details .gov-accordion-body p")).to_have_count(4)
+            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4)
+            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached()
+            expect(page.locator("#map-streets")).to_be_hidden()
+            page.click("#btn-map-zoom-selected")
+            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible()
+            page.click("#btn-map-fit-all")
 
             # 5. Superadmin OTP sign-in, preview & simulated dispatch
             page.click("#btn-auth-modal")
@@ -127,6 +136,7 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.click('[data-tab="composer-screen"]')
             expect(page.locator("#composer-rendered-body")).not_to_be_empty(timeout=8000)
             expect(page.locator("#composer-rendered-body")).not_to_contain_text("Loading alert message", timeout=8000)
+            expect(page.locator("#noticeboard-card-text")).not_to_contain_text("Loading composed message", timeout=8000)
             page.click("#delivery-channel-details summary")
             page.click("#btn-send-simulated")
             page.wait_for_selector("#send-status-msg", state="visible", timeout=8000)

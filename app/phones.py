@@ -6,6 +6,10 @@ import os
 from cryptography.hazmat.primitives.ciphers.aead import AESSIV
 
 
+def has_phone_key() -> bool:
+    return bool((os.getenv("JALSANKET_PHONE_KEY") or "").strip())
+
+
 def _cipher() -> AESSIV | None:
     secret = os.getenv("JALSANKET_PHONE_KEY")
     if not secret:

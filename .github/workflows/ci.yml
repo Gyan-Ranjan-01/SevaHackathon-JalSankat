@@ -26,7 +26,7 @@ jobs:
 
       - name: Static checks (flake8 & mypy)
         run: |
-          flake8 app ml --max-line-length=135 --ignore=E501,W503,W291,W293,E226
+          flake8 app ml tests scripts --max-line-length=135 --ignore=E501,W503,W291,W293
           mypy app --ignore-missing-imports
 
       - name: Verify generated docs match model_metrics.json

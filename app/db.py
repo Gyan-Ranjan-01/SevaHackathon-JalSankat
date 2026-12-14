@@ -294,6 +294,12 @@ MIGRATIONS: List[tuple[int, List[str]]] = [
             tolerates INTEGER NOT NULL, cohort TEXT NOT NULL
         )""",
     ]),
+    (8, [
+        """CREATE TABLE IF NOT EXISTS shadow_outbox (
+            message_key TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending',
+            attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0, receipt TEXT
+        ) WITHOUT ROWID""",
+    ]),
 ]
 
 
@@ -304,6 +310,8 @@ class Database:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
+        if os.getenv("JALSANKET_PHONE_KEY"):
+            self.migrate_plaintext_phones()
 
     @contextmanager
     def connect(self) -> Generator[sqlite3.Connection, None, None]:
@@ -474,6 +482,37 @@ class Database:
         except Exception:
             return False
 
+    def migrate_plaintext_phones(self) -> Dict[str, int]:
+        """Encrypt any unencrypted legacy phone rows once JALSANKET_PHONE_KEY is configured."""
+        from app.phones import has_phone_key
+
+        counts = {"subscribers_encrypted": 0, "alerts_log_encrypted": 0}
+        if not has_phone_key():
+            return counts
+        with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            sub_rows = conn.execute(
+                "SELECT id, phone FROM subscribers WHERE phone != '' AND phone NOT LIKE 'siv1:%'"
+            ).fetchall()
+            for r in sub_rows:
+                enc = protect(r["phone"], "directory")
+                conflict = conn.execute(
+                    "SELECT id FROM subscribers WHERE phone = ? AND id != ?",
+                    (enc, r["id"]),
+                ).fetchone()
+                if not conflict:
+                    conn.execute("UPDATE subscribers SET phone = ? WHERE id = ?", (enc, r["id"]))
+                    counts["subscribers_encrypted"] += 1
+
+            log_rows = conn.execute(
+                "SELECT id, recipient FROM alerts_log WHERE recipient != '' AND recipient NOT LIKE 'siv1:%'"
+            ).fetchall()
+            for r in log_rows:
+                enc = protect(r["recipient"], "log")
+                conn.execute("UPDATE alerts_log SET recipient = ? WHERE id = ?", (enc, r["id"]))
+                counts["alerts_log_encrypted"] += 1
+        return counts
+
     def export_all(self, out_path: Path) -> Path:
         """Export all database tables cleanly as JSON for backup/audit."""
         tables = [
@@ -495,6 +534,7 @@ class Database:
             "threshold_proposals",
             "pilot_events",
             "pilot_feedback",
+            "shadow_outbox",
         ]
         payload: Dict[str, Any] = {
             "exported_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -532,6 +572,7 @@ def main() -> None:
     p_exp.add_argument("--out", default="data/jalsanket_export.json")
     p_bak = sub.add_parser("backup", help="Create binary SQLite backup copy")
     p_bak.add_argument("--out", default="data/jalsanket_backup.db")
+    sub.add_parser("encrypt-phones", help="Encrypt any existing plaintext phone rows when JALSANKET_PHONE_KEY is set")
     args = parser.parse_args()
     db = get_default_db()
     if args.cmd == "export":
@@ -540,6 +581,9 @@ def main() -> None:
     elif args.cmd == "backup":
         res = db.backup_sqlite(Path(args.out))
         print(f"Backed up SQLite database to {res}")
+    elif args.cmd == "encrypt-phones":
+        counts = db.migrate_plaintext_phones()
+        print(f"Encrypted legacy plaintext phone rows: {counts}")
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ import pandas as pd
 import sklearn
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -52,9 +53,12 @@ from app.services.alert_service import AlertService
 from app.services.auth_service import AuthService, RateLimitError, SESSION_TTL_SECONDS, is_demo_mode
 from app.services.cap_service import CapService
 from app.services.consent import ConsentRegistry
+from app.services.copernicus_client import CopernicusClient
 from app.services.forecast_service import ForecastService
+from app.services.gauge_service import snapshots as gauge_snapshots
 from app.services.observed_service import ObservedService
 from app.services.open_meteo_client import OpenMeteoClient
+from app.services import outbox
 from app.services.policy_service import PolicyService
 from app.services.pilot import Event, Feedback, Pilot
 from app.services.snapshot_service import SnapshotService
@@ -103,6 +107,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Shared DB & Services
 db = Database()
@@ -118,6 +123,7 @@ verification_service = VerificationService(db=db, station_service=station_servic
 village_service = VillageRegistryService(db=db)
 cap_service = CapService(db=db)
 policy_service = PolicyService(db=db)
+copernicus_client = CopernicusClient()
 
 mock_provider = MockProvider()
 twilio_provider = TwilioProvider()
@@ -128,7 +134,7 @@ _STATIC_CSP = (
     "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
-    "img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com; "
+    "img-src 'self' data: https://tile.openstreetmap.org; "
     "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; "
     "frame-ancestors 'none'; "
     "base-uri 'self';"
@@ -434,6 +440,7 @@ def get_operational_status():
         "latest_snapshot_date": max(dates) if dates else DATA_END_DATE,
         "daily_sms_sent_today": mock_provider.count_sends_today(exclude_dry_run=True),
         "daily_sms_cap": int(os.getenv("DAILY_SMS_CAP", str(DAILY_SMS_CAP))),
+        "copernicus_connector": copernicus_client.get_status(),
         "stations": per_station,
     }
 
@@ -663,6 +670,12 @@ def send_alert(req: AlertSendRequest, superadmin: Dict[str, Any] = Depends(requi
         )
         if provider_key != "mock" and delivery_res.get("success"):
             mock_provider.record_delivery(delivery_res)
+        delivery_res["review_status"] = rendered["review_status"]
+        delivery_res["review_warning"] = (
+            None
+            if rendered["review_status"] == "native_reviewed"
+            else "DRAFT template - simulated output only; native-speaker review required before public delivery."
+        )
         return delivery_res
     except HTTPException:
         raise
@@ -852,6 +865,12 @@ def import_observed_csv(
         return res
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/gauges")
+def regional_gauges():
+    """Cached regional telemetry. No external requests and no implicit links to model cells."""
+    return gauge_snapshots()
 
 
 @app.get("/api/observed/{station_id}")
@@ -1067,6 +1086,12 @@ def dispatch_approved_draft(
     req: AlertDraftDispatchRequest,
     superadmin: Dict[str, Any] = Depends(require_admin),
 ):
+    policy = policy_service.get_current_policy()
+    if superadmin["role"] not in policy.get("dispatch_roles", ["superadmin"]):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Dispatch requires role in {policy.get('dispatch_roles', ['superadmin'])}",
+        )
     draft = policy_service.get_draft(draft_id)
     if not draft:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Draft {draft_id} not found")
@@ -1088,6 +1113,13 @@ def dispatch_approved_draft(
         )
     except ValueError as exc:
         raise HTTPException(409, str(exc))
+
+    outbox_key = f"draft:{draft_id}:{req.language}"
+    lease = None
+    if not req.dry_run:
+        with db.connect() as conn:
+            outbox.enqueue(conn, [outbox_key])
+            lease = outbox.claim_key(conn, outbox_key)
     delivery_res = mock_provider.send_alert(
         recipient=req.recipient,
         message=msg_text,
@@ -1096,9 +1128,23 @@ def dispatch_approved_draft(
         level=draft["level"],
         village=draft["village"],
         dry_run=req.dry_run,
-        metadata={"draft_id": draft_id, "dispatched_by": superadmin["email"]},
+        metadata={"draft_id": draft_id, "outbox_key": outbox_key, "dispatched_by": superadmin["email"]},
     )
-    return {"draft": updated, "delivery": delivery_res}
+    if not req.dry_run and lease:
+        with db.connect() as conn:
+            outbox.finish(conn, lease[0], lease[1], delivery_res.get("message_id"))
+    return {
+        "draft": updated,
+        "delivery": delivery_res,
+        "outbox_key": outbox_key,
+        "outbox_status": "dry_run" if req.dry_run else "simulated",
+    }
+
+
+@app.get("/api/outbox")
+def get_outbox_status(limit: int = Query(20, ge=1, le=100), _admin: Dict[str, Any] = Depends(require_admin)):
+    with db.connect() as conn:
+        return outbox.get_summary(conn, limit=limit)
 
 
 @app.post("/api/alerts/drafts/maintenance")

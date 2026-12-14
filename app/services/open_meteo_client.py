@@ -76,8 +76,6 @@ class OpenMeteoClient:
                             "time": times,
                             "river_discharge": discharges,
                             "river_discharge_median": discharges,
-                            "river_discharge_p25": [round(v * 0.9, 2) for v in discharges],
-                            "river_discharge_p75": [round(v * 1.1, 2) for v in discharges],
                         }
                     },
                 }

@@ -70,3 +70,98 @@ def test_launcher_never_overrides_production(monkeypatch):
     monkeypatch.setattr(demo, "load_dotenv", lambda: None)
     with pytest.raises(RuntimeError, match="disabled"):
         demo.main()
+
+
+def test_plaintext_phone_migration_and_reveal(tmp_path, monkeypatch):
+    from app.phones import reveal
+    from app.providers.mock_provider import MockProvider
+
+    monkeypatch.delenv("JALSANKET_PHONE_KEY", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("RENDER", raising=False)
+    db_path = tmp_path / "legacy_plain.db"
+    db = Database(db_path)
+    s = SubscriberService(db=db)
+    s.add_subscriber("Officer A", "+919876500001", "darakeswar_arambagh", "Arambagh")
+    MockProvider(db=db).send_alert("+919876500002", "Test", "en", "darakeswar_arambagh", "watch", "Arambagh")
+
+    with db.connect() as c:
+        assert not c.execute("SELECT phone FROM subscribers").fetchone()[0].startswith("siv1:")
+        assert not c.execute("SELECT recipient FROM alerts_log").fetchone()[0].startswith("siv1:")
+
+    monkeypatch.setenv("JALSANKET_PHONE_KEY", Fernet.generate_key().decode())
+    counts = db.migrate_plaintext_phones()
+    assert counts["subscribers_encrypted"] == 1
+    assert counts["alerts_log_encrypted"] == 1
+    with db.connect() as c:
+        raw_sub = c.execute("SELECT phone FROM subscribers").fetchone()[0]
+        raw_log = c.execute("SELECT recipient FROM alerts_log").fetchone()[0]
+    assert raw_sub.startswith("siv1:") and reveal(raw_sub, "directory") == "+919876500001"
+    assert raw_log.startswith("siv1:") and reveal(raw_log, "log") == "+919876500002"
+
+
+def test_outbox_dispatch_and_worker(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.main as main_mod
+    from app.sender import process_pending
+    from app.services.outbox import enqueue
+    from app.services.policy_service import PolicyService
+
+    isolated_db = Database(tmp_path / "api_outbox.db")
+    monkeypatch.setattr(main_mod, "db", isolated_db)
+    monkeypatch.setattr(main_mod, "policy_service", PolicyService(db=isolated_db))
+    monkeypatch.setattr(main_mod.mock_provider, "_db", isolated_db)
+
+    main_mod.auth_service.reset_rate_limits()
+    monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
+    monkeypatch.setenv("SUPERADMIN_WHITELIST_EMAILS", "superadmin@jalsanket.local")
+
+    texts = dict.fromkeys(("en", "bn", "hi", "bho", "mai"), "Flood watch notice")
+    draft = main_mod.policy_service.create_draft(
+        station_id="kosi_kursela",
+        village="Kursela-OutboxTest",
+        river="Kosi",
+        level="watch",
+        window_str="24-48 hrs",
+        rendered_by_lang=texts,
+        previews_viewed=list(texts.keys()),
+        created_by="admin@jalsanket.local",
+        actor_role="admin",
+    )
+    main_mod.policy_service.approve_draft(draft["draft_id"], "admin@jalsanket.local", "admin")
+
+    admin_tok = main_mod.auth_service.create_session_token("admin@jalsanket.local", role="admin")
+    super_tok = main_mod.auth_service.create_session_token("superadmin@jalsanket.local", role="superadmin")
+    client = TestClient(main_mod.app)
+
+    r_forbidden = client.post(
+        f"/api/alerts/drafts/{draft['draft_id']}/dispatch",
+        json={"recipient": "+919876543210", "language": "en", "dry_run": True},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert r_forbidden.status_code == 403
+
+    r_ok = client.post(
+        f"/api/alerts/drafts/{draft['draft_id']}/dispatch",
+        json={"recipient": "+919876543210", "language": "en", "dry_run": False, "provider": "mock"},
+        headers={"Authorization": f"Bearer {super_tok}"},
+    )
+    assert r_ok.status_code == 200
+    body = r_ok.json()
+    assert body["outbox_status"] == "simulated"
+    assert body["outbox_key"] == f"draft:{draft['draft_id']}:en"
+
+    out_summary = client.get("/api/outbox", headers={"Authorization": f"Bearer {admin_tok}"})
+    assert out_summary.status_code == 200
+    assert out_summary.json()["counts"]["simulated"] >= 1
+
+    # Also test decoupled worker pass cleanly on isolated DB
+    w_db = Database(tmp_path / "worker.db")
+    wps = PolicyService(w_db)
+    wd = wps.create_draft("kosi_kursela", "Kursela-W", "Kosi", "watch", "24-48 hrs", texts, list(texts), "a@j.local", "admin")
+    wps.approve_draft(wd["draft_id"], "a@j.local", "admin")
+    with w_db.connect() as c:
+        enqueue(c, [f"draft:{wd['draft_id']}:hi"])
+    stats = process_pending(w_db, limit=10)
+    assert stats["simulated"] == 1
+    assert client.get("/api/status").json()["copernicus_connector"]["licence"].startswith("CC-BY-4.0")
