@@ -10,7 +10,10 @@ let currentStationId = null;
 let currentMode = "live"; // "live" or "replay"
 let currentAuth = { authenticated: false, email: null, role: "public" };
 let lastAlertLevelByStation = {};
+let forecastSummaryByStation = {};
 let lastForecastData = null;
+let quickReplayBaseDate = "2024-09-16";
+let _quickReplayTimer = null;
 let currentUiLang = "en";
 let hydrographChart = null;
 let leafletMap = null;
@@ -82,9 +85,10 @@ async function getFallbackSnapshot() {
   return null;
 }
 
-async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
+async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = null) {
+  const effectiveTimeout = timeoutMs ?? (fallbackBuilder ? 4500 : 15000);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), effectiveTimeout);
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     clearTimeout(timer);
@@ -128,8 +132,9 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
 function ensureLeafletLoaded() {
   if (!leafletLoadingPromise) {
     leafletLoadingPromise = (async () => {
-      if (!document.querySelector('link[href*="/static/assets/leaflet/leaflet.css"]')) {
-        await new Promise((resolve) => {
+      const cssPromise = document.querySelector('link[href*="/static/assets/leaflet/leaflet.css"]')
+        ? Promise.resolve()
+        : new Promise((resolve) => {
           const css = document.createElement("link");
           css.rel = "stylesheet";
           css.href = "/static/assets/leaflet/leaflet.css";
@@ -137,17 +142,21 @@ function ensureLeafletLoaded() {
           css.onerror = resolve;
           document.head.appendChild(css);
         });
-      }
-      if (!window.L) {
-        await new Promise((resolve, reject) => {
+      const jsPromise = window.L
+        ? Promise.resolve()
+        : new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "/static/assets/leaflet/leaflet.js";
           script.onload = resolve;
           script.onerror = reject;
           document.head.appendChild(script);
         });
-      }
-      await initMap();
+      const geoPromise = fetch("/static/data/regional-map.json").then((r) => {
+        if (!r.ok) throw new Error("Regional geography unavailable");
+        return r.json();
+      });
+      const [, , geography] = await Promise.all([cssPromise, jsPromise, geoPromise]);
+      await initMap(geography);
     })().catch(() => {
       const label = document.getElementById("map-source");
       if (label) label.textContent = "Map unavailable. Select a station from the river list.";
@@ -251,6 +260,10 @@ const I18N = {
     tabAlerts: "Village Alerts (SMS)",
     tabLearn: "Learn & Guides",
     tabInfo: "Accuracy & Info",
+    tabShortStatus: "Status",
+    tabShortAlerts: "Alerts",
+    tabShortLearn: "Learn",
+    tabShortInfo: "About",
     pickRiverHeading: "1. Choose your river / area",
     myVillageLabel: "My area near river (saved on device):",
     btnShareStatus: "Share Status",
@@ -370,6 +383,12 @@ const I18N = {
     day1Label: "Tomorrow (Day 1)",
     day2Label: "Day 2",
     day3Label: "Day 3",
+    replayDay1: "Replay day 1",
+    replayDay2: "Replay day 2",
+    replayDay3: "Replay day 3",
+    snapDay1: "Snapshot +1d",
+    snapDay2: "Snapshot +2d",
+    snapDay3: "Snapshot +3d",
     rainLabel: "Rain",
     flowLabel: "River flow",
     mmUnit: "mm",
@@ -417,6 +436,10 @@ const I18N = {
     tabAlerts: "गाँव संदेश (SMS)",
     tabLearn: "सीखें और मदद",
     tabInfo: "भरोसा और जानकारी",
+    tabShortStatus: "स्थिति",
+    tabShortAlerts: "संदेश",
+    tabShortLearn: "सीखें",
+    tabShortInfo: "जानकारी",
     pickRiverHeading: "1. अपनी नदी / इलाका चुनें",
     myVillageLabel: "नदी के पास मेरा इलाका (फ़ोन में सहेजा गया):",
     btnShareStatus: "स्थिति साझा करें",
@@ -536,6 +559,12 @@ const I18N = {
     day1Label: "कल (पहला दिन)",
     day2Label: "परसों (दूसरा दिन)",
     day3Label: "तीसरा दिन",
+    replayDay1: "रीप्ले दिन 1",
+    replayDay2: "रीप्ले दिन 2",
+    replayDay3: "रीप्ले दिन 3",
+    snapDay1: "संग्रह दिन 1",
+    snapDay2: "संग्रह दिन 2",
+    snapDay3: "संग्रह दिन 3",
     rainLabel: "बारिश",
     flowLabel: "बहाव",
     mmUnit: "मिमी",
@@ -583,6 +612,10 @@ const I18N = {
     tabAlerts: "গ্রামের বার্তা (SMS)",
     tabLearn: "জানুন ও সহায়তা",
     tabInfo: "তথ্য ও ভরসা",
+    tabShortStatus: "অবস্থা",
+    tabShortAlerts: "বার্তা",
+    tabShortLearn: "জানুন",
+    tabShortInfo: "তথ্য",
     pickRiverHeading: "১. আপনার নদী / এলাকা বেছে নিন",
     myVillageLabel: "নদীর কাছে আমার এলাকা (ডিভাইসে সংরক্ষিত):",
     btnShareStatus: "অবস্থা শেয়ার করুন",
@@ -702,6 +735,12 @@ const I18N = {
     day1Label: "আগামীকাল (দিন ১)",
     day2Label: "পরশু (দিন ২)",
     day3Label: "তৃতীয় দিন",
+    replayDay1: "রিপ্লে দিন ১",
+    replayDay2: "রিপ্লে দিন ২",
+    replayDay3: "রিপ্লে দিন ৩",
+    snapDay1: "সংগ্রহ দিন ১",
+    snapDay2: "সংগ্রহ দিন ২",
+    snapDay3: "সংগ্রহ দিন ৩",
     rainLabel: "বৃষ্টি",
     flowLabel: "জলপ্রবাহ",
     mmUnit: "মিমি",
@@ -754,6 +793,14 @@ function buildLocalizedWindowText(rawWindow) {
   return rawWindow || "No flood expected in next 72 hours";
 }
 
+function resolveRunState(data) {
+  if (!data) return "stale";
+  if (data.mode === "replay") return "replay";
+  if (appConfigData?.demo_mode || location.pathname === "/demo" || data.open_meteo_status?.is_seeded_archive) return "demo_replay";
+  if (data.is_live_data) return "live";
+  return "stale";
+}
+
 function buildPlainExplanation(data) {
   const alert = data.alert || {};
   const level = alert.level || "NORMAL";
@@ -761,43 +808,50 @@ function buildPlainExplanation(data) {
   const th = data.thresholds || {};
   const river = locRiverName(data.station?.river);
   const win = buildLocalizedWindowText(alert.expected_window);
+  const stateKind = resolveRunState(data);
+  const dateTag = data.asof_date || data.data_as_of || "";
+  const statePrefix = stateKind === "replay"
+    ? `[Replay ${dateTag}] `
+    : (stateKind === "demo_replay"
+      ? `[Replay demo · ${dateTag}] `
+      : (stateKind === "stale" ? `[Cached snapshot · ${dateTag}] ` : ""));
 
   if (currentUiLang === "hi") {
     if (level === "DANGER") {
-      return `${river} नदी में पानी खतरे के स्तर (${Math.round(th.danger || 0)} m³/s) से ऊपर (${peak} m³/s) जाने का अनुमान है (${win})। तुरंत स्थानीय प्रशासन की सलाह मानें।`;
+      return `${statePrefix}${river} नदी में पानी खतरे के स्तर (${Math.round(th.danger || 0)} m³/s) से ऊपर (${peak} m³/s) जाने का अनुमान है (${win})। तुरंत स्थानीय प्रशासन की सलाह मानें।`;
     }
     if (level === "WARNING") {
-      return `${river} नदी में पानी चेतावनी स्तर (${Math.round(th.warning || 0)} m³/s) से ऊपर (${peak} m³/s) पहुंच सकता है (${win})। परिवार, बुजुर्गों और मवेशियों को सुरक्षित रखने की तैयारी करें।`;
+      return `${statePrefix}${river} नदी में पानी चेतावनी स्तर (${Math.round(th.warning || 0)} m³/s) से ऊपर (${peak} m³/s) पहुंच सकता है (${win})। परिवार, बुजुर्गों और मवेशियों को सुरक्षित रखने की तैयारी करें।`;
     }
     if (level === "WATCH") {
-      return `${river} नदी में पानी बढ़कर निगरानी स्तर (${Math.round(th.watch || 0)} m³/s) तक पहुंच सकता है (${win})। मवेशी व जरूरी कागजात सुरक्षित रखें।`;
+      return `${statePrefix}${river} नदी में पानी बढ़कर निगरानी स्तर (${Math.round(th.watch || 0)} m³/s) तक पहुंच सकता है (${win})। मवेशी व जरूरी कागजात सुरक्षित रखें।`;
     }
-    return `अगले 3 दिनों में ${river} नदी सुरक्षित स्तर पर रहने की संभावना है (अधिकतम अनुमान ${peak} m³/s, जबकि सतर्कता सीमा ${Math.round(th.watch || 0)} m³/s है)। अभी बाढ़ का खतरा नहीं दिख रहा।`;
+    return `${statePrefix}${river} नदी में इस अवधि में बाढ़ का खतरा नहीं दिख रहा (अधिकतम अनुमान ${peak} m³/s, सतर्कता सीमा ${Math.round(th.watch || 0)} m³/s)।`;
   }
 
   if (currentUiLang === "bn") {
     if (level === "DANGER") {
-      return `${river} নদীর জল বিপদসীমা (${Math.round(th.danger || 0)} m³/s) ছাড়িয়ে ${peak} m³/s হতে পারে (${win})। দ্রুত স্থানীয় প্রশাসনের নির্দেশ মেনে উঁচু স্থানে যান।`;
+      return `${statePrefix}${river} নদীর জল বিপদসীমা (${Math.round(th.danger || 0)} m³/s) ছাড়িয়ে ${peak} m³/s হতে পারে (${win})। দ্রুত স্থানীয় প্রশাসনের নির্দেশ মেনে উঁচু স্থানে যান।`;
     }
     if (level === "WARNING") {
-      return `${river} নদীর জল সতর্কতা সীমা (${Math.round(th.warning || 0)} m³/s) পার করে ${peak} m³/s হতে পারে (${win})। শিশু, প্রবীণ ও গবাদিপশু নিরাপদে সরানোর প্রস্তুতি নিন।`;
+      return `${statePrefix}${river} নদীর জল সতর্কতা সীমা (${Math.round(th.warning || 0)} m³/s) পার করে ${peak} m³/s হতে পারে (${win})। শিশু, প্রবীণ ও গবাদিপশু নিরাপদে সরানোর প্রস্তুতি নিন।`;
     }
     if (level === "WATCH") {
-      return `${river} নদীর জল বাড়ছে এবং নজরদারি সীমায় (${Math.round(th.watch || 0)} m³/s) পৌঁছাতে পারে (${win})। পশু ও জরুরি কাগজ নিরাপদে রাখুন।`;
+      return `${statePrefix}${river} নদীর জল বাড়ছে এবং নজরদারি সীমায় (${Math.round(th.watch || 0)} m³/s) পৌঁছাতে পারে (${win})। পশু ও জরুরি কাগজ নিরাপদে রাখুন।`;
     }
-    return `আগামী ৩ দিন ${river} নদীর জল স্বাভাবিক থাকার সম্ভাবনা (সর্বোচ্চ অনুমান ${peak} m³/s, নজরদারি সীমা ${Math.round(th.watch || 0)} m³/s)। আপাতত বন্যার ঝুঁকি নেই।`;
+    return `${statePrefix}${river} নদীর জল এই সময়ে স্বাভাবিক সীমার মধ্যে (সর্বোচ্চ অনুমান ${peak} m³/s, নজরদারি সীমা ${Math.round(th.watch || 0)} m³/s)।`;
   }
 
   if (level === "DANGER") {
-    return `${river} river is projected to reach ${peak} m³/s, above the severe flood Danger level (${Math.round(th.danger || 0)} m³/s) ${win.toLowerCase()}. Follow local authorities immediately.`;
+    return `${statePrefix}${river} river reaches ${peak} m³/s, above severe Danger level (${Math.round(th.danger || 0)} m³/s) ${win.toLowerCase()}. Follow local authorities immediately.`;
   }
   if (level === "WARNING") {
-    return `${river} river is projected to reach ${peak} m³/s, above the flood Warning level (${Math.round(th.warning || 0)} m³/s) ${win.toLowerCase()}. Prepare to move vulnerable family members and livestock.`;
+    return `${statePrefix}${river} river reaches ${peak} m³/s, above Warning level (${Math.round(th.warning || 0)} m³/s) ${win.toLowerCase()}. Prepare to move vulnerable family members and livestock.`;
   }
   if (level === "WATCH") {
-    return `${river} river may rise to ${peak} m³/s (above Watch level ${Math.round(th.watch || 0)} m³/s) ${win.toLowerCase()}. Keep livestock and documents ready.`;
+    return `${statePrefix}${river} river may rise to ${peak} m³/s (above Watch level ${Math.round(th.watch || 0)} m³/s) ${win.toLowerCase()}. Keep livestock and documents ready.`;
   }
-  return `No flood is expected in ${river} over the next 3 days (peak estimate ${peak} m³/s, below Watch level ${Math.round(th.watch || 0)} m³/s).`;
+  return `${statePrefix}${river} peak estimate is ${peak} m³/s (below Watch level ${Math.round(th.watch || 0)} m³/s).`;
 }
 
 function buildPlainTips(level) {
@@ -985,6 +1039,29 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   setupAlertComposer();
   setupPilotPrepSheet();
+  setupQuickReplaySlider();
+  setupGovernanceCsvTools();
+
+  const prefBtn = document.getElementById("btn-toggle-display-prefs");
+  const prefBox = document.getElementById("utility-display-controls");
+  if (prefBtn && prefBox) {
+    prefBtn.addEventListener("click", () => {
+      const open = prefBox.classList.toggle("open");
+      prefBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  document.getElementById("btn-open-map-quick")?.addEventListener("click", () => {
+    const mapDet = document.getElementById("map-details");
+    if (mapDet) {
+      mapDet.open = true;
+      mapDet.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  document.getElementById("review-panel")?.addEventListener("toggle", (ev) => {
+    if (ev.target.open) loadOutboxSummary();
+  });
 
   const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 450));
   scheduleIdle(runDeferredDashboardLoads);
@@ -1278,11 +1355,14 @@ function applyAuthUIState() {
   const isAdmin = isAuth && (role === "admin" || role === "superadmin");
 
   const panel = document.getElementById("pilot-panel");
+  const govTools = document.getElementById("governance-tools-panel");
   panel.hidden = !isAdmin;
   document.getElementById("review-panel").hidden = !isAdmin;
+  if (govTools) govTools.hidden = !isAdmin;
   if (!isAdmin) clearDrill();
   if (!isAdmin) {
     panel.open = false;
+    if (govTools) govTools.open = false;
     document.getElementById("pilot-form").reset();
     document.getElementById("pilot-results").textContent = "";
   }
@@ -1376,15 +1456,18 @@ async function logoutOperator() {
 
 // 3. Map Initialization (lazy-loaded on accordion open)
 // Local geography is independent of external street tile availability.
-async function initMap() {
+async function initMap(prefetchedGeo = null) {
   const container = document.getElementById("leaflet-map");
   const label = document.getElementById("map-source");
   const streets = document.getElementById("map-streets");
   const local = document.getElementById("map-regional");
   if (!window.L) throw new Error("Leaflet unavailable");
-  const response = await fetch("/static/data/regional-map.json");
-  if (!response.ok) throw new Error("Regional geography unavailable");
-  const geography = await response.json();
+  let geography = prefetchedGeo;
+  if (!geography) {
+    const response = await fetch("/static/data/regional-map.json");
+    if (!response.ok) throw new Error("Regional geography unavailable");
+    geography = await response.json();
+  }
   leafletMap = L.map(container, {
     center: [24.2, 86.8], zoom: 6, minZoom: 6, maxZoom: 10,
     zoomSnap: 0.25, maxBounds: [[17, 79], [31, 95]], scrollWheelZoom: false
@@ -1613,15 +1696,87 @@ function populateStationSelects() {
   }
 }
 
+function buildMiniBarsHtml(stationId) {
+  const sum = forecastSummaryByStation[stationId];
+  if (!sum || !sum.bars || !sum.bars.length) {
+    return '<span class="mini-bar-strip" aria-hidden="true"><span class="mini-bar mini-bar-archive" style="height:6px;"></span><span class="mini-bar mini-bar-archive" style="height:6px;"></span><span class="mini-bar mini-bar-archive" style="height:6px;"></span></span>';
+  }
+  const watch = Math.max(1, Number(sum.thresholds?.watch || 500));
+  const barsHtml = sum.bars.slice(0, 3).map((b) => {
+    const flow = Number(b.flow || 0);
+    const pct = Math.max(18, Math.min(100, Math.round((flow / (watch * 1.4)) * 100)));
+    const cls = b.level === "DANGER" ? "mini-bar-danger"
+      : (b.level === "WARNING" ? "mini-bar-warning"
+        : (b.level === "WATCH" ? "mini-bar-watch" : (sum.stateKind === "stale" ? "mini-bar-archive" : "")));
+    return `<span class="mini-bar ${cls}" style="height:${pct}%;" title="${escapeHtml(b.date || "")}: ${Math.round(flow)} m³/s"></span>`;
+  }).join("");
+  return `<span class="mini-bar-strip" aria-label="3-day flow strip">${barsHtml}</span>`;
+}
+
+function renderMiniBasinStrip() {
+  const host = document.getElementById("mini-basin-strip");
+  if (!host || !stationsData.length) return;
+  const coords = {
+    gandak_hajipur: { x: 96, y: 18, label: "Gandak" },
+    kosi_kursela: { x: 184, y: 18, label: "Kosi" },
+    darakeswar_arambagh: { x: 244, y: 39, label: "Darakeswar" },
+    damodar_udaynarayanpur: { x: 288, y: 42, label: "Damodar" }
+  };
+  const colorFor = (lvl, kind) => {
+    if (kind === "stale" || lvl === "UNAVAILABLE") return "#64748b";
+    if (lvl === "DANGER") return "#ef4444";
+    if (lvl === "WARNING") return "#f97316";
+    if (lvl === "WATCH") return "#f59e0b";
+    return kind === "demo_replay" || kind === "replay" ? "#0b5cad" : "#10b981";
+  };
+  const dots = stationsData.map((st) => {
+    const pos = coords[st.id] || { x: 60, y: 28, label: st.river };
+    const sum = forecastSummaryByStation[st.id];
+    const fill = colorFor(lastAlertLevelByStation[st.id] || "UNAVAILABLE", sum?.stateKind);
+    const active = st.id === currentStationId;
+    return `<g style="cursor:pointer;" onclick="selectStationFromMap('${st.id}')">
+      <circle cx="${pos.x}" cy="${pos.y}" r="${active ? 7 : 5}" fill="${fill}" stroke="${active ? "#0B3D6E" : "#ffffff"}" stroke-width="${active ? 2.5 : 1.5}"></circle>
+      <text x="${pos.x + 9}" y="${pos.y + 4}" font-size="10" fill="currentColor" font-weight="${active ? "700" : "500"}">${escapeHtml(locRiverName(st.river))}</text>
+    </g>`;
+  }).join("");
+  host.innerHTML = `
+    <div style="font-size:12px;color:var(--color-text-secondary);"><strong>4 Basins (Bihar &amp; WB):</strong> Tap any river dot</div>
+    <svg class="mini-basin-svg" viewBox="0 0 360 54" role="img" aria-label="Schematic positions of Gandak, Kosi, Darakeswar and Damodar checkpoints">
+      <path d="M22 22 C85 16, 130 24, 195 22 C240 24, 270 36, 315 44" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="3 2"></path>
+      ${dots}
+    </svg>
+  `;
+}
+
 function renderStationCardsList() {
   const listContainer = document.getElementById("stations-list-container");
   if (!listContainer || !stationsData.length) return;
-  listContainer.innerHTML = "";
+  const existingCount = listContainer.querySelectorAll(".station-pick-card").length;
+  if (existingCount === stationsData.length) {
+    stationsData.forEach((st) => {
+      const btn = listContainer.querySelector(`[data-station-card="${st.id}"]`);
+      if (!btn) return;
+      btn.className = `station-pick-card${st.id === currentStationId ? " selected" : ""}`;
+      const sum = forecastSummaryByStation[st.id];
+      const currentLvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
+      applyBadgeStyle(btn.querySelector(`#card-badge-${st.id}`), currentLvl, sum?.stateKind);
+      const rightEl = btn.querySelector(".station-pick-right");
+      const oldStrip = rightEl?.querySelector(".mini-bar-strip");
+      if (rightEl && oldStrip) {
+        oldStrip.outerHTML = buildMiniBarsHtml(st.id);
+      }
+    });
+    renderMiniBasinStrip();
+    return;
+  }
 
+  listContainer.innerHTML = "";
   stationsData.forEach((st) => {
+    const sum = forecastSummaryByStation[st.id];
     const currentLvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.setAttribute("data-station-card", st.id);
     btn.className = `station-pick-card${st.id === currentStationId ? " selected" : ""}`;
 
     const fullName = locStationName(st);
@@ -1634,12 +1789,16 @@ function renderStationCardsList() {
         <div class="station-pick-name">${escapeHtml(titlePart)}</div>
         <div class="station-pick-sub">${escapeHtml(subPart)}</div>
       </div>
-      <span class="severity-tag severity-normal" id="card-badge-${st.id}"></span>
+      <div class="station-pick-right">
+        <span class="severity-tag severity-normal" id="card-badge-${st.id}"></span>
+        ${buildMiniBarsHtml(st.id)}
+      </div>
     `;
     btn.addEventListener("click", () => selectStation(st.id));
     listContainer.appendChild(btn);
-    applyBadgeStyle(btn.querySelector(`#card-badge-${st.id}`), currentLvl);
+    applyBadgeStyle(btn.querySelector(`#card-badge-${st.id}`), currentLvl, sum?.stateKind);
   });
+  renderMiniBasinStrip();
 }
 
 function buildMarkerPopupHtml(st) {
@@ -1740,6 +1899,30 @@ async function loadStations() {
   }
 }
 
+function cacheStationSummary(stationId, data) {
+  if (!stationId || !data) return;
+  const stateKind = resolveRunState(data);
+  const mlList = data.mode === "live" ? (data.jalsanket_ml_3d_forecast || []) : (data.predictions_1_to_3d || []);
+  const gfList = data.glofas_7d_forecast || [];
+  const th = data.thresholds || {};
+  const watchTh = Number(th.watch || 1000);
+  const warnTh = Number(th.warning || 2000);
+  const dangerTh = Number(th.danger || 3000);
+  const bars = [0, 1, 2].map((i) => {
+    const ml = mlList[i] || {};
+    const gf = gfList[i] || {};
+    const flow = Math.max(Number(ml.discharge_median_m3s ?? ml.pred_median_m3s ?? 0), Number(gf.median_m3s ?? 0));
+    let level = "NORMAL";
+    if (flow >= dangerTh) level = "DANGER";
+    else if (flow >= warnTh) level = "WARNING";
+    else if (flow >= watchTh) level = "WATCH";
+    return { date: ml.date || gf.date || "", flow, level };
+  });
+  const cardLvl = stateKind === "stale" ? "UNAVAILABLE" : (data.alert?.level || "NORMAL");
+  lastAlertLevelByStation[stationId] = cardLvl;
+  forecastSummaryByStation[stationId] = { stateKind, thresholds: th, bars, dataAsOf: data.asof_date || data.data_as_of || "" };
+}
+
 async function refreshAllStationsOverview() {
   const active = stationsData.find(s => s.id === currentStationId) || stationsData[0];
   if (active) {
@@ -1748,10 +1931,9 @@ async function refreshAllStationsOverview() {
         const fb = await getFallbackSnapshot();
         return fb?.live?.[active.id] || fb?.forecasts?.[active.id] || null;
       });
-      const lvl = data.is_live_data ? data.alert?.level : "UNAVAILABLE";
-      lastAlertLevelByStation[active.id] = lvl;
-      applyBadgeStyle(document.getElementById(`card-badge-${active.id}`), lvl);
-      updateMapMarker(active.id, lvl);
+      cacheStationSummary(active.id, data);
+      renderStationCardsList();
+      updateMapMarker(active.id, lastAlertLevelByStation[active.id]);
       updateAlertSummary(data);
       render3DayOutlook(data);
       if (document.getElementById("map-graph-details")?.open) renderHydrograph(data);
@@ -1770,10 +1952,9 @@ async function refreshAllStationsOverview() {
             const fb = await getFallbackSnapshot();
             return fb?.live?.[st.id] || fb?.forecasts?.[st.id] || null;
           });
-          const lvl = data.is_live_data ? data.alert?.level : "UNAVAILABLE";
-          lastAlertLevelByStation[st.id] = lvl;
-          applyBadgeStyle(document.getElementById(`card-badge-${st.id}`), lvl);
-          updateMapMarker(st.id, lvl);
+          cacheStationSummary(st.id, data);
+          renderStationCardsList();
+          updateMapMarker(st.id, lastAlertLevelByStation[st.id]);
         } catch (e) {
           console.warn(`Live status check failed for ${st.id}:`, e);
         }
@@ -1835,15 +2016,18 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
     );
     if (stationId !== currentStationId || mode !== currentMode) return;
 
+    cacheStationSummary(stationId, data);
+    renderStationCardsList();
     updateAlertSummary(data);
     render3DayOutlook(data);
     renderHydrograph(data);
     renderActionIntelligence(data);
+    updateQuickReplayReadout(data);
 
     if (mode === "replay" && data.top_peaks) {
       renderQuickPeaks(data.top_peaks);
     }
-    if (mode === "live") updateMapMarker(stationId, data.is_live_data ? data.alert?.level : "UNAVAILABLE");
+    updateMapMarker(stationId, lastAlertLevelByStation[stationId]);
   } catch (err) {
     if (mode === "live") updateMapMarker(stationId, "UNAVAILABLE");
     console.error("Failed to fetch forecast:", err);
@@ -1851,26 +2035,28 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
   }
 }
 
-function applyBadgeStyle(badgeEl, level) {
+function applyBadgeStyle(badgeEl, level, stateKind = null) {
   if (!badgeEl) return;
-  if (level === "UNAVAILABLE") {
-    badgeEl.className = "severity-tag";
-    badgeEl.textContent = currentUiLang === "hi" ? "पूर्वानुमान उपलब्ध नहीं" :
-      currentUiLang === "bn" ? "পূর্বাভাস পাওয়া যাচ্ছে না" : "Forecast unavailable";
+  const suffix = stateKind === "live" ? " · Live"
+    : (stateKind === "replay" || stateKind === "demo_replay" ? " · Replay" : "");
+  if (level === "UNAVAILABLE" || stateKind === "stale") {
+    badgeEl.className = "severity-tag severity-archive";
+    badgeEl.textContent = currentUiLang === "hi" ? "संग्रहीत (लाइव नहीं)" :
+      currentUiLang === "bn" ? "সংরক্ষিত (লাইভ নয়)" : "Stale · Not Live";
     return;
   }
   if (level === "DANGER") {
     badgeEl.className = "severity-tag severity-danger";
-    badgeEl.textContent = t("sevDanger");
+    badgeEl.textContent = t("sevDanger") + suffix;
   } else if (level === "WARNING") {
     badgeEl.className = "severity-tag severity-warning";
-    badgeEl.textContent = t("sevWarning");
+    badgeEl.textContent = t("sevWarning") + suffix;
   } else if (level === "WATCH") {
     badgeEl.className = "severity-tag severity-watch";
-    badgeEl.textContent = t("sevWatch");
+    badgeEl.textContent = t("sevWatch") + suffix;
   } else {
-    badgeEl.className = "severity-tag severity-normal";
-    badgeEl.textContent = t("sevNormal");
+    badgeEl.className = stateKind === "demo_replay" ? "severity-tag severity-archive" : "severity-tag severity-normal";
+    badgeEl.textContent = t("sevNormal") + suffix;
   }
 }
 
@@ -1882,9 +2068,14 @@ function render3DayOutlook(data) {
   const warnTh = th.warning || 2000;
   const dangerTh = th.danger || 3000;
 
+  const stateKind = resolveRunState(data);
   const mlList = data.mode === "live" ? (data.jalsanket_ml_3d_forecast || []) : (data.predictions_1_to_3d || []);
   const gfList = data.glofas_7d_forecast || [];
-  const dayNames = [t("day1Label"), t("day2Label"), t("day3Label")];
+  const dayNames = (stateKind === "replay" || stateKind === "demo_replay")
+    ? [t("replayDay1"), t("replayDay2"), t("replayDay3")]
+    : (stateKind === "stale"
+      ? [t("snapDay1"), t("snapDay2"), t("snapDay3")]
+      : [t("day1Label"), t("day2Label"), t("day3Label")]);
 
   container.innerHTML = "";
   for (let i = 0; i < 3; i++) {
@@ -1907,10 +2098,10 @@ function render3DayOutlook(data) {
 
     card.innerHTML = `
       <div class="outlook-day-title">${dayNames[i]}${dateStr ? ` <small style="font-weight:400;color:var(--color-text-secondary);">(${dateStr})</small>` : ""}</div>
-      <span class="severity-tag severity-${dayLvl.toLowerCase()}"></span>
+      <span class="severity-tag severity-normal"></span>
       <div class="outlook-day-meta">${rainLine}${t("flowLabel")}: ${Math.round(maxFlow)} m³/s</div>
     `;
-    applyBadgeStyle(card.querySelector(".severity-tag"), dayLvl);
+    applyBadgeStyle(card.querySelector(".severity-tag"), stateKind === "stale" ? "UNAVAILABLE" : dayLvl, stateKind);
     container.appendChild(card);
   }
 }
@@ -1932,9 +2123,9 @@ function updateAlertSummary(data) {
       noticeBox.className = "gov-notice gov-notice-danger";
       noticeBox.style.display = "block";
       const endDt = feedStatus.archive_end_date || data.data_as_of || "—";
-      if (appConfigData.demo_mode || feedStatus.error?.startsWith("Offline demo mode")) {
+      if (appConfigData?.demo_mode || location.pathname === "/demo" || feedStatus.error?.startsWith("Offline demo mode")) {
         noticeBox.className = "gov-notice";
-        noticeText.textContent = t("demoArchive").replace("{date}", endDt);
+        noticeText.textContent = `Offline demonstration (Replay demo, data from ${endDt}). Live data requests are switched off.`;
       } else if (currentUiLang === "hi") {
         noticeText.textContent = `इंटरनेट / Open-Meteo अभी उपलब्ध नहीं है, इसलिए ${endDt} तक का पुराना संग्रहीत डेटा दिखाया जा रहा है (यह आज की लाइव स्थिति नहीं है)।`;
       } else if (currentUiLang === "bn") {
@@ -1986,6 +2177,7 @@ function updateAlertSummary(data) {
 
   const alert = data.alert || {};
   const level = alert.level || "NORMAL";
+  const stateKind = resolveRunState(data);
   const badge = document.getElementById("asb-level-badge");
   const cardBanner = document.getElementById("alert-summary-banner");
   const risingPill = document.getElementById("asb-rising-pill");
@@ -1995,7 +2187,7 @@ function updateAlertSummary(data) {
   else if (level === "WARNING") cardBanner.classList.add("alert-warning");
   else if (level === "WATCH") cardBanner.classList.add("alert-watch");
 
-  applyBadgeStyle(badge, historical ? "UNAVAILABLE" : level);
+  applyBadgeStyle(badge, stateKind === "stale" ? "UNAVAILABLE" : level, stateKind);
   risingPill.style.display = alert.is_rising_fast ? "inline-block" : "none";
 
   document.getElementById("asb-station-title").textContent = locStationName(data.station);
@@ -2035,7 +2227,7 @@ function updateAlertSummary(data) {
     });
   }
 
-  applyBadgeStyle(document.getElementById(`card-badge-${data.station?.id}`), level);
+  applyBadgeStyle(document.getElementById(`card-badge-${data.station?.id}`), stateKind === "stale" ? "UNAVAILABLE" : level, stateKind);
 }
 
 function renderActionIntelligence(data) {
@@ -3314,11 +3506,24 @@ async function loadClaimsSummary() {
 function renderSourcesSideBySide(data) {
   const grid = document.getElementById("sources-side-grid");
   const disagreeBox = document.getElementById("sources-disagreement-banner");
-  const sc = data.sources_comparison;
+  let sc = data.sources_comparison;
   if (!grid) return;
   grid.replaceChildren();
   if (disagreeBox) disagreeBox.style.display = "none";
-  if (!sc) return;
+  if (!sc) {
+    const mlPeak = Math.max(0, ...(data.jalsanket_ml_3d_forecast || []).map(x => Number(x.discharge_median_m3s || 0)));
+    const gfPeak = Math.max(0, ...(data.glofas_7d_forecast || []).map(x => Number(x.median_m3s || 0)));
+    sc = {
+      sources_disagree: false,
+      jalsanket: { label: "JalSanket 1–3d Modelled Outlook", level: data.alert?.level || "NORMAL", peak_m3s: Math.round(mlPeak), data_kind: "Cached model summary." },
+      glofas: { label: "Copernicus GloFAS 1–3d Forecast", level: data.alert?.level || "NORMAL", peak_m3s: gfPeak ? Math.round(gfPeak) : null, data_kind: "Cached GloFAS outlook." },
+      official_bulletin: {
+        label: "Official CWC & State Bulletins",
+        status_text: "Check the official portals for gauge heights and warnings.",
+        links: [{ name: "CWC Flood Portal", url: "https://ffs.india-water.gov.in/" }, { name: "NDMA SACHET", url: "https://sachet.ndma.gov.in/" }]
+      }
+    };
+  }
 
   if (disagreeBox) {
     if (sc.sources_disagree) {
@@ -3584,5 +3789,134 @@ drillAction(drill("preview"), async () => {
     drill("save").hidden = true;
     drill("texts").replaceChildren();
     await loadDrafts();
+    await loadOutboxSummary();
   });
 });
+
+function shiftIsoDate(isoDate, deltaDays) {
+  const parts = String(isoDate || "2024-09-16").split("-").map(Number);
+  const dt = new Date(Date.UTC(parts[0], (parts[1] || 1) - 1, (parts[2] || 1) + Number(deltaDays || 0)));
+  return dt.toISOString().slice(0, 10);
+}
+
+function updateQuickReplayReadout(data) {
+  const alertBox = document.getElementById("quick-replay-alert");
+  const exitBtn = document.getElementById("btn-exit-quick-replay");
+  const dateLabel = document.getElementById("quick-replay-date-label");
+  if (!alertBox || !dateLabel) return;
+  if (data.mode !== "replay") {
+    alertBox.style.display = "none";
+    if (exitBtn) exitBtn.hidden = true;
+    return;
+  }
+  if (exitBtn) exitBtn.hidden = false;
+  const lvl = data.alert?.level || "NORMAL";
+  const peak = data.alert?.peak_forecast_m3s ?? "-";
+  dateLabel.textContent = `${data.asof_date} · ${locRiverName(data.station?.river)} (${lvl}, ${peak} m³/s)`;
+  const village = data.station?.villages?.[0] || "Village";
+  const river = locRiverName(data.station?.river);
+  const msg = lvl === "NORMAL"
+    ? `Replay ${data.asof_date}: ${river} forecast peak ${peak} m³/s — below Watch threshold (no village alert sent).`
+    : `Draft ${lvl} Alert (${village}): ${river} forecast reaches ${peak} m³/s in replay ${data.asof_date}. Dial 112 in emergency.`;
+  alertBox.className = lvl === "DANGER" ? "gov-notice gov-notice-danger"
+    : (lvl === "WARNING" || lvl === "WATCH" ? "gov-notice gov-notice-warning" : "gov-notice");
+  alertBox.textContent = msg;
+  alertBox.style.display = "block";
+}
+
+function setupQuickReplaySlider() {
+  const slider = document.getElementById("quick-replay-slider");
+  const exitBtn = document.getElementById("btn-exit-quick-replay");
+  const presets = document.getElementById("quick-replay-presets");
+  if (!slider) return;
+
+  function triggerSliderReplay() {
+    const asof = shiftIsoDate(quickReplayBaseDate, slider.value);
+    const stId = currentStationId || stationsData[0]?.id;
+    const picker = document.getElementById("replay-date-picker");
+    if (picker) picker.value = asof;
+    currentMode = "replay";
+    const btnLive = document.getElementById("btn-mode-live");
+    const btnReplay = document.getElementById("btn-mode-replay");
+    const hindcastPanel = document.getElementById("hindcast-controls-panel");
+    if (btnLive && btnReplay && hindcastPanel) {
+      btnReplay.className = "btn-gov-primary btn-gov-sm";
+      btnLive.className = "btn-gov-outline btn-gov-sm";
+      hindcastPanel.style.display = "block";
+    }
+    clearTimeout(_quickReplayTimer);
+    _quickReplayTimer = setTimeout(() => {
+      if (stId) loadStationForecast(stId, "replay", asof);
+    }, 120);
+  }
+
+  presets?.querySelectorAll("button[data-preset-station]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stId = btn.getAttribute("data-preset-station");
+      const dt = btn.getAttribute("data-preset-date");
+      if (stId) currentStationId = stId;
+      if (dt) quickReplayBaseDate = dt;
+      slider.value = "-1";
+      renderStationCardsList();
+      triggerSliderReplay();
+    });
+  });
+
+  slider.addEventListener("input", triggerSliderReplay);
+  exitBtn?.addEventListener("click", () => {
+    clearTimeout(_quickReplayTimer);
+    switchMode("live");
+  });
+}
+
+async function loadOutboxSummary() {
+  const el = document.getElementById("drill-outbox-summary");
+  if (!el || !currentAuth.authenticated) return;
+  try {
+    const res = await fetch("/api/outbox?limit=5");
+    if (!res.ok) return;
+    const data = await res.json();
+    const c = data.counts || {};
+    el.textContent = `Outbox queue: ${c.pending ?? 0} pending · ${c.leased ?? 0} leased · ${c.simulated ?? 0} simulated · ${c.failed ?? 0} failed`;
+  } catch {
+    el.textContent = "Outbox queue status unavailable.";
+  }
+}
+
+function setupGovernanceCsvTools() {
+  const statusEl = document.getElementById("gov-tools-status");
+  document.getElementById("btn-import-lgd")?.addEventListener("click", async () => {
+    const csv_text = document.getElementById("gov-lgd-csv")?.value.trim();
+    if (!csv_text || !statusEl) return;
+    try {
+      const res = await apiFetch("/api/villages/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csv_text, replace_placeholders: true })
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.detail || "LGD import failed");
+      statusEl.textContent = `LGD import: ${body.imported} villages imported (${body.skipped} skipped).`;
+      await loadStations();
+    } catch (e) {
+      statusEl.textContent = e.message;
+    }
+  });
+  document.getElementById("btn-import-obs")?.addEventListener("click", async () => {
+    const csv_text = document.getElementById("gov-obs-csv")?.value.trim();
+    if (!csv_text || !statusEl) return;
+    try {
+      const res = await apiFetch("/api/observed/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csv_text })
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.detail || "Observed CSV import failed");
+      statusEl.textContent = `Observed gauges: ${body.inserted_or_updated} rows stored (${body.skipped} skipped).`;
+      await loadTrackRecord();
+    } catch (e) {
+      statusEl.textContent = e.message;
+    }
+  });
+}

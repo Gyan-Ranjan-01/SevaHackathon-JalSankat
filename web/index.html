@@ -10,42 +10,45 @@
   <link rel="icon" type="image/png" href="/static/assets/icon-192.png">
 
   <!-- UX4G / GIGW Inspired Stylesheet -->
-  <link rel="stylesheet" href="/static/css/styles.css?v=v3map">
+  <link rel="stylesheet" href="/static/css/styles.css?v=v3ui">
 </head>
 <body>
   <a href="#main-content" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
 
-  <!-- Utility Bar -->
+  <!-- Utility Bar (Single compact row on mobile; expandable display preferences) -->
   <div class="utility-bar" role="region" aria-label="Language, accessibility, and emergency tools">
     <div class="utility-bar-inner">
       <div class="utility-left">
-        <label for="ui-lang-select" style="display:inline-flex;align-items:center;gap:6px;">
-          <strong data-i18n="uiLangLabel">Language:</strong>
+        <label for="ui-lang-select" style="display:inline-flex;align-items:center;gap:4px;">
+          <strong class="nav-desktop-only" data-i18n="uiLangLabel">Language:</strong>
           <select id="ui-lang-select" class="utility-select" aria-label="Select UI Language">
-            <option value="en" selected>English</option>
-            <option value="hi">हिन्दी (Hindi)</option>
-            <option value="bn">বাংলা (Bengali)</option>
+            <option value="en" selected>EN</option>
+            <option value="hi">हिन्दी</option>
+            <option value="bn">বাংলা</option>
           </select>
         </label>
-        <div class="text-size-group" role="group" aria-label="Theme">
-          <span data-i18n="themeLabel">Theme:</span>
-          <button type="button" class="text-size-btn active" data-theme-choice="light" aria-pressed="true" data-i18n="themeLight">Light</button>
-          <button type="button" class="text-size-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
-        </div>
-        <div class="text-size-group" role="group" aria-label="Text size">
-          <span data-i18n="textSizeLabel">Text:</span>
-          <button type="button" class="text-size-btn" data-size="14" aria-label="A- decrease text size">A-</button>
-          <button type="button" class="text-size-btn active" data-size="16" aria-label="A default text size">A</button>
-          <button type="button" class="text-size-btn" data-size="18" aria-label="A+ increase text size">A+</button>
+        <button type="button" class="utility-auth-btn mobile-only-btn" id="btn-toggle-display-prefs" aria-expanded="false" aria-controls="utility-display-controls">Aa</button>
+        <div class="utility-display-controls" id="utility-display-controls">
+          <div class="text-size-group" role="group" aria-label="Theme">
+            <span data-i18n="themeLabel">Theme:</span>
+            <button type="button" class="text-size-btn active" data-theme-choice="light" aria-pressed="true" data-i18n="themeLight">Light</button>
+            <button type="button" class="text-size-btn" data-theme-choice="dark" aria-pressed="false" data-i18n="themeDark">Dark</button>
+          </div>
+          <div class="text-size-group" role="group" aria-label="Text size">
+            <span data-i18n="textSizeLabel">Text:</span>
+            <button type="button" class="text-size-btn" data-size="14" aria-label="A- decrease text size">A-</button>
+            <button type="button" class="text-size-btn active" data-size="16" aria-label="A default text size">A</button>
+            <button type="button" class="text-size-btn" data-size="18" aria-label="A+ increase text size">A+</button>
+          </div>
         </div>
       </div>
 
       <div class="utility-right">
-        <span id="auth-user-status">Public viewer</span>
+        <span id="auth-user-status" class="utility-status-compact">Viewer</span>
         <button type="button" class="utility-auth-btn" id="btn-auth-modal">
-          <span id="auth-pill-icon" aria-hidden="true"></span><span id="auth-pill-text">Operator sign in</span>
+          <span id="auth-pill-icon" aria-hidden="true"></span><span id="auth-pill-text">Sign in</span>
         </button>
-        <a href="tel:112" class="emergency-link" data-i18n="emergencyHelpline">Helpline: 112</a>
+        <a href="tel:112" class="emergency-link" data-i18n="emergencyHelpline">112</a>
       </div>
     </div>
   </div>
@@ -70,20 +73,24 @@
     </div>
   </header>
 
-  <!-- Simple 4-Tab Navigation -->
+  <!-- Responsive 4-Tab Navigation (Top bar on desktop, fixed 4-col bottom bar on mobile) -->
   <nav class="primary-nav" aria-label="Primary navigation">
     <div class="primary-nav-inner" role="tablist">
       <button type="button" class="tab-btn active" data-tab="status-screen" role="tab" aria-selected="true">
-        <span class="nav-txt-overview" data-i18n="tabStatus">Flood Status</span>
+        <span class="nav-txt-overview nav-desktop-only" data-i18n="tabStatus">Flood Status</span>
+        <span class="nav-mobile-only" data-i18n="tabShortStatus">Status</span>
       </button>
       <button type="button" class="tab-btn" data-tab="composer-screen" role="tab" aria-selected="false">
-        <span class="nav-txt-alerts" data-i18n="tabAlerts">Village Alerts (SMS)</span>
+        <span class="nav-txt-alerts nav-desktop-only" data-i18n="tabAlerts">Village Alerts (SMS)</span>
+        <span class="nav-mobile-only" data-i18n="tabShortAlerts">Alerts</span>
       </button>
       <button type="button" class="tab-btn" data-tab="learn-screen" role="tab" aria-selected="false">
-        <span class="nav-txt-learn" data-i18n="tabLearn">Learn &amp; Guides</span>
+        <span class="nav-txt-learn nav-desktop-only" data-i18n="tabLearn">Learn &amp; Guides</span>
+        <span class="nav-mobile-only" data-i18n="tabShortLearn">Learn</span>
       </button>
       <button type="button" class="tab-btn" data-tab="info-screen" role="tab" aria-selected="false">
-        <span class="nav-txt-about" data-i18n="tabInfo">Accuracy &amp; Info</span>
+        <span class="nav-txt-about nav-desktop-only" data-i18n="tabInfo">Accuracy &amp; Info</span>
+        <span class="nav-mobile-only" data-i18n="tabShortInfo">About</span>
       </button>
     </div>
   </nav>
@@ -103,12 +110,17 @@
 
     <!-- 1. SIMPLE FLOOD STATUS SCREEN (Combines River Picker + Clear Answer + 3-Day Outlook + Collapsible Technical Extras) -->
     <section id="status-screen" class="screen-section active">
-      <div class="gov-panel" style="margin-bottom: 16px;">
-        <h2 class="gov-panel-heading" data-i18n="pickRiverHeading">1. Choose your river / area</h2>
+      <div class="gov-panel" style="margin-bottom: 14px;">
+        <div class="panel-header-flex" style="margin-bottom:8px;">
+          <h2 class="gov-panel-heading" style="margin:0;" data-i18n="pickRiverHeading">1. Choose your river / area</h2>
+          <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-open-map-quick">Interactive map ↓</button>
+        </div>
         <div class="station-picker-grid" id="stations-list-container"></div>
-        <div style="margin-top: 12px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-          <label for="my-village-select" class="form-label" style="margin:0;font-size:14px;" data-i18n="myVillageLabel">My area near river (saved on device):</label>
-          <select id="my-village-select" class="form-control" style="max-width:260px;"></select>
+        <!-- Compact Inline Basin Locator Strip (visible without tapping) -->
+        <div id="mini-basin-strip" class="mini-basin-strip" aria-label="Quick river checkpoints strip"></div>
+        <div style="margin-top: 10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <label for="my-village-select" class="form-label" style="margin:0;font-size:13px;" data-i18n="myVillageLabel">My area near river (saved on device):</label>
+          <select id="my-village-select" class="form-control" style="max-width:240px;"></select>
           <span id="my-village-note" class="field-help" style="margin:0;">Refers to vicinity near the ~5 km river checkpoint — not a house-level inundation claim.</span>
         </div>
         <!-- Kept synced for deep-links/accessibility -->
@@ -145,10 +157,34 @@
         <div id="share-status-feedback" class="field-help" style="display:none;margin-top:6px;" aria-live="polite"></div>
       </div>
 
-      <!-- Simple 3-Day Forecast Cards (Tomorrow, Day 2, Day 3) -->
-      <h2 style="font-size:16px;color:var(--color-heading);margin-bottom:6px;" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
+      <!-- Simple 3-Day Forecast Cards -->
+      <h2 id="outlook-3day-heading" style="font-size:16px;color:var(--color-heading);margin-bottom:6px;" data-i18n="outlook3DayHeading">2. Next 3 days outlook</h2>
       <div class="outlook-3day-grid" id="outlook-3day-grid">
         <div class="outlook-day-card"><span class="field-help">Loading...</span></div>
+      </div>
+
+      <!-- Interactive Past Flood Replay Slider (visible on first screen) -->
+      <div class="gov-panel replay-slider-panel" id="quick-replay-panel" style="margin-bottom: 16px;">
+        <div class="panel-header-flex" style="margin-bottom:6px;">
+          <div>
+            <h2 class="gov-panel-heading" style="margin-bottom:2px;">3. Test Past Floods (Replay Slider)</h2>
+            <p class="field-help" style="margin:0;">Pick a historical flood and drag across days to see thresholds &amp; village alerts change live.</p>
+          </div>
+          <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-exit-quick-replay" hidden>Exit replay</button>
+        </div>
+        <div class="replay-preset-row" id="quick-replay-presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <button type="button" class="btn-gov-outline btn-gov-sm" data-preset-station="kosi_kursela" data-preset-date="2024-09-16">Kosi (Sep 2024)</button>
+          <button type="button" class="btn-gov-outline btn-gov-sm" data-preset-station="damodar_udaynarayanpur" data-preset-date="2024-09-18">Damodar (Sep 2024)</button>
+          <button type="button" class="btn-gov-outline btn-gov-sm" data-preset-station="gandak_hajipur" data-preset-date="2023-08-14">Gandak (Aug 2023)</button>
+          <button type="button" class="btn-gov-outline btn-gov-sm" data-preset-station="darakeswar_arambagh" data-preset-date="2016-07-26">Darakeswar (Jul 2016)</button>
+        </div>
+        <div class="replay-slider-controls">
+          <label for="quick-replay-slider" style="font-size:13px;font-weight:600;">
+            Flood window day: <span id="quick-replay-date-label">Pick a flood above or slide</span>
+          </label>
+          <input type="range" id="quick-replay-slider" min="-7" max="3" value="-2" step="1" aria-label="Slide across past flood days" style="width:100%;">
+        </div>
+        <div id="quick-replay-alert" class="gov-notice" style="display:none;margin-top:8px;margin-bottom:0;font-size:13px;"></div>
       </div>
 
       <!-- Sources Side by Side (Phase 0: JalSanket vs GloFAS vs Official CWC/State) -->
@@ -442,6 +478,7 @@
         <summary class="gov-accordion-summary">Approval drill · no public delivery</summary>
         <div class="gov-accordion-body">
           <p>Choose a station, village, severity and time window in the composer. Check every translation before creating a draft.</p>
+          <div id="drill-outbox-summary" class="field-help" style="margin-bottom:8px;">Outbox queue: loading...</div>
           <label>Source and issue date<input class="form-control" id="drill-source" maxlength="200"></label>
           <button type="button" class="btn-gov-outline" id="drill-preview">Preview five languages</button>
           <div id="drill-texts"></div>
@@ -449,6 +486,23 @@
           <button type="button" class="btn-gov-outline" id="drill-refresh">Refresh drafts</button>
           <p role="status" id="drill-status"></p>
           <div id="drill-drafts"></div>
+        </div>
+      </details>
+
+      <details class="gov-accordion" id="governance-tools-panel" hidden>
+        <summary class="gov-accordion-summary">Operator CSV imports (LGD villages &amp; CWC gauge readings)</summary>
+        <div class="gov-accordion-body">
+          <div class="form-row">
+            <label for="gov-lgd-csv" class="form-label">Import Official LGD Villages CSV (<code>lgd_code,state,district,block,gram_panchayat,village,station_id</code>)</label>
+            <textarea id="gov-lgd-csv" class="form-control" rows="2" placeholder="lgd_code,state,district,block,gram_panchayat,village,station_id"></textarea>
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-import-lgd" style="margin-top:6px;">Import LGD Villages</button>
+          </div>
+          <div class="form-row">
+            <label for="gov-obs-csv" class="form-label">Import Observed Gauge CSV (<code>station_id,date,discharge_m3s,stage_m,unit,quality_flag,source</code>)</label>
+            <textarea id="gov-obs-csv" class="form-control" rows="2" placeholder="station_id,date,discharge_m3s,stage_m,unit,quality_flag,source"></textarea>
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-import-obs" style="margin-top:6px;">Import Gauge Readings &amp; Score</button>
+          </div>
+          <p role="status" id="gov-tools-status" class="field-help"></p>
         </div>
       </details>
 
@@ -819,6 +873,6 @@
 
   <!-- Frontend Logic -->
   <script src="/static/js/learn_data.js?v=v2" defer></script>
-  <script src="/static/js/app.js?v=v3map" defer></script>
+  <script src="/static/js/app.js?v=v3ui" defer></script>
 </body>
 </html>

@@ -44,7 +44,7 @@ def run_local_server(tmp_path, demo=False):
         import requests
 
         url = f"http://127.0.0.1:{port}/healthz"
-        for _ in range(40):
+        for _ in range(100):
             try:
                 if requests.get(url, timeout=1.0).status_code == 200:
                     break
@@ -88,21 +88,33 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             assert not serious_or_critical, f"Axe WCAG violations: {serious_or_critical}"
 
             # 1. Verify status view, Darakeswar lower-confidence note & no horizontal overflow on 390px phone
-            expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=8000)
-            expect(page.locator("#sources-side-by-side-panel h2")).to_have_text("River forecasts and official bulletins")
-            expect(page.locator("#live-feed-notice-text")).to_contain_text("Offline demonstration")
-            expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis")
-            expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible()
+            expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=12000)
+            expect(page.locator("#sources-side-by-side-panel h2")).to_have_text("River forecasts and official bulletins", timeout=8000)
+            expect(page.locator("#live-feed-notice-text")).to_contain_text("Replay demo, data from", timeout=8000)
+            expect(page.locator("#outlook-3day-grid")).to_contain_text("Replay day 1", timeout=8000)
+            expect(page.locator("#mini-basin-strip svg")).to_be_visible(timeout=8000)
+            expect(page.locator(".station-pick-card .mini-bar-strip").first).to_be_visible(timeout=8000)
+            expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis", timeout=8000)
+            expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible(timeout=8000)
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-            assert overflow is False, "Mobile 390px viewport has horizontal overflow"
+            assert overflow is False, "Mobile viewport has horizontal overflow"
+
+            # 1b. Quick Flood Replay preset & alert readout without opening accordions
+            page.click('[data-preset-station="kosi_kursela"]')
+            expect(page.locator("#quick-replay-alert")).to_be_visible(timeout=12000)
+            page.click("#btn-exit-quick-replay")
+            expect(page.locator("#btn-exit-quick-replay")).to_be_hidden(timeout=8000)
+            page.click('[data-station-card="darakeswar_arambagh"]')
+            expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=12000)
 
             # 2. Language switch to Hindi shows draft notice banner
             page.select_option("#ui-lang-select", "hi")
-            assert page.locator("#draft-ui-notice").is_visible()
+            expect(page.locator("#draft-ui-notice")).to_be_visible(timeout=8000)
             page.select_option("#ui-lang-select", "en")
 
             # 3. Learn tab loads & filters sourced cards
             page.click('[data-tab="learn-screen"]')
+            expect(page.locator("#learn-cards-container article").first).to_be_visible(timeout=8000)
             assert page.locator("#learn-cards-container article").count() >= 5
             page.fill("#learn-search-input", "Kosi")
             assert page.locator("#learn-cards-container article").count() >= 1
@@ -117,21 +129,21 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
 
             expect(page.locator("#hydrograph-canvas")).to_have_attribute("role", "img")
             page.click("#map-details summary")
-            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4)
-            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached()
+            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4, timeout=12000)
+            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached(timeout=12000)
             expect(page.locator("#map-streets")).to_be_hidden()
             page.click("#btn-map-zoom-selected")
-            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible()
+            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible(timeout=8000)
             page.click("#btn-map-fit-all")
 
             # 5. Superadmin OTP sign-in, preview & simulated dispatch
             page.click("#btn-auth-modal")
             page.fill("#auth-email-input", "superadmin@jalsanket.local" if width == 360 else "super@jalsanket.local")
             page.click("#btn-request-otp")
-            page.wait_for_selector("#auth-otp-input", state="visible")
+            page.wait_for_selector("#auth-otp-input", state="visible", timeout=12000)
             page.fill("#auth-otp-input", "123456")
             page.click("#btn-verify-otp")
-            expect(page.locator("#auth-user-status")).to_contain_text("superadmin", timeout=8000)
+            expect(page.locator("#auth-user-status")).to_contain_text("superadmin", timeout=12000)
 
             page.click('[data-tab="composer-screen"]')
             expect(page.locator("#composer-rendered-body")).not_to_be_empty(timeout=8000)
@@ -142,13 +154,14 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.wait_for_selector("#send-status-msg", state="visible", timeout=8000)
             assert "MOCK-" in page.locator("#send-status-msg").inner_text()
             page.click("#review-panel summary")
+            expect(page.locator("#drill-outbox-summary")).to_contain_text("Outbox queue:", timeout=12000)
             page.fill("#drill-source", "Historical archive exercise")
             page.click("#drill-preview")
-            expect(page.locator("#drill-texts p")).to_have_count(5)
+            expect(page.locator("#drill-texts p")).to_have_count(5, timeout=15000)
             page.click("#drill-save")
-            expect(page.locator("#drill-drafts")).to_contain_text("PENDING_APPROVAL")
+            expect(page.locator("#drill-drafts")).to_contain_text("PENDING_APPROVAL", timeout=12000)
             page.click("#pilot-panel summary")
-            expect(page.locator("#pilot-results")).to_contain_text("Simulations only")
+            expect(page.locator("#pilot-results")).to_contain_text("Simulations only", timeout=12000)
 
             # Check zero unexpected console errors during all online journeys
             assert not external

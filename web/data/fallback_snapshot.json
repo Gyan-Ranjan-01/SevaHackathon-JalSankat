@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-05T13:36:02.739821+00:00",
+  "generated_at_utc": "2026-12-14T19:31:15.880654+00:00",
   "stations": [
     {
       "id": "darakeswar_arambagh",
@@ -32,6 +32,16 @@
         "rising_fast_24h": 74.5,
         "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+      },
+      "village_source": "starter_placeholder_awaiting_lgd_export",
+      "official_threshold_registry": {
+        "active_mode": "model_relative",
+        "cwc_warning_m": null,
+        "cwc_danger_m": null,
+        "rating_curve": null,
+        "curve_source": null,
+        "verified_by": null,
+        "verified_at": null
       }
     },
     {
@@ -53,8 +63,8 @@
       "flag_reason": null,
       "channel_note": "Lower Damodar / Mundeswari reach; heavily influenced by DVC reservoir gate releases (Maithon, Panchet, Durgapur).",
       "villages": [
-        "Udaynarayanpur",
-        "Amta"
+        "Amta",
+        "Udaynarayanpur"
       ],
       "thresholds": {
         "watch": 1372.07,
@@ -63,6 +73,16 @@
         "rising_fast_24h": 205.8,
         "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+      },
+      "village_source": "starter_placeholder_awaiting_lgd_export",
+      "official_threshold_registry": {
+        "active_mode": "model_relative",
+        "cwc_warning_m": null,
+        "cwc_danger_m": null,
+        "rating_curve": null,
+        "curve_source": null,
+        "verified_by": null,
+        "verified_at": null
       }
     },
     {
@@ -84,8 +104,8 @@
       "flag_reason": null,
       "channel_note": "Snapped to Kosi main stem near Kursela; global ~5 km grids do not resolve local embankment breaches.",
       "villages": [
-        "Kursela",
-        "Baltara"
+        "Baltara",
+        "Kursela"
       ],
       "thresholds": {
         "watch": 49303.81,
@@ -94,6 +114,16 @@
         "rising_fast_24h": 7395.6,
         "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+      },
+      "village_source": "starter_placeholder_awaiting_lgd_export",
+      "official_threshold_registry": {
+        "active_mode": "model_relative",
+        "cwc_warning_m": null,
+        "cwc_danger_m": null,
+        "rating_curve": null,
+        "curve_source": null,
+        "verified_by": null,
+        "verified_at": null
       }
     },
     {
@@ -125,6 +155,16 @@
         "rising_fast_24h": 5874.5,
         "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+      },
+      "village_source": "starter_placeholder_awaiting_lgd_export",
+      "official_threshold_registry": {
+        "active_mode": "model_relative",
+        "cwc_warning_m": null,
+        "cwc_danger_m": null,
+        "rating_curve": null,
+        "curve_source": null,
+        "verified_by": null,
+        "verified_at": null
       }
     }
   ],
@@ -133,7 +173,8 @@
       "mode": "live",
       "feed_mode": "live",
       "is_live_data": true,
-      "data_as_of": "2026-12-05",
+      "forecast_status": "available",
+      "data_as_of": "2026-12-14",
       "station": {
         "id": "darakeswar_arambagh",
         "name": "Darakeswar at Arambagh",
@@ -165,9 +206,19 @@
           "rising_fast_24h": 74.5,
           "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
           "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+        },
+        "village_source": "starter_placeholder_awaiting_lgd_export",
+        "official_threshold_registry": {
+          "active_mode": "model_relative",
+          "cwc_warning_m": null,
+          "cwc_danger_m": null,
+          "rating_curve": null,
+          "curve_source": null,
+          "verified_by": null,
+          "verified_at": null
         }
       },
-      "current_time_utc": "2026-12-05T13:36:16.688608+00:00",
+      "current_time_utc": "2026-12-14T19:31:22.675069+00:00",
       "data_source_disclaimer": "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation.",
       "attribution": "Open-Meteo.com, Copernicus / GloFAS",
       "open_meteo_status": {
@@ -183,10 +234,10 @@
       "alert": {
         "level": "NORMAL",
         "is_rising_fast": false,
-        "peak_forecast_m3s": 22.2,
-        "delta_24h_m3s": -1.5,
+        "peak_forecast_m3s": 3.8,
+        "delta_24h_m3s": -0.1,
         "expected_window": "No flood expected in next 72 hours",
-        "rationale": "Projected discharge peak (22.2 m³/s) remains below the 2-year model Watch threshold (497.0 m³/s)."
+        "rationale": "Projected discharge peak (3.8 m³/s) remains below the 2-year model Watch threshold (497.0 m³/s)."
       },
       "confidence_advisory": {
         "low_confidence": true,
@@ -201,6 +252,47 @@
         "cum_72h_rain_mm": 0.0,
         "caveat_note": "Global ~5 km GloFAS discharge cannot guarantee detection of localized rapid-onset rainfall, embankment breaches, or unannounced dam gate releases. Always verify IMD & CWC advisories."
       },
+      "sources_comparison": {
+        "jalsanket": {
+          "label": "JalSanket 1–3d Modelled Outlook",
+          "level": "NORMAL",
+          "peak_m3s": 3.8,
+          "p10_peak_m3s": 2.0,
+          "p90_peak_m3s": 15.9,
+          "data_kind": "Quantile ML (HGBR p10/p50/p90) on GloFAS + ERA5 inputs"
+        },
+        "glofas": {
+          "label": "Copernicus GloFAS 1–3d Forecast",
+          "level": "NORMAL",
+          "peak_m3s": 2.0,
+          "data_kind": "Global ~5 km Copernicus GloFAS v4 ensemble median"
+        },
+        "official_bulletin": {
+          "label": "Official CWC & West Bengal Irrigation & Waterways Dept. (WB IWD)",
+          "status_text": "Check the official portals for gauge heights and warnings. JalSanket does not automatically receive gauge readings.",
+          "links": [
+            {
+              "name": "West Bengal Irrigation & Waterways",
+              "url": "https://wbiwd.gov.in/"
+            },
+            {
+              "name": "CWC Flood Forecasting Portal",
+              "url": "https://ffs.india-water.gov.in/"
+            },
+            {
+              "name": "IMD Mausam Heavy Rain Alerts",
+              "url": "https://mausam.imd.gov.in/"
+            },
+            {
+              "name": "NDMA SACHET Common Alerts",
+              "url": "https://sachet.ndma.gov.in/"
+            }
+          ],
+          "emergency_helpline": "112"
+        },
+        "sources_disagree": false,
+        "comparison_note": "JalSanket and raw GloFAS 1–3d outlooks agree on the current threshold tier."
+      },
       "action_intelligence": {
         "ensemble_tracks_total": 4,
         "tracks_note": "4 model/ensemble tracks (GloFAS median, GloFAS p75, JalSanket point, JalSanket p90)",
@@ -208,9 +300,9 @@
         "tracks_above_warning": 0,
         "tracks_above_danger": 0,
         "p90_warning_advisory": false,
-        "p90_peak_m3s": 24.6,
-        "projected_peak_date": "2026-12-06",
-        "projected_peak_m3s": 22.2,
+        "p90_peak_m3s": 15.9,
+        "projected_peak_date": "2026-12-17",
+        "projected_peak_m3s": 3.8,
         "recommended_sms_level": "watch",
         "preparedness_checklist": [
           "Maintain routine daily GloFAS & rainfall monitoring",
@@ -227,51 +319,6 @@
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
       },
       "history_30d": [
-        {
-          "date": "2026-11-05",
-          "discharge_m3s": 20.28,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-06",
-          "discharge_m3s": 19.32,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-07",
-          "discharge_m3s": 18.68,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-08",
-          "discharge_m3s": 18.19,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-09",
-          "discharge_m3s": 17.79,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-10",
-          "discharge_m3s": 17.54,
-          "rain_mm": 0.1
-        },
-        {
-          "date": "2026-11-11",
-          "discharge_m3s": 17.28,
-          "rain_mm": 4.1
-        },
-        {
-          "date": "2026-11-12",
-          "discharge_m3s": 17.11,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-13",
-          "discharge_m3s": 16.95,
-          "rain_mm": 0.0
-        },
         {
           "date": "2026-11-14",
           "discharge_m3s": 16.74,
@@ -381,73 +428,118 @@
           "date": "2026-12-05",
           "discharge_m3s": 22.82,
           "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-06",
+          "discharge_m3s": 21.7,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-07",
+          "discharge_m3s": 20.83,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-08",
+          "discharge_m3s": 20.09,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-09",
+          "discharge_m3s": 19.51,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-10",
+          "discharge_m3s": 3.14,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-11",
+          "discharge_m3s": 2.76,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-12",
+          "discharge_m3s": 2.46,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-13",
+          "discharge_m3s": 2.23,
+          "rain_mm": 2.7
+        },
+        {
+          "date": "2026-12-14",
+          "discharge_m3s": 2.1,
+          "rain_mm": 0.0
         }
       ],
       "glofas_7d_forecast": [
         {
-          "date": "2026-12-06",
-          "median_m3s": 21.7,
-          "p25_m3s": 21.7,
-          "p75_m3s": 21.7,
+          "date": "2026-12-15",
+          "median_m3s": 2.03,
+          "p25_m3s": 2.03,
+          "p75_m3s": 2.03,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-07",
-          "median_m3s": 20.83,
-          "p25_m3s": 20.83,
-          "p75_m3s": 20.83,
+          "date": "2026-12-16",
+          "median_m3s": 1.88,
+          "p25_m3s": 1.88,
+          "p75_m3s": 1.88,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-08",
-          "median_m3s": 20.09,
-          "p25_m3s": 20.09,
-          "p75_m3s": 20.09,
+          "date": "2026-12-17",
+          "median_m3s": 1.73,
+          "p25_m3s": 1.73,
+          "p75_m3s": 1.73,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-09",
-          "median_m3s": 19.51,
-          "p25_m3s": 19.51,
-          "p75_m3s": 19.51,
+          "date": "2026-12-18",
+          "median_m3s": 1.61,
+          "p25_m3s": 1.61,
+          "p75_m3s": 1.61,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-10",
-          "median_m3s": 19.0,
-          "p25_m3s": 19.0,
-          "p75_m3s": 19.0,
+          "date": "2026-12-19",
+          "median_m3s": 1.51,
+          "p25_m3s": 1.51,
+          "p75_m3s": 1.51,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-11",
-          "median_m3s": 18.54,
-          "p25_m3s": 18.54,
-          "p75_m3s": 18.54,
+          "date": "2026-12-20",
+          "median_m3s": 1.42,
+          "p25_m3s": 1.42,
+          "p75_m3s": 1.42,
           "rain_forecast_mm": 0.0
         }
       ],
       "jalsanket_ml_3d_forecast": [
         {
-          "date": "2026-12-06",
+          "date": "2026-12-15",
           "horizon": "t+1d",
-          "discharge_median_m3s": 22.19,
-          "p10_m3s": 17.62,
-          "p90_m3s": 24.62
+          "discharge_median_m3s": 2.22,
+          "p10_m3s": 2.02,
+          "p90_m3s": 9.55
         },
         {
-          "date": "2026-12-07",
+          "date": "2026-12-16",
           "horizon": "t+2d",
-          "discharge_median_m3s": 21.87,
-          "p10_m3s": 19.04,
-          "p90_m3s": 23.15
+          "discharge_median_m3s": 3.08,
+          "p10_m3s": 1.84,
+          "p90_m3s": 10.16
         },
         {
-          "date": "2026-12-08",
+          "date": "2026-12-17",
           "horizon": "t+3d",
-          "discharge_median_m3s": 21.26,
-          "p10_m3s": 18.56,
-          "p90_m3s": 23.13
+          "discharge_median_m3s": 3.84,
+          "p10_m3s": 1.65,
+          "p90_m3s": 15.86
         }
       ]
     },
@@ -455,7 +547,8 @@
       "mode": "live",
       "feed_mode": "live",
       "is_live_data": true,
-      "data_as_of": "2026-12-05",
+      "forecast_status": "available",
+      "data_as_of": "2026-12-14",
       "station": {
         "id": "damodar_udaynarayanpur",
         "name": "Damodar near Udaynarayanpur",
@@ -475,8 +568,8 @@
         "flag_reason": null,
         "channel_note": "Lower Damodar / Mundeswari reach; heavily influenced by DVC reservoir gate releases (Maithon, Panchet, Durgapur).",
         "villages": [
-          "Udaynarayanpur",
-          "Amta"
+          "Amta",
+          "Udaynarayanpur"
         ],
         "thresholds": {
           "watch": 1372.07,
@@ -485,9 +578,19 @@
           "rising_fast_24h": 205.8,
           "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
           "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+        },
+        "village_source": "starter_placeholder_awaiting_lgd_export",
+        "official_threshold_registry": {
+          "active_mode": "model_relative",
+          "cwc_warning_m": null,
+          "cwc_danger_m": null,
+          "rating_curve": null,
+          "curve_source": null,
+          "verified_by": null,
+          "verified_at": null
         }
       },
-      "current_time_utc": "2026-12-05T13:36:26.248251+00:00",
+      "current_time_utc": "2026-12-14T19:31:26.684780+00:00",
       "data_source_disclaimer": "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation.",
       "attribution": "Open-Meteo.com, Copernicus / GloFAS",
       "open_meteo_status": {
@@ -503,10 +606,10 @@
       "alert": {
         "level": "NORMAL",
         "is_rising_fast": false,
-        "peak_forecast_m3s": 102.3,
-        "delta_24h_m3s": -5.3,
+        "peak_forecast_m3s": 140.9,
+        "delta_24h_m3s": -5.0,
         "expected_window": "No flood expected in next 72 hours",
-        "rationale": "Projected discharge peak (102.3 m³/s) remains below the 2-year model Watch threshold (1372.1 m³/s)."
+        "rationale": "Projected discharge peak (140.9 m³/s) remains below the 2-year model Watch threshold (1372.1 m³/s)."
       },
       "confidence_advisory": {
         "low_confidence": false,
@@ -521,6 +624,47 @@
         "cum_72h_rain_mm": 0.0,
         "caveat_note": "Global ~5 km GloFAS discharge cannot guarantee detection of localized rapid-onset rainfall, embankment breaches, or unannounced dam gate releases. Always verify IMD & CWC advisories."
       },
+      "sources_comparison": {
+        "jalsanket": {
+          "label": "JalSanket 1–3d Modelled Outlook",
+          "level": "NORMAL",
+          "peak_m3s": 140.9,
+          "p10_peak_m3s": 95.6,
+          "p90_peak_m3s": 166.6,
+          "data_kind": "Quantile ML (HGBR p10/p50/p90) on GloFAS + ERA5 inputs"
+        },
+        "glofas": {
+          "label": "Copernicus GloFAS 1–3d Forecast",
+          "level": "NORMAL",
+          "peak_m3s": 128.4,
+          "data_kind": "Global ~5 km Copernicus GloFAS v4 ensemble median"
+        },
+        "official_bulletin": {
+          "label": "Official CWC & West Bengal Irrigation & Waterways Dept. (WB IWD)",
+          "status_text": "Check the official portals for gauge heights and warnings. JalSanket does not automatically receive gauge readings.",
+          "links": [
+            {
+              "name": "West Bengal Irrigation & Waterways",
+              "url": "https://wbiwd.gov.in/"
+            },
+            {
+              "name": "CWC Flood Forecasting Portal",
+              "url": "https://ffs.india-water.gov.in/"
+            },
+            {
+              "name": "IMD Mausam Heavy Rain Alerts",
+              "url": "https://mausam.imd.gov.in/"
+            },
+            {
+              "name": "NDMA SACHET Common Alerts",
+              "url": "https://sachet.ndma.gov.in/"
+            }
+          ],
+          "emergency_helpline": "112"
+        },
+        "sources_disagree": false,
+        "comparison_note": "JalSanket and raw GloFAS 1–3d outlooks agree on the current threshold tier."
+      },
       "action_intelligence": {
         "ensemble_tracks_total": 4,
         "tracks_note": "4 model/ensemble tracks (GloFAS median, GloFAS p75, JalSanket point, JalSanket p90)",
@@ -528,9 +672,9 @@
         "tracks_above_warning": 0,
         "tracks_above_danger": 0,
         "p90_warning_advisory": false,
-        "p90_peak_m3s": 131.5,
-        "projected_peak_date": "2026-12-06",
-        "projected_peak_m3s": 102.3,
+        "p90_peak_m3s": 166.6,
+        "projected_peak_date": "2026-12-15",
+        "projected_peak_m3s": 140.9,
         "recommended_sms_level": "watch",
         "preparedness_checklist": [
           "Maintain routine daily GloFAS & rainfall monitoring",
@@ -547,51 +691,6 @@
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
       },
       "history_30d": [
-        {
-          "date": "2026-11-05",
-          "discharge_m3s": 313.05,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-06",
-          "discharge_m3s": 257.23,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-07",
-          "discharge_m3s": 220.82,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-08",
-          "discharge_m3s": 187.36,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-09",
-          "discharge_m3s": 161.18,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-10",
-          "discharge_m3s": 141.56,
-          "rain_mm": 0.2
-        },
-        {
-          "date": "2026-11-11",
-          "discharge_m3s": 127.53,
-          "rain_mm": 3.4
-        },
-        {
-          "date": "2026-11-12",
-          "discharge_m3s": 117.03,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-13",
-          "discharge_m3s": 109.66,
-          "rain_mm": 0.0
-        },
         {
           "date": "2026-11-14",
           "discharge_m3s": 104.68,
@@ -701,73 +800,118 @@
           "date": "2026-12-05",
           "discharge_m3s": 105.17,
           "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-06",
+          "discharge_m3s": 102.28,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-07",
+          "discharge_m3s": 100.86,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-08",
+          "discharge_m3s": 99.93,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-09",
+          "discharge_m3s": 99.23,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-10",
+          "discharge_m3s": 157.12,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-11",
+          "discharge_m3s": 150.71,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-12",
+          "discharge_m3s": 144.21,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-13",
+          "discharge_m3s": 138.32,
+          "rain_mm": 8.9
+        },
+        {
+          "date": "2026-12-14",
+          "discharge_m3s": 133.28,
+          "rain_mm": 0.0
         }
       ],
       "glofas_7d_forecast": [
         {
-          "date": "2026-12-06",
-          "median_m3s": 102.28,
-          "p25_m3s": 102.28,
-          "p75_m3s": 102.28,
+          "date": "2026-12-15",
+          "median_m3s": 128.42,
+          "p25_m3s": 128.42,
+          "p75_m3s": 128.42,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-07",
-          "median_m3s": 101.09,
-          "p25_m3s": 101.09,
-          "p75_m3s": 101.09,
+          "date": "2026-12-16",
+          "median_m3s": 124.03,
+          "p25_m3s": 124.03,
+          "p75_m3s": 124.03,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-08",
-          "median_m3s": 100.16,
-          "p25_m3s": 100.16,
-          "p75_m3s": 100.16,
+          "date": "2026-12-17",
+          "median_m3s": 121.18,
+          "p25_m3s": 121.18,
+          "p75_m3s": 121.18,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-09",
-          "median_m3s": 99.46,
-          "p25_m3s": 99.46,
-          "p75_m3s": 99.46,
+          "date": "2026-12-18",
+          "median_m3s": 118.67,
+          "p25_m3s": 118.67,
+          "p75_m3s": 118.67,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-10",
-          "median_m3s": 98.77,
-          "p25_m3s": 98.77,
-          "p75_m3s": 98.77,
+          "date": "2026-12-19",
+          "median_m3s": 114.61,
+          "p25_m3s": 114.61,
+          "p75_m3s": 114.61,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-11",
-          "median_m3s": 98.08,
-          "p25_m3s": 98.08,
-          "p75_m3s": 98.31,
+          "date": "2026-12-20",
+          "median_m3s": 109.92,
+          "p25_m3s": 109.92,
+          "p75_m3s": 109.92,
           "rain_forecast_mm": 0.0
         }
       ],
       "jalsanket_ml_3d_forecast": [
         {
-          "date": "2026-12-06",
+          "date": "2026-12-15",
           "horizon": "t+1d",
-          "discharge_median_m3s": 100.04,
-          "p10_m3s": 93.63,
-          "p90_m3s": 114.73
+          "discharge_median_m3s": 140.86,
+          "p10_m3s": 92.65,
+          "p90_m3s": 165.02
         },
         {
-          "date": "2026-12-07",
+          "date": "2026-12-16",
           "horizon": "t+2d",
-          "discharge_median_m3s": 100.54,
+          "discharge_median_m3s": 132.22,
           "p10_m3s": 95.57,
-          "p90_m3s": 119.73
+          "p90_m3s": 166.61
         },
         {
-          "date": "2026-12-08",
+          "date": "2026-12-17",
           "horizon": "t+3d",
-          "discharge_median_m3s": 99.29,
-          "p10_m3s": 95.94,
-          "p90_m3s": 131.52
+          "discharge_median_m3s": 128.99,
+          "p10_m3s": 87.83,
+          "p90_m3s": 148.87
         }
       ]
     },
@@ -775,7 +919,8 @@
       "mode": "live",
       "feed_mode": "live",
       "is_live_data": true,
-      "data_as_of": "2026-12-05",
+      "forecast_status": "available",
+      "data_as_of": "2026-12-14",
       "station": {
         "id": "kosi_kursela",
         "name": "Kosi near Kursela",
@@ -795,8 +940,8 @@
         "flag_reason": null,
         "channel_note": "Snapped to Kosi main stem near Kursela; global ~5 km grids do not resolve local embankment breaches.",
         "villages": [
-          "Kursela",
-          "Baltara"
+          "Baltara",
+          "Kursela"
         ],
         "thresholds": {
           "watch": 49303.81,
@@ -805,9 +950,19 @@
           "rising_fast_24h": 7395.6,
           "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
           "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+        },
+        "village_source": "starter_placeholder_awaiting_lgd_export",
+        "official_threshold_registry": {
+          "active_mode": "model_relative",
+          "cwc_warning_m": null,
+          "cwc_danger_m": null,
+          "rating_curve": null,
+          "curve_source": null,
+          "verified_by": null,
+          "verified_at": null
         }
       },
-      "current_time_utc": "2026-12-05T13:36:35.199682+00:00",
+      "current_time_utc": "2026-12-14T19:31:30.394186+00:00",
       "data_source_disclaimer": "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation.",
       "attribution": "Open-Meteo.com, Copernicus / GloFAS",
       "open_meteo_status": {
@@ -823,10 +978,10 @@
       "alert": {
         "level": "NORMAL",
         "is_rising_fast": false,
-        "peak_forecast_m3s": 4120.0,
-        "delta_24h_m3s": -98.2,
+        "peak_forecast_m3s": 2273.5,
+        "delta_24h_m3s": -26.6,
         "expected_window": "No flood expected in next 72 hours",
-        "rationale": "Projected discharge peak (4120.0 m³/s) remains below the 2-year model Watch threshold (49303.8 m³/s)."
+        "rationale": "Projected discharge peak (2273.5 m³/s) remains below the 2-year model Watch threshold (49303.8 m³/s)."
       },
       "confidence_advisory": {
         "low_confidence": false,
@@ -837,9 +992,50 @@
       },
       "rainfall_caveat": {
         "elevated_local_rain": false,
-        "max_24h_rain_mm": 0.0,
+        "max_24h_rain_mm": 0.2,
         "cum_72h_rain_mm": 0.0,
         "caveat_note": "Global ~5 km GloFAS discharge cannot guarantee detection of localized rapid-onset rainfall, embankment breaches, or unannounced dam gate releases. Always verify IMD & CWC advisories."
+      },
+      "sources_comparison": {
+        "jalsanket": {
+          "label": "JalSanket 1–3d Modelled Outlook",
+          "level": "NORMAL",
+          "peak_m3s": 2273.5,
+          "p10_peak_m3s": 2230.6,
+          "p90_peak_m3s": 2972.4,
+          "data_kind": "Quantile ML (HGBR p10/p50/p90) on GloFAS + ERA5 inputs"
+        },
+        "glofas": {
+          "label": "Copernicus GloFAS 1–3d Forecast",
+          "level": "NORMAL",
+          "peak_m3s": 2248.1,
+          "data_kind": "Global ~5 km Copernicus GloFAS v4 ensemble median"
+        },
+        "official_bulletin": {
+          "label": "Official CWC & Bihar Water Resources Dept. (WRD) / FMISC",
+          "status_text": "Check the official portals for gauge heights and warnings. JalSanket does not automatically receive gauge readings.",
+          "links": [
+            {
+              "name": "Bihar FMISC flood bulletins",
+              "url": "https://www.fmiscwrdbihar.gov.in/fmis/Default.aspx"
+            },
+            {
+              "name": "CWC Flood Forecasting Portal",
+              "url": "https://ffs.india-water.gov.in/"
+            },
+            {
+              "name": "IMD Mausam Heavy Rain Alerts",
+              "url": "https://mausam.imd.gov.in/"
+            },
+            {
+              "name": "NDMA SACHET Common Alerts",
+              "url": "https://sachet.ndma.gov.in/"
+            }
+          ],
+          "emergency_helpline": "112"
+        },
+        "sources_disagree": false,
+        "comparison_note": "JalSanket and raw GloFAS 1–3d outlooks agree on the current threshold tier."
       },
       "action_intelligence": {
         "ensemble_tracks_total": 4,
@@ -848,9 +1044,9 @@
         "tracks_above_warning": 0,
         "tracks_above_danger": 0,
         "p90_warning_advisory": false,
-        "p90_peak_m3s": 4157.5,
-        "projected_peak_date": "2026-12-06",
-        "projected_peak_m3s": 4120.0,
+        "p90_peak_m3s": 2972.4,
+        "projected_peak_date": "2026-12-15",
+        "projected_peak_m3s": 2273.5,
         "recommended_sms_level": "watch",
         "preparedness_checklist": [
           "Maintain routine daily GloFAS & rainfall monitoring",
@@ -867,51 +1063,6 @@
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
       },
       "history_30d": [
-        {
-          "date": "2026-11-05",
-          "discharge_m3s": 9726.47,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-06",
-          "discharge_m3s": 9570.94,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-07",
-          "discharge_m3s": 9353.06,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-08",
-          "discharge_m3s": 9035.5,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-09",
-          "discharge_m3s": 8648.68,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-10",
-          "discharge_m3s": 8259.38,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-11",
-          "discharge_m3s": 7887.6,
-          "rain_mm": 0.8
-        },
-        {
-          "date": "2026-11-12",
-          "discharge_m3s": 7567.33,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-13",
-          "discharge_m3s": 7260.06,
-          "rain_mm": 0.0
-        },
         {
           "date": "2026-11-14",
           "discharge_m3s": 6981.33,
@@ -1021,73 +1172,118 @@
           "date": "2026-12-05",
           "discharge_m3s": 4215.97,
           "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-06",
+          "discharge_m3s": 4119.98,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-07",
+          "discharge_m3s": 4026.17,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-08",
+          "discharge_m3s": 3943.57,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-09",
+          "discharge_m3s": 3871.58,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-10",
+          "discharge_m3s": 2436.81,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-11",
+          "discharge_m3s": 2392.32,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-12",
+          "discharge_m3s": 2354.05,
+          "rain_mm": 0.6
+        },
+        {
+          "date": "2026-12-13",
+          "discharge_m3s": 2321.74,
+          "rain_mm": 0.6
+        },
+        {
+          "date": "2026-12-14",
+          "discharge_m3s": 2295.15,
+          "rain_mm": 0.2
         }
       ],
       "glofas_7d_forecast": [
         {
-          "date": "2026-12-06",
-          "median_m3s": 4119.98,
-          "p25_m3s": 4119.98,
-          "p75_m3s": 4119.98,
+          "date": "2026-12-15",
+          "median_m3s": 2248.05,
+          "p25_m3s": 2248.05,
+          "p75_m3s": 2248.05,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-07",
-          "median_m3s": 4026.17,
-          "p25_m3s": 4026.17,
-          "p75_m3s": 4026.17,
+          "date": "2026-12-16",
+          "median_m3s": 2217.2,
+          "p25_m3s": 2217.2,
+          "p75_m3s": 2217.2,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-08",
-          "median_m3s": 3943.57,
-          "p25_m3s": 3943.57,
-          "p75_m3s": 3943.57,
+          "date": "2026-12-17",
+          "median_m3s": 2207.01,
+          "p25_m3s": 2207.01,
+          "p75_m3s": 2207.01,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-09",
-          "median_m3s": 3862.67,
-          "p25_m3s": 3862.67,
-          "p75_m3s": 3862.67,
+          "date": "2026-12-18",
+          "median_m3s": 2191.81,
+          "p25_m3s": 2191.81,
+          "p75_m3s": 2191.81,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-10",
-          "median_m3s": 3800.89,
-          "p25_m3s": 3800.89,
-          "p75_m3s": 3800.89,
+          "date": "2026-12-19",
+          "median_m3s": 2171.7,
+          "p25_m3s": 2171.7,
+          "p75_m3s": 2171.7,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-11",
-          "median_m3s": 3748.73,
-          "p25_m3s": 3748.73,
-          "p75_m3s": 3748.73,
+          "date": "2026-12-20",
+          "median_m3s": 2151.78,
+          "p25_m3s": 2151.78,
+          "p75_m3s": 2151.78,
           "rain_forecast_mm": 0.0
         }
       ],
       "jalsanket_ml_3d_forecast": [
         {
-          "date": "2026-12-06",
+          "date": "2026-12-15",
           "horizon": "t+1d",
-          "discharge_median_m3s": 4088.8,
-          "p10_m3s": 4045.89,
-          "p90_m3s": 4137.05
+          "discharge_median_m3s": 2273.48,
+          "p10_m3s": 2230.59,
+          "p90_m3s": 2972.41
         },
         {
-          "date": "2026-12-07",
+          "date": "2026-12-16",
           "horizon": "t+2d",
-          "discharge_median_m3s": 4007.66,
-          "p10_m3s": 3778.34,
-          "p90_m3s": 4157.48
+          "discharge_median_m3s": 2253.26,
+          "p10_m3s": 2199.89,
+          "p90_m3s": 2727.36
         },
         {
-          "date": "2026-12-08",
+          "date": "2026-12-17",
           "horizon": "t+3d",
-          "discharge_median_m3s": 3931.6,
-          "p10_m3s": 3651.03,
-          "p90_m3s": 4057.82
+          "discharge_median_m3s": 2243.36,
+          "p10_m3s": 2115.01,
+          "p90_m3s": 2442.84
         }
       ]
     },
@@ -1095,7 +1291,8 @@
       "mode": "live",
       "feed_mode": "live",
       "is_live_data": true,
-      "data_as_of": "2026-12-05",
+      "forecast_status": "available",
+      "data_as_of": "2026-12-14",
       "station": {
         "id": "gandak_hajipur",
         "name": "Gandak at Hajipur",
@@ -1125,9 +1322,19 @@
           "rising_fast_24h": 5874.5,
           "method": "Gumbel (GEV Type I) fit to GloFAS v4 annual maximum discharge (1997-2026)",
           "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
+        },
+        "village_source": "starter_placeholder_awaiting_lgd_export",
+        "official_threshold_registry": {
+          "active_mode": "model_relative",
+          "cwc_warning_m": null,
+          "cwc_danger_m": null,
+          "rating_curve": null,
+          "curve_source": null,
+          "verified_by": null,
+          "verified_at": null
         }
       },
-      "current_time_utc": "2026-12-05T13:36:42.429960+00:00",
+      "current_time_utc": "2026-12-14T19:31:34.137441+00:00",
       "data_source_disclaimer": "Modelled discharge (GloFAS via Open-Meteo). Not physical CWC gauge observation.",
       "attribution": "Open-Meteo.com, Copernicus / GloFAS",
       "open_meteo_status": {
@@ -1143,10 +1350,10 @@
       "alert": {
         "level": "NORMAL",
         "is_rising_fast": false,
-        "peak_forecast_m3s": 3096.4,
-        "delta_24h_m3s": -66.2,
+        "peak_forecast_m3s": 1868.2,
+        "delta_24h_m3s": -17.4,
         "expected_window": "No flood expected in next 72 hours",
-        "rationale": "Projected discharge peak (3096.4 m³/s) remains below the 2-year model Watch threshold (39163.2 m³/s)."
+        "rationale": "Projected discharge peak (1868.2 m³/s) remains below the 2-year model Watch threshold (39163.2 m³/s)."
       },
       "confidence_advisory": {
         "low_confidence": false,
@@ -1161,6 +1368,47 @@
         "cum_72h_rain_mm": 0.0,
         "caveat_note": "Global ~5 km GloFAS discharge cannot guarantee detection of localized rapid-onset rainfall, embankment breaches, or unannounced dam gate releases. Always verify IMD & CWC advisories."
       },
+      "sources_comparison": {
+        "jalsanket": {
+          "label": "JalSanket 1–3d Modelled Outlook",
+          "level": "NORMAL",
+          "peak_m3s": 1868.2,
+          "p10_peak_m3s": 1848.9,
+          "p90_peak_m3s": 2210.2,
+          "data_kind": "Quantile ML (HGBR p10/p50/p90) on GloFAS + ERA5 inputs"
+        },
+        "glofas": {
+          "label": "Copernicus GloFAS 1–3d Forecast",
+          "level": "NORMAL",
+          "peak_m3s": 1827.1,
+          "data_kind": "Global ~5 km Copernicus GloFAS v4 ensemble median"
+        },
+        "official_bulletin": {
+          "label": "Official CWC & Bihar Water Resources Dept. (WRD) / FMISC",
+          "status_text": "Check the official portals for gauge heights and warnings. JalSanket does not automatically receive gauge readings.",
+          "links": [
+            {
+              "name": "Bihar FMISC flood bulletins",
+              "url": "https://www.fmiscwrdbihar.gov.in/fmis/Default.aspx"
+            },
+            {
+              "name": "CWC Flood Forecasting Portal",
+              "url": "https://ffs.india-water.gov.in/"
+            },
+            {
+              "name": "IMD Mausam Heavy Rain Alerts",
+              "url": "https://mausam.imd.gov.in/"
+            },
+            {
+              "name": "NDMA SACHET Common Alerts",
+              "url": "https://sachet.ndma.gov.in/"
+            }
+          ],
+          "emergency_helpline": "112"
+        },
+        "sources_disagree": false,
+        "comparison_note": "JalSanket and raw GloFAS 1–3d outlooks agree on the current threshold tier."
+      },
       "action_intelligence": {
         "ensemble_tracks_total": 4,
         "tracks_note": "4 model/ensemble tracks (GloFAS median, GloFAS p75, JalSanket point, JalSanket p90)",
@@ -1168,9 +1416,9 @@
         "tracks_above_warning": 0,
         "tracks_above_danger": 0,
         "p90_warning_advisory": false,
-        "p90_peak_m3s": 3145.2,
-        "projected_peak_date": "2026-12-06",
-        "projected_peak_m3s": 3096.4,
+        "p90_peak_m3s": 2210.2,
+        "projected_peak_date": "2026-12-15",
+        "projected_peak_m3s": 1868.2,
         "recommended_sms_level": "watch",
         "preparedness_checklist": [
           "Maintain routine daily GloFAS & rainfall monitoring",
@@ -1187,51 +1435,6 @@
         "cwc_note": "Model-relative hydrological thresholds derived from GloFAS v4 reanalysis (1997-2026). Not official CWC gauge warning/danger levels."
       },
       "history_30d": [
-        {
-          "date": "2026-11-05",
-          "discharge_m3s": 7619.79,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-06",
-          "discharge_m3s": 7361.07,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-07",
-          "discharge_m3s": 7013.55,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-08",
-          "discharge_m3s": 6667.07,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-09",
-          "discharge_m3s": 6352.31,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-10",
-          "discharge_m3s": 6066.36,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-11",
-          "discharge_m3s": 5820.03,
-          "rain_mm": 0.1
-        },
-        {
-          "date": "2026-11-12",
-          "discharge_m3s": 5583.7,
-          "rain_mm": 0.0
-        },
-        {
-          "date": "2026-11-13",
-          "discharge_m3s": 5369.32,
-          "rain_mm": 0.1
-        },
         {
           "date": "2026-11-14",
           "discharge_m3s": 5175.07,
@@ -1341,73 +1544,118 @@
           "date": "2026-12-05",
           "discharge_m3s": 3161.28,
           "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-06",
+          "discharge_m3s": 3096.42,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-07",
+          "discharge_m3s": 3039.89,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-08",
+          "discharge_m3s": 2998.16,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-09",
+          "discharge_m3s": 2977.52,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-10",
+          "discharge_m3s": 1917.67,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-11",
+          "discharge_m3s": 1895.71,
+          "rain_mm": 0.0
+        },
+        {
+          "date": "2026-12-12",
+          "discharge_m3s": 1895.71,
+          "rain_mm": 2.7
+        },
+        {
+          "date": "2026-12-13",
+          "discharge_m3s": 1895.71,
+          "rain_mm": 0.3
+        },
+        {
+          "date": "2026-12-14",
+          "discharge_m3s": 1878.32,
+          "rain_mm": 0.0
         }
       ],
       "glofas_7d_forecast": [
         {
-          "date": "2026-12-06",
-          "median_m3s": 3096.42,
-          "p25_m3s": 3096.42,
-          "p75_m3s": 3096.42,
+          "date": "2026-12-15",
+          "median_m3s": 1827.1,
+          "p25_m3s": 1827.1,
+          "p75_m3s": 1827.1,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-07",
-          "median_m3s": 3039.89,
-          "p25_m3s": 3039.89,
-          "p75_m3s": 3039.89,
+          "date": "2026-12-16",
+          "median_m3s": 1797.87,
+          "p25_m3s": 1797.87,
+          "p75_m3s": 1797.87,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-08",
-          "median_m3s": 2984.38,
-          "p25_m3s": 2984.38,
-          "p75_m3s": 2984.38,
+          "date": "2026-12-17",
+          "median_m3s": 1789.61,
+          "p25_m3s": 1789.61,
+          "p75_m3s": 1789.61,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-09",
-          "median_m3s": 2943.42,
-          "p25_m3s": 2943.42,
-          "p75_m3s": 2943.42,
+          "date": "2026-12-18",
+          "median_m3s": 1781.38,
+          "p25_m3s": 1781.38,
+          "p75_m3s": 1781.38,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-10",
-          "median_m3s": 2916.43,
-          "p25_m3s": 2916.43,
-          "p75_m3s": 2916.43,
+          "date": "2026-12-19",
+          "median_m3s": 1789.61,
+          "p25_m3s": 1789.61,
+          "p75_m3s": 1789.61,
           "rain_forecast_mm": 0.0
         },
         {
-          "date": "2026-12-11",
-          "median_m3s": 2889.68,
-          "p25_m3s": 2889.68,
-          "p75_m3s": 2889.68,
+          "date": "2026-12-20",
+          "median_m3s": 1818.7,
+          "p25_m3s": 1818.7,
+          "p75_m3s": 1818.7,
           "rain_forecast_mm": 0.0
         }
       ],
       "jalsanket_ml_3d_forecast": [
         {
-          "date": "2026-12-06",
+          "date": "2026-12-15",
           "horizon": "t+1d",
-          "discharge_median_m3s": 3089.97,
-          "p10_m3s": 3037.55,
-          "p90_m3s": 3145.15
+          "discharge_median_m3s": 1868.22,
+          "p10_m3s": 1844.11,
+          "p90_m3s": 2210.25
         },
         {
-          "date": "2026-12-07",
+          "date": "2026-12-16",
           "horizon": "t+2d",
-          "discharge_median_m3s": 3058.79,
-          "p10_m3s": 2994.7,
-          "p90_m3s": 3141.12
+          "discharge_median_m3s": 1853.54,
+          "p10_m3s": 1848.93,
+          "p90_m3s": 2009.15
         },
         {
-          "date": "2026-12-08",
+          "date": "2026-12-17",
           "horizon": "t+3d",
-          "discharge_median_m3s": 2997.33,
-          "p10_m3s": 2900.66,
-          "p90_m3s": 3047.79
+          "discharge_median_m3s": 1831.58,
+          "p10_m3s": 1815.99,
+          "p90_m3s": 1987.95
         }
       ]
     }

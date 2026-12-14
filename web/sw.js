@@ -1,16 +1,16 @@
 /* JalSanket Offline-First Service Worker (PWA) */
-const SHELL_CACHE = "jalsanket-shell-v3map";
+const SHELL_CACHE = "jalsanket-shell-v3ui";
 const API_CACHE = "jalsanket-api-v3";
 
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
-  "/static/css/styles.css?v=v3map",
+  "/static/css/styles.css?v=v3ui",
   "/static/assets/leaflet/leaflet.css",
   "/static/assets/leaflet/leaflet.js",
   "/static/data/regional-map.json",
   "/static/js/learn_data.js?v=v2",
-  "/static/js/app.js?v=v3map",
+  "/static/js/app.js?v=v3ui",
   "/static/data/fallback_snapshot.json",
   "/static/assets/icon-192.png"
 ];
