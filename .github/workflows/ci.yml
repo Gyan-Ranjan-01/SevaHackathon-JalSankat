@@ -45,7 +45,7 @@ jobs:
         run: docker build -t jalsanket:ci .
 
       - name: Scan built container for fixed high and critical vulnerabilities
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: jalsanket:ci
           severity: HIGH,CRITICAL

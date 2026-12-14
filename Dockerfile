@@ -16,11 +16,12 @@ RUN apt-get update && apt-get dist-upgrade -y --no-install-recommends && \
 # Copy dependency definition
 COPY requirements.txt .
 
-# Install Python dependencies and remove build-only/bundled setuptools artifacts (eliminates CVE-2025-47273)
+# Install Python dependencies, then remove package managers/build BOMs from the runtime image
+# (eliminates pip/_vendor/bom.cdx.json phantom setuptools 70.3.0 / CVE-2025-47273 while keeping all app dist-info intact for Trivy)
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt && \
-    pip uninstall -y setuptools wheel || true && \
-    rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/lib/python3.*/site-packages/setuptools*
+    python -m pip uninstall -y pip setuptools wheel || true && \
+    rm -rf /usr/local/lib/python3.*/ensurepip /usr/local/lib/python3.*/site-packages/setuptools* /usr/local/lib/python3.*/site-packages/pip*
 
 # Copy application and model artifacts
 COPY . .
