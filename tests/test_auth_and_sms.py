@@ -157,8 +157,11 @@ def test_twilio_real_sms_http_integration(monkeypatch, tmp_path, anon_client):
             },
             headers=headers,
         )
-        assert resp.status_code == 200
-        data = resp.json()
+        assert resp.status_code == 403
+        mock_post.assert_not_called()
+        # Exercise the provider HTTP contract independently of the blocked legacy route.
+        from app.main import twilio_provider
+        data = twilio_provider.send_alert("+919876543210", "Sandbox", "en", "darakeswar_arambagh", "warning", "Arambagh")
         assert data["success"] is True
         assert data["message_id"] == "SM999999"
         assert data["status"] == "LIVE_SMS_QUEUED"

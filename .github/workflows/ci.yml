@@ -43,3 +43,11 @@ jobs:
 
       - name: Build Docker image smoke check
         run: docker build -t jalsanket:ci .
+
+      - name: Scan built container for fixed high and critical vulnerabilities
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: jalsanket:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

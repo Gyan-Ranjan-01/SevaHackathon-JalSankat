@@ -251,6 +251,13 @@ Evaluated across **17 Walk-Forward test years (`2010–2026`)** against **GloFAS
 
 ## 8. Local Setup &amp; Reproducibility
 
+### v3 operating limits
+
+Use the [phase report](docs/V3_CHANGES.md), [operator notes](docs/OPERATIONS_V3.md) and [pilot protocol](docs/PILOT_METRICS.md).
+The web app blocks public delivery even when provider credentials exist. Live CAP feeds are disabled.
+The local demo binds to loopback, skips legacy contact imports and discards exercise records on exit.
+It refuses production settings. Offline mode shows station coordinates and a local discharge graph.
+
 ### Run Offline District Demo (`make demo`)
 ```bash
 # Starts /demo completely offline from cached snapshot + replay CSVs (no external HTTP or SMTP needed)

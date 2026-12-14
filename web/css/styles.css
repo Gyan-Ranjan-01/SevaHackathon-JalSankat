@@ -2,7 +2,6 @@
    JalSanket Design System Tokens (UX4G / GIGW Inspired Government Portal)
    Light theme, WCAG 2.1 AA contrast, 4/8px spacing scale, 2-4px radii.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap');
 
 :root {
   /* Colour Tokens */

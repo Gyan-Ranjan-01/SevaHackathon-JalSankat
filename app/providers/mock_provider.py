@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from app.db import Database
+from app.phones import protect, reveal
 from app.providers.base import AlertProvider
 
 logger = logging.getLogger("jalsanket.providers.mock")
@@ -77,7 +78,7 @@ class MockProvider(AlertProvider):
                     record.get("message_id"),
                     record.get("provider", "MockProvider (Simulated)"),
                     record.get("timestamp", datetime.now(timezone.utc).isoformat()),
-                    record.get("recipient", ""),
+                    protect(record.get("recipient", ""), "log"),
                     record.get("village", ""),
                     record.get("station_id", ""),
                     record.get("level", ""),
@@ -94,6 +95,9 @@ class MockProvider(AlertProvider):
                     json.dumps(meta, ensure_ascii=False),
                 ),
             )
+
+            if meta.get("draft_id") and not record.get("dry_run") and str(record.get("message_id")).startswith("MOCK-"):
+                conn.execute("INSERT INTO pilot_events VALUES (?, 'sent', ?)", (record["message_id"], record["timestamp"]))
 
     def update_delivery_status(self, message_or_sid: str, delivery_status: str) -> bool:
         """Update delivery callback status from Twilio / MSG91 webhooks."""
@@ -182,7 +186,7 @@ class MockProvider(AlertProvider):
                 meta = json.loads(r["metadata_json"] or "{}")
             except Exception:
                 meta = {}
-            rec = r["recipient"]
+            rec = reveal(r["recipient"], "log")
             entry = {
                 "success": True,
                 "message_id": r["message_id"],
@@ -204,5 +208,8 @@ class MockProvider(AlertProvider):
                 "dispatched_by": r["dispatched_by"],
                 "metadata": meta,
             }
+            if mask_recipients:
+                for field in ("metadata", "dispatched_by", "external_sid"):
+                    entry.pop(field, None)
             results.append(entry)
         return results

@@ -1,6 +1,6 @@
 /* JalSanket Offline-First Service Worker (PWA) */
-const SHELL_CACHE = "jalsanket-shell-v2";
-const API_CACHE = "jalsanket-api-v2";
+const SHELL_CACHE = "jalsanket-shell-v3";
+const API_CACHE = "jalsanket-api-v3";
 
 const SHELL_ASSETS = [
   "/",
@@ -39,8 +39,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first with cached fallback for live forecasts, stations, metrics, config
+  // Keep operator data and demo credentials out of persistent browser caches.
   if (url.pathname.startsWith("/api/")) {
+    if (!/^\/api\/(stations|metrics|station\/[\w-]+\/(live|replay))$/.test(url.pathname)) return;
     event.respondWith(
       fetch(req)
         .then((res) => {

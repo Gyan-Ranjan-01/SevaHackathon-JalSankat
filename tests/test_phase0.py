@@ -93,8 +93,18 @@ def test_claims_endpoint_matches_docs_claims_md():
     claims_md = Path("docs/CLAIMS.md").read_text(encoding="utf-8")
     assert "last-mile flood communication layer" in claims_md.lower()
     for row in data["rows"]:
-        assert f"{row['nse_ml']:.4f}" in claims_md
-        assert f"{row['nse_persistence']:.4f}" in claims_md
+        prefix = f"| **{row['station_name']}** | `{row['horizon']}` |"
+        matches = [line for line in claims_md.splitlines() if line.startswith(prefix)]
+        assert len(matches) == 1
+        cols = [x.strip(" `") for x in matches[0].strip("|").split("|")]
+        assert cols[2:4] == [f"{row['nse_ml']:.4f}", f"{row['nse_persistence']:.4f}"]
+        assert cols[5] == f"{row['p10_p90_coverage'] * 100:.1f}%"
+        assert cols[6] == f"{row['warning_hits']} / {row['warning_misses']} / {row['warning_false_alarms']}"
+    for rec in data["warning_episodes"]:
+        total = rec["p50_episodes_total"]
+        line = next(x for x in claims_md.splitlines() if x.startswith(f"| **{rec['station_name']}** | ") and "/yr FA" in x)
+        assert f"{rec['p50_episodes_hit']}/{total} (" in line.split("|")[2]
+        assert f"{rec['p90_episodes_hit']}/{total} ({rec['p90_false_alarms_per_season']:.2f}/yr FA)" in line.split("|")[3]
 
 
 def test_print_assets_exist_and_single_page():

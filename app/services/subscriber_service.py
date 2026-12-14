@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from app.db import Database
+from app.phones import protect, reveal
 
 logger = logging.getLogger("jalsanket.subscribers")
 
@@ -71,7 +72,7 @@ class SubscriberService:
             {
                 "id": r["id"],
                 "name": r["name"],
-                "phone": r["phone"],
+                "phone": reveal(r["phone"], "directory"),
                 "station_id": r["station_id"],
                 "village": r["village"],
                 "language": r["language"],
@@ -92,7 +93,7 @@ class SubscriberService:
         role_title: str = "Field Officer / Test Contact",
         allow_update_existing: bool = False,
     ) -> Dict[str, Any]:
-        norm_phone = self.normalize_phone(phone)
+        norm_phone = protect(self.normalize_phone(phone), "directory")
         db = self._active_db()
         now_utc = datetime.now(timezone.utc).isoformat()
         with db.connect() as conn:
@@ -101,11 +102,11 @@ class SubscriberService:
             ).fetchone()
             if existing:
                 if not allow_update_existing:
-                    raise ValueError(f"Duplicate phone number already registered: {norm_phone}")
+                    raise ValueError("Duplicate phone number already registered")
                 conn.execute(
                     """
                     UPDATE subscribers
-                    SET name = ?, station_id = ?, village = ?, language = ?, role_title = ?, opted_out = 0
+                    SET name = ?, station_id = ?, village = ?, language = ?, role_title = ?
                     WHERE phone = ?
                     """,
                     (
@@ -121,7 +122,7 @@ class SubscriberService:
                 return {
                     "id": row["id"],
                     "name": row["name"],
-                    "phone": row["phone"],
+                    "phone": reveal(row["phone"], "directory"),
                     "station_id": row["station_id"],
                     "village": row["village"],
                     "language": row["language"],
@@ -153,7 +154,7 @@ class SubscriberService:
         return {
             "id": sub_id,
             "name": name.strip() or "Operator Contact",
-            "phone": norm_phone,
+            "phone": reveal(norm_phone, "directory"),
             "station_id": station_id.strip(),
             "village": village.strip(),
             "language": language.strip().lower(),
@@ -175,7 +176,7 @@ class SubscriberService:
             return {
                 "id": row["id"],
                 "name": row["name"],
-                "phone": row["phone"],
+                "phone": reveal(row["phone"], "directory"),
                 "station_id": row["station_id"],
                 "village": row["village"],
                 "language": row["language"],

@@ -340,8 +340,6 @@
               <label for="comp-provider-select" class="form-label" data-i18n="compProviderLabel">SMS Channel</label>
               <select id="comp-provider-select" class="form-control">
                 <option value="mock" selected>Simulated SMS (Mock log only)</option>
-                <option value="twilio">Twilio (Live SMS via .env)</option>
-                <option value="msg91">MSG91 (India DLT via .env)</option>
               </select>
             </div>
           </div>
@@ -369,6 +367,37 @@
               <tbody id="provider-status-tbody"></tbody>
             </table>
           </div>
+        </div>
+      </details>
+
+      <details class="gov-accordion" id="review-panel" hidden>
+        <summary class="gov-accordion-summary">Approval drill · no public delivery</summary>
+        <div class="gov-accordion-body">
+          <p>Choose a station, village, severity and time window in the composer. Check every translation before creating a draft.</p>
+          <label>Source and issue date<input class="form-control" id="drill-source" maxlength="200"></label>
+          <button type="button" class="btn-gov-outline" id="drill-preview">Preview five languages</button>
+          <div id="drill-texts"></div>
+          <button type="button" class="btn-gov-primary" id="drill-save" hidden>Create draft</button>
+          <button type="button" class="btn-gov-outline" id="drill-refresh">Refresh drafts</button>
+          <p role="status" id="drill-status"></p>
+          <div id="drill-drafts"></div>
+        </div>
+      </details>
+
+      <details class="gov-accordion" id="pilot-panel" hidden>
+        <summary class="gov-accordion-summary">Shadow exercise · feedback and results</summary>
+        <div class="gov-accordion-body">
+          <p>Staff entry only. Ask permission first. Leave out names, phone numbers and locations.</p>
+          <form id="pilot-form">
+            <label>Group<select required name="group" class="form-control"><option value="">Choose</option><option>shadow</option><option>comparison</option></select></label>
+            <label>Language<select required name="language" class="form-control"><option value="">Choose</option><option>en</option><option>bn</option><option>hi</option><option>bho</option><option>mai</option></select></label>
+            <label>Understood the message?<select required name="understood" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
+            <label>Action taken<select required name="action" class="form-control"><option value="">Choose</option><option value="none">None</option><option value="checked_bulletin">Checked bulletin</option><option value="contacted_staff">Contacted staff</option><option value="shared">Shared</option><option value="other">Other</option></select></label>
+            <label>Would accept another message after a false alarm?<select required name="tolerates_false_alarm" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
+            <button class="btn-gov-primary" type="submit">Record feedback</button>
+          </form>
+          <p role="status" id="pilot-save"></p>
+          <div id="pilot-results" aria-live="polite"></div>
         </div>
       </details>
 
@@ -458,8 +487,8 @@
         <div class="gov-accordion-body">
           <div class="form-row-two">
             <div class="form-row">
-              <label for="tpl-edit-review" class="form-label">Review Status</label>
-              <select id="tpl-edit-review" class="form-control">
+              <label for="tpl-edit-review" class="form-label">Review status (saving creates a draft)</label>
+              <select id="tpl-edit-review" disabled class="form-control">
                 <option value="draft">Draft (needs native-speaker review)</option>
                 <option value="native_reviewed">Native-speaker reviewed</option>
               </select>

@@ -157,8 +157,6 @@ class OpenMeteoClient:
 
     @staticmethod
     def _is_offline_demo_mode() -> bool:
-        if os.getenv("PYTEST_CURRENT_TEST"):
-            return os.getenv("JALSANKET_DEMO_MODE", "false").strip().lower() in ("true", "1", "yes")
         env_mode = os.getenv("ENVIRONMENT", "").strip().lower()
         render_flag = os.getenv("RENDER", "").strip().lower()
         if env_mode == "production" or render_flag == "true":
@@ -174,6 +172,8 @@ class OpenMeteoClient:
     ) -> Dict[str, Any]:
         cached_data, age_sec, is_seeded, archive_end_date = self._get_from_cache(cache_key)
 
+        if self._is_offline_demo_mode() and cached_data is None:
+            raise RuntimeError("Forecast unavailable: offline demo snapshot missing")
         if self._is_offline_demo_mode() and cached_data is not None:
             return self._fallback_response(
                 cached_data,

@@ -94,6 +94,7 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
     }
     const json = await res.json();
     if (res.headers.get("X-JalSanket-Offline") === "1") {
+      if (json.mode === "live") json.is_live_data = false;
       showNetworkBanner(
         currentUiLang === "hi"
           ? "ऑफ़लाइन — पिछला सहेजा हुआ डेटा दिखाया जा रहा है (लाइव नहीं)।"
@@ -117,7 +118,7 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
               ? "সার্ভার ধীর বা অফলাইন — সংরক্ষিত আগের তথ্য দেখানো হচ্ছে (সর্বশেষ লাইভ নয়)।"
               : "Server waking up or offline — showing cached snapshot (not guaranteed live).")
         );
-        return fb;
+        return url.endsWith("/live") ? { ...fb, is_live_data: false } : fb;
       }
     }
     throw err;
@@ -125,6 +126,17 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
 }
 
 function ensureLeafletLoaded() {
+  if (location.pathname === "/demo" || appConfigData?.demo_mode) {
+    const body = document.querySelector("#map-details .gov-accordion-body");
+    body.replaceChildren();
+    for (const station of stationsData) {
+      const p = document.createElement("p");
+      p.textContent = locStationName(station) + " · " + station.snapped_lat + ", " + station.snapped_lon +
+        (station.village_source === "official_lgd_csv" ? " · LGD · " : " · Demo · ") + station.villages.join(", ");
+      body.append(p);
+    }
+    return Promise.resolve();
+  }
   if (window.L) return Promise.resolve();
   if (leafletLoadingPromise) return leafletLoadingPromise;
   leafletLoadingPromise = new Promise((resolve) => {
@@ -149,6 +161,7 @@ function ensureLeafletLoaded() {
 }
 
 function ensureChartJsLoaded() {
+  if (location.pathname === "/demo" || appConfigData?.demo_mode) return Promise.resolve();
   if (window.Chart) return Promise.resolve();
   if (chartJsLoadingPromise) return chartJsLoadingPromise;
   chartJsLoadingPromise = new Promise((resolve) => {
@@ -1237,6 +1250,15 @@ function applyAuthUIState() {
   const isSuperadmin = isAuth && role === "superadmin";
   const isAdmin = isAuth && (role === "admin" || role === "superadmin");
 
+  const panel = document.getElementById("pilot-panel");
+  panel.hidden = !isAdmin;
+  document.getElementById("review-panel").hidden = !isAdmin;
+  if (!isAdmin) clearDrill();
+  if (!isAdmin) {
+    panel.open = false;
+    document.getElementById("pilot-form").reset();
+    document.getElementById("pilot-results").textContent = "";
+  }
   if (isAdmin) {
     pillBtn?.classList.add("authenticated");
     if (pillText) pillText.textContent = t("signOut");
@@ -1439,7 +1461,8 @@ function renderStationCardsList() {
 function buildMarkerPopupHtml(st) {
   const lvl = lastAlertLevelByStation[st.id] || "NORMAL";
   const lvlKey = lvl === "DANGER" ? "sevDanger" : (lvl === "WARNING" ? "sevWarning" : (lvl === "WATCH" ? "sevWatch" : "sevNormal"));
-  const vilList = (st.villages || []).map(v => locVillageName(v)).join(", ");
+  const vilList = (st.village_source === "official_lgd_csv" ? "LGD · " : "Demo · ") +
+    (st.villages || []).map(v => locVillageName(v)).join(", ");
   const isSel = st.id === currentStationId;
   return `
     <div style="font-family: sans-serif; font-size: 13px; line-height: 1.45;">
@@ -1541,7 +1564,7 @@ async function refreshAllStationsOverview() {
           const fb = await getFallbackSnapshot();
           return fb?.live?.[st.id] || fb?.forecasts?.[st.id] || null;
         });
-        const lvl = data.alert?.level || "NORMAL";
+        const lvl = data.is_live_data ? data.alert?.level : "UNAVAILABLE";
         lastAlertLevelByStation[st.id] = lvl;
 
         applyBadgeStyle(document.getElementById(`card-badge-${st.id}`), lvl);
@@ -1613,7 +1636,7 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
         : null
     );
     if (data.alert?.level) {
-      lastAlertLevelByStation[stationId] = data.alert.level;
+      lastAlertLevelByStation[stationId] = mode === "live" && !data.is_live_data ? "UNAVAILABLE" : data.alert.level;
     }
 
     updateAlertSummary(data);
@@ -1633,6 +1656,12 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
 
 function applyBadgeStyle(badgeEl, level) {
   if (!badgeEl) return;
+  if (level === "UNAVAILABLE") {
+    badgeEl.className = "severity-tag";
+    badgeEl.textContent = currentUiLang === "hi" ? "पूर्वानुमान उपलब्ध नहीं" :
+      currentUiLang === "bn" ? "পূর্বাভাস পাওয়া যাচ্ছে না" : "Forecast unavailable";
+    return;
+  }
   if (level === "DANGER") {
     badgeEl.className = "severity-tag severity-danger";
     badgeEl.textContent = t("sevDanger");
@@ -1737,6 +1766,8 @@ function updateAlertSummary(data) {
     if (sourceBadge) sourceBadge.textContent = `${t("modelNodeNote")} (${data.data_as_of || ""})`;
   }
 
+  const historical = data.mode !== "replay" && !data.is_live_data;
+  if (historical && mainTitle) mainTitle.textContent = t("chartTitleArchive") + " · " + (data.data_as_of || "");
   const rainBox = document.getElementById("rainfall-caveat-notice");
   const rainText = document.getElementById("rainfall-caveat-text");
   const rc = data.rainfall_caveat;
@@ -1760,7 +1791,7 @@ function updateAlertSummary(data) {
   else if (level === "WARNING") cardBanner.classList.add("alert-warning");
   else if (level === "WATCH") cardBanner.classList.add("alert-watch");
 
-  applyBadgeStyle(badge, level);
+  applyBadgeStyle(badge, historical ? "UNAVAILABLE" : level);
   risingPill.style.display = alert.is_rising_fast ? "inline-block" : "none";
 
   document.getElementById("asb-station-title").textContent = locStationName(data.station);
@@ -1893,7 +1924,6 @@ function renderHydrograph(data) {
   document.getElementById("leg-th-warning").textContent = `${t("chartLegWarn")}: ${warningTh.toFixed(0)} m³/s`;
   document.getElementById("leg-th-danger").textContent = `${t("chartLegDanger")}: ${dangerTh.toFixed(0)} m³/s`;
 
-  if (!window.Chart) return;
   const ctx = canvas.getContext("2d");
 
   const labels = [];
@@ -1961,6 +1991,55 @@ function renderHydrograph(data) {
   }
 
   const watchLine = labels.map(() => watchTh);
+  if (!window.Chart) {
+    // A network-free plot for the replay and local archive. Break lines across missing values.
+    canvas.width = 720;
+    canvas.height = 400;
+    canvas.style.width = "100%";
+    canvas.style.height = "auto";
+    const series = [
+      ["GloFAS history", dischargeValues, "#075985"],
+      [data.mode === "live" ? "GloFAS outlook" : "Persistence", glofasMedianValues, "#a14707"],
+      ["JalSanket", mlMedianValues, "#6941a5"]
+    ];
+    const max = Math.max(1, ...series.flatMap(s => s[1]).filter(Number.isFinite)) * 1.1;
+    const x = i => 100 + 590 * i / Math.max(1, labels.length - 1);
+    const y = v => 345 - v * 265 / max;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 720, 400);
+    ctx.font = "20px sans-serif";
+    ctx.fillStyle = "#243447";
+    ctx.fillText("m³/s", 12, 55);
+    ctx.fillText(labels[0] || "", 100, 385);
+    ctx.fillText(labels.at(-1) || "", 570, 385);
+    for (let i = 0; i <= 4; i++) {
+      const value = max * i / 4;
+      ctx.fillText(Math.round(value), 12, y(value) + 6);
+      ctx.fillStyle = "#d5dee8";
+      ctx.fillRect(100, y(value), 590, 1);
+      ctx.fillStyle = "#243447";
+    }
+    series.forEach(([name, values, color], n) => {
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.fillText(name, 100 + n * 210, 36);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([[], [10, 6], [4, 4]][n]);
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        if (!Number.isFinite(v)) return;
+        if (Number.isFinite(values[i - 1])) ctx.lineTo(x(i), y(v));
+        else ctx.moveTo(x(i), y(v));
+        ctx.fillRect(x(i) - 3, y(v) - 3, 6, 6);
+      });
+      ctx.stroke();
+    });
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", series.map(([name, values]) => name + " (m³/s) " +
+      values.map((v, i) => Number.isFinite(v) ? labels[i] + " " + v : "").filter(Boolean).join(", ")).join(". "));
+    return;
+  }
+  canvas.style.removeProperty("width");
+  canvas.style.removeProperty("height");
   const warningLine = labels.map(() => warningTh);
   const dangerLine = labels.map(() => dangerTh);
 
@@ -2161,8 +2240,8 @@ async function loadProvidersStatus() {
     };
 
     addRow("MockProvider (Simulated)", readyLbl, "status-text-ready");
-    addRow("Twilio (Live SMS)", providers.twilio?.ready ? armedLbl : offLbl, providers.twilio?.ready ? "status-text-ready" : "status-text-off");
-    addRow("MSG91 (India DLT SMS)", providers.msg91?.ready ? armedLbl : offLbl, providers.msg91?.ready ? "status-text-ready" : "status-text-off");
+    addRow("Twilio (Live SMS)", offLbl, "status-text-off");
+    addRow("MSG91 (India DLT SMS)", offLbl, "status-text-off");
   } catch (err) {
     console.warn("Provider status check failed:", err);
   }
@@ -3117,3 +3196,151 @@ async function saveTemplateVersion() {
     if (statusEl) statusEl.textContent = err.message;
   }
 }
+
+async function refreshPilot() {
+  const output = document.getElementById("pilot-results");
+  const percent = value => value == null ? "No data" : Math.round(value * 100) + "%";
+  try {
+    const response = await apiFetch("/api/pilot/metrics");
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (!currentAuth.authenticated) return;
+    const lines = [
+      "Simulations only · " + data.sent + " approved messages",
+      "Delivered within ten minutes: " + percent(data.delivery_within_10_minutes),
+      "Mean lead time: " + (data.mean_lead_minutes == null ? "No matched outcomes" : Math.round(data.mean_lead_minutes) + " min"),
+      ...data.feedback.map(row => row.cohort + " (" + row.responses + ") · Understood " + percent(row.comprehension) +
+        " · Acted " + percent(row.acted) + " · Would accept another alert " + percent(row.false_alarm_tolerance))
+    ];
+    output.replaceChildren(...lines.map(line => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      return p;
+    }));
+  } catch {
+    output.textContent = "Results unavailable.";
+  }
+}
+
+document.getElementById("pilot-panel").addEventListener("toggle", event => {
+  if (event.target.open) refreshPilot();
+});
+document.getElementById("pilot-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector("button");
+  const status = document.getElementById("pilot-save");
+  button.disabled = true;
+  try {
+    const result = await apiFetch("/api/pilot/feedback", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    if (!result.ok) throw new Error();
+    form.reset();
+    status.textContent = "Feedback recorded.";
+    await refreshPilot();
+  } catch {
+    status.textContent = "Save unconfirmed. Check results before trying again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function drill(id) { return document.getElementById("drill-" + id); }
+
+function clearDrill() {
+  drill("save").hidden = true;
+  drill("source").value = "";
+  for (const id of ["texts", "drafts", "status"]) drill(id).replaceChildren();
+}
+
+async function drillRequest(path, body) {
+  const res = await apiFetch("/api/alerts/" + path, body ? {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  } : {});
+  const data = await res.json();
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check all required fields.");
+  if (!currentAuth.authenticated) throw new Error("Sign in again.");
+  return data;
+}
+
+function drillAction(button, action) {
+  button.onclick = async () => {
+    button.disabled = true;
+    drill("status").textContent = "";
+    try { await action(); }
+    catch (err) { drill("status").textContent = err.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+function showTranslations(parent, texts) {
+  for (const [language, text] of Object.entries(texts)) {
+    const p = document.createElement("p");
+    p.lang = language;
+    p.textContent = language.toUpperCase() + " · " + text;
+    parent.append(p);
+  }
+}
+
+async function loadDrafts() {
+  const target = drill("drafts");
+  const {drafts} = await drillRequest("drafts");
+  target.replaceChildren();
+  for (const d of drafts) {
+    const row = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = [d.village, d.level, d.status, d.approvers.length + "/" + d.approvals_required,
+      d.escalated ? "Review overdue" : ""].join(" · ");
+    row.append(summary);
+    const context = document.createElement("p");
+    context.textContent = "Expires " + d.expires_at + " · " + JSON.stringify(d.sources || {});
+    row.append(context);
+    showTranslations(row, d.rendered_by_lang);
+    if (["PENDING_APPROVAL", "APPROVED"].includes(d.status)) {
+      const approved = d.status === "APPROVED";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-gov-outline";
+      button.textContent = approved ? "Simulate approved message" : "Approve after review";
+      drillAction(button, async () => {
+        const reason = window.prompt("Record the reason for your decision")?.trim();
+        if (!reason) return;
+        const language = document.getElementById("comp-lang-select").value;
+        await drillRequest("drafts/" + d.draft_id + (approved ? "/dispatch" : "/approve"),
+          approved ? {reason, language, recipient: "simulation", provider: "mock"} : {reason});
+        await loadDrafts();
+      });
+      row.append(button);
+    }
+    target.append(row);
+  }
+  if (!drafts.length) target.textContent = "No drafts yet.";
+}
+
+drillAction(drill("refresh"), loadDrafts);
+drillAction(drill("preview"), async () => {
+  drill("save").hidden = true;
+  drill("texts").replaceChildren();
+  const value = id => document.getElementById("comp-" + id).value;
+  const station_id = value("station-select");
+  const fields = {village: value("village-select"), level: value("level-select"),
+    river: stationsData.find(s => s.id === station_id).river, window: value("window-input") || "24-48 hrs"};
+  const previews_viewed = ["en", "hi", "bn", "bho", "mai"];
+  const preview_texts = {};
+  for (const language of previews_viewed) {
+    const item = await drillRequest("preview", {...fields, language});
+    preview_texts[language] = item.rendered_text;
+  }
+  showTranslations(drill("texts"), preview_texts);
+  drill("save").hidden = false;
+  drillAction(drill("save"), async () => {
+    const source = drill("source").value.trim();
+    if (!source) throw new Error("Enter the source and its issue date.");
+    await drillRequest("drafts", {...fields, station_id, preview_texts, previews_viewed, sources_snapshot: {source}});
+    drill("save").hidden = true;
+    drill("texts").replaceChildren();
+    await loadDrafts();
+  });
+});

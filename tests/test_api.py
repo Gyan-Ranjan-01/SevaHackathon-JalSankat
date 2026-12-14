@@ -281,7 +281,8 @@ def test_open_meteo_unreachable_fallback_behavior():
         cdata = cached_resp.json()
         assert cdata["open_meteo_status"]["flood"] == "stale_cache"
         assert cdata["open_meteo_status"]["flood_cache_age_min"] is not None
-        assert cdata["is_live_data"] is True
+        assert cdata["is_live_data"] is False
+        assert cdata["forecast_status"] == "forecast unavailable"
         assert "failed" in cdata["open_meteo_status"]["error"].lower()
 
         # Also verify seeded_archive fallback honesty when only local archive exists

@@ -102,7 +102,7 @@ class VerificationService:
                 # Score JalSanket horizons
                 for idx, item in enumerate(js_list[:3], start=1):
                     target_date = str(item.get("date") or "")[:10]
-                    if target_date not in actuals:
+                    if not issue_date < target_date < now_utc[:10] or target_date not in actuals:
                         continue
                     pred_q = item.get("point_m3s", item.get("discharge_median_m3s"))
                     if pred_q is None:
@@ -161,7 +161,7 @@ class VerificationService:
                 # Score GloFAS comparison baseline
                 for idx, item in enumerate(gl_list[:3], start=1):
                     target_date = str(item.get("date") or "")[:10]
-                    if target_date not in actuals:
+                    if not issue_date < target_date < now_utc[:10] or target_date not in actuals:
                         continue
                     gl_q = item.get("median_m3s")
                     if gl_q is None:

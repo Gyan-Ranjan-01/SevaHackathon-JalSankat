@@ -45,8 +45,6 @@ def _b64url_decode(data: str) -> bytes:
 
 def is_production_env() -> bool:
     """True when running in production deployment (not pytest/local dev)."""
-    if os.getenv("PYTEST_CURRENT_TEST"):
-        return False
     env_mode = os.getenv("ENVIRONMENT", "").strip().lower()
     render_flag = os.getenv("RENDER", "").strip().lower()
     return env_mode == "production" or render_flag == "true"
@@ -170,13 +168,15 @@ class AuthService:
 
         smtp_host = os.getenv("SMTP_HOST", "").strip()
         demo_active = is_demo_mode()
+        if demo_active:
+            smtp_host = ""
         raw_demo_otp = os.getenv("DEMO_STATIC_OTP", "123456" if demo_active else "000000").strip()
         demo_otp = raw_demo_otp if (len(raw_demo_otp) == 6 and raw_demo_otp.isdigit()) else "123456"
         if (
             not smtp_host
             and not is_production_env()
             and not self._is_live_sms_armed()
-            and (demo_active or (len(os.getenv("DEMO_STATIC_OTP", "").strip()) == 6 and os.getenv("DEMO_STATIC_OTP", "").strip().isdigit()))
+            and demo_active
         ):
             otp = demo_otp
         else:
@@ -193,7 +193,7 @@ class AuthService:
 
         smtp_sent = False
         try:
-            smtp_sent = self._send_otp_email(normalized, otp)
+            smtp_sent = False if demo_active else self._send_otp_email(normalized, otp)
         except Exception as exc:
             logger.error("SMTP delivery failed: %s", type(exc).__name__)
             raise RuntimeError("Failed to send verification email via SMTP.") from exc

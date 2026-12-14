@@ -4,7 +4,7 @@ and optional superadmin threshold overrides stored in SQLite.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -37,6 +37,12 @@ class StationService:
         try:
             db = self._get_db()
             with db.connect() as conn:
+                villages = conn.execute(
+                    "SELECT village, source_status FROM lgd_villages WHERE station_id=? ORDER BY village", (st["id"],)
+                ).fetchall()
+                if villages:
+                    st_copy["villages"] = [v["village"] for v in villages]
+                    st_copy["village_source"] = villages[0]["source_status"]
                 row = conn.execute(
                     "SELECT * FROM threshold_overrides WHERE station_id = ?", (st["id"],)
                 ).fetchone()
@@ -88,6 +94,30 @@ class StationService:
             return None
         return self._apply_override(st)
 
+    @staticmethod
+    def _dual_control(conn: Any, station: str, kind: str, content: list, actor: str) -> bool:
+        payload = json.dumps(content, sort_keys=True, allow_nan=False)
+        now = datetime.now(timezone.utc)
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT * FROM threshold_proposals WHERE station=? AND kind=?", (station, kind)).fetchone()
+        approve = False
+        if row and datetime.fromisoformat(row["created_at"]) > now - timedelta(hours=24):
+            if row["payload"] != payload:
+                raise ValueError("Another proposal is pending for this station. Review it or wait for expiry.")
+            if row["proposer"].casefold() == actor.casefold():
+                raise ValueError("A second superadmin must submit the identical change")
+            approve = True
+            conn.execute("DELETE FROM threshold_proposals WHERE station=? AND kind=?", (station, kind))
+        else:
+            conn.execute("INSERT OR REPLACE INTO threshold_proposals VALUES (?,?,?,?,?)",
+                         (station, kind, payload, actor, now.isoformat()))
+        conn.execute(
+            "INSERT INTO approval_audit_log(timestamp_utc,draft_id,actor_email,actor_role,action,reason,sources_snapshot_json) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (now.isoformat(), station, actor, "superadmin", "APPLY" if approve else "PROPOSE", kind, payload),
+        )
+        return approve
+
     def set_threshold_override(
         self,
         station_id: str,
@@ -97,6 +127,7 @@ class StationService:
         rising_fast_24h: float,
         updated_by: str,
         note: Optional[str] = None,
+        dual_control: bool = False,
     ) -> Dict[str, Any]:
         if station_id not in self._stations:
             raise KeyError(f"Unknown station: {station_id}")
@@ -105,6 +136,8 @@ class StationService:
         now_utc = datetime.now(timezone.utc).isoformat()
         db = self._get_db()
         with db.connect() as conn:
+            if dual_control and not self._dual_control(conn, station_id, "threshold_overrides", [watch, warning, danger, rising_fast_24h, note], updated_by):
+                return {"status": "awaiting_second_superadmin", "station_id": station_id}
             conn.execute(
                 """
                 INSERT OR REPLACE INTO threshold_overrides
@@ -133,6 +166,7 @@ class StationService:
         rating_curve: Optional[Dict[str, Any]],
         curve_source: Optional[str],
         verified_by: str,
+        dual_control: bool = False,
     ) -> Dict[str, Any]:
         if station_id not in self._stations:
             raise KeyError(f"Unknown station: {station_id}")
@@ -147,6 +181,8 @@ class StationService:
         now_utc = datetime.now(timezone.utc).isoformat()
         db = self._get_db()
         with db.connect() as conn:
+            if dual_control and not self._dual_control(conn, station_id, "official_thresholds_curves", [active_mode, cwc_warning_m, cwc_danger_m, rating_curve, curve_source], verified_by):
+                return {"status": "awaiting_second_superadmin", "station_id": station_id}
             conn.execute(
                 """
                 INSERT OR REPLACE INTO official_thresholds_curves

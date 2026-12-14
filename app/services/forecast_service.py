@@ -9,6 +9,7 @@ Enforces all core hydrological rules:
 
 import json
 import logging
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -18,7 +19,7 @@ import pandas as pd
 
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.station_service import StationService
-from ml.config import DATA_END_DATE, REPLAY_MIN_DATE, UPSTREAM_CELLS
+from ml.config import MAX_FORECAST_AGE_HOURS, DATA_END_DATE, REPLAY_MIN_DATE, UPSTREAM_CELLS
 from ml.features import (
     enforce_quantile_order,
     extract_features_at_date,
@@ -607,9 +608,15 @@ class ForecastService:
         )
 
         is_seeded_archive = flood_res.get("source") == "seeded_archive"
-        is_live_data = flood_res.get("source") in ("live_api", "cache", "stale_cache")
         data_as_of = times[today_idx]
-        feed_mode = "seeded_archive" if is_seeded_archive else ("stale_cache" if flood_res.get("is_stale") else "live")
+        limit = float(os.getenv("MAX_FORECAST_AGE_HOURS", str(MAX_FORECAST_AGE_HOURS)))
+        is_live_data = bool(jalsanket_forecast) and data_as_of == datetime.now(timezone.utc).date().isoformat() and all(
+            src.get("source") in ("live_api", "cache") and not src.get("is_stale") and not src.get("error")
+            and 0 <= float(src.get("cache_age_seconds") or 0) < limit * 3600 for src in (rain_res, flood_res)
+        )
+        if not is_live_data:
+            logger.warning("Forecast unavailable for %s. Historical display only, dated %s", station_id, data_as_of)
+        feed_mode = "seeded_archive" if is_seeded_archive else ("live" if is_live_data else "stale_cache")
         disclaimer_text = (
             f"Historical local archive seed (data ending {flood_res.get('archive_end_date') or data_as_of}; NOT current live observations). "
             if is_seeded_archive
@@ -620,6 +627,7 @@ class ForecastService:
             "mode": "live",
             "feed_mode": feed_mode,
             "is_live_data": is_live_data,
+            "forecast_status": "available" if is_live_data else "forecast unavailable",
             "data_as_of": data_as_of,
             "station": station,
             "current_time_utc": datetime.now(timezone.utc).isoformat(),

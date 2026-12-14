@@ -15,6 +15,8 @@ from app.services.forecast_service import ForecastService
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.snapshot_service import SnapshotService
 from app.services.station_service import StationService
+from app.services.verification_service import VerificationService
+from app.services.policy_service import PolicyService
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("jalsanket.refresh")
@@ -41,6 +43,8 @@ def refresh_all(out_path: Path = Path("web/data/fallback_snapshot.json")) -> Pat
         except Exception as exc:
             logger.warning("Failed to refresh %s: %s", st_id, exc)
 
+    logger.info("Verification %s", VerificationService().score_due_snapshots())
+    logger.info("Approval maintenance %s", PolicyService().run_maintenance())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
     logger.info("Saved static fallback bundle to %s", out_path)
