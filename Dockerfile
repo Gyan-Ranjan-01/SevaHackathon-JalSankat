@@ -16,8 +16,9 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
 # Copy dependency definition
 COPY requirements.txt .
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies (upgrade pre-installed pip/setuptools/wheel to clear container CVEs)
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy application and model artifacts
 COPY . .
