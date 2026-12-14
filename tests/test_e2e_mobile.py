@@ -90,11 +90,20 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             # 1. Verify status view, Darakeswar lower-confidence note & no horizontal overflow on 390px phone
             expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=8000)
             expect(page.locator("#sources-side-by-side-panel h2")).to_have_text("River forecasts and official bulletins")
-            expect(page.locator("#live-feed-notice-text")).to_contain_text("Offline demonstration")
+            expect(page.locator("#live-feed-notice-text")).to_contain_text("Replay demo, data from")
+            expect(page.locator("#outlook-3day-grid")).to_contain_text("Replay day 1")
+            expect(page.locator("#mini-basin-strip svg")).to_be_visible()
+            expect(page.locator(".station-pick-card .mini-bar-strip").first).to_be_visible()
             expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis")
             expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible()
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert overflow is False, "Mobile 390px viewport has horizontal overflow"
+
+            # 1b. Quick Flood Replay preset & alert readout without opening accordions
+            page.click('[data-preset-station="kosi_kursela"]')
+            expect(page.locator("#quick-replay-alert")).to_be_visible(timeout=8000)
+            page.click("#btn-exit-quick-replay")
+            page.click('.station-pick-card:first-child')
 
             # 2. Language switch to Hindi shows draft notice banner
             page.select_option("#ui-lang-select", "hi")
@@ -142,6 +151,7 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.wait_for_selector("#send-status-msg", state="visible", timeout=8000)
             assert "MOCK-" in page.locator("#send-status-msg").inner_text()
             page.click("#review-panel summary")
+            expect(page.locator("#drill-outbox-summary")).to_contain_text("Outbox queue:", timeout=8000)
             page.fill("#drill-source", "Historical archive exercise")
             page.click("#drill-preview")
             expect(page.locator("#drill-texts p")).to_have_count(5)
