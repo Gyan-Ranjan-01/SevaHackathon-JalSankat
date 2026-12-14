@@ -103,16 +103,18 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.click('[data-preset-station="kosi_kursela"]')
             expect(page.locator("#quick-replay-alert")).to_be_visible(timeout=12000)
             page.click("#btn-exit-quick-replay")
+            expect(page.locator("#btn-exit-quick-replay")).to_be_hidden(timeout=8000)
             page.click('[data-station-card="darakeswar_arambagh"]')
             expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=12000)
 
             # 2. Language switch to Hindi shows draft notice banner
             page.select_option("#ui-lang-select", "hi")
-            assert page.locator("#draft-ui-notice").is_visible()
+            expect(page.locator("#draft-ui-notice")).to_be_visible(timeout=8000)
             page.select_option("#ui-lang-select", "en")
 
             # 3. Learn tab loads & filters sourced cards
             page.click('[data-tab="learn-screen"]')
+            expect(page.locator("#learn-cards-container article").first).to_be_visible(timeout=8000)
             assert page.locator("#learn-cards-container article").count() >= 5
             page.fill("#learn-search-input", "Kosi")
             assert page.locator("#learn-cards-container article").count() >= 1
@@ -138,10 +140,10 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             page.click("#btn-auth-modal")
             page.fill("#auth-email-input", "superadmin@jalsanket.local" if width == 360 else "super@jalsanket.local")
             page.click("#btn-request-otp")
-            page.wait_for_selector("#auth-otp-input", state="visible")
+            page.wait_for_selector("#auth-otp-input", state="visible", timeout=12000)
             page.fill("#auth-otp-input", "123456")
             page.click("#btn-verify-otp")
-            expect(page.locator("#auth-user-status")).to_contain_text("superadmin", timeout=8000)
+            expect(page.locator("#auth-user-status")).to_contain_text("superadmin", timeout=12000)
 
             page.click('[data-tab="composer-screen"]')
             expect(page.locator("#composer-rendered-body")).not_to_be_empty(timeout=8000)

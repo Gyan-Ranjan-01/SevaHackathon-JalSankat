@@ -85,9 +85,10 @@ async function getFallbackSnapshot() {
   return null;
 }
 
-async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
+async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = null) {
+  const effectiveTimeout = timeoutMs ?? (fallbackBuilder ? 4500 : 15000);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), effectiveTimeout);
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     clearTimeout(timer);
@@ -3862,7 +3863,10 @@ function setupQuickReplaySlider() {
   });
 
   slider.addEventListener("input", triggerSliderReplay);
-  exitBtn?.addEventListener("click", () => switchMode("live"));
+  exitBtn?.addEventListener("click", () => {
+    clearTimeout(_quickReplayTimer);
+    switchMode("live");
+  });
 }
 
 async function loadOutboxSummary() {
