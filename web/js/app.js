@@ -956,6 +956,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadAlertLogs();
   loadMetricsTable();
   loadClaimsSummary();
+  loadTrackRecord();
 
   const mapAccordion = document.getElementById("map-details");
   if (mapAccordion) {
@@ -1812,7 +1813,10 @@ function renderActionIntelligence(data) {
   const jumpBtn = document.getElementById("btn-jump-to-composer");
 
   if (thBox && th.watch) {
-    thBox.textContent = `${t("chartLegWatch")}: ${Math.round(th.watch)} m³/s • ${t("chartLegWarn")}: ${Math.round(th.warning)} m³/s • ${t("chartLegDanger")}: ${Math.round(th.danger)} m³/s`;
+    const modeTag = (data.station?.official_threshold_registry?.active_mode === "official_cwc_gauge")
+      ? "Official CWC Gauge Stage"
+      : "Model-relative (GloFAS 1997–2026 Gumbel)";
+    thBox.textContent = `${t("chartLegWatch")}: ${Math.round(th.watch)} m³/s • ${t("chartLegWarn")}: ${Math.round(th.warning)} m³/s • ${t("chartLegDanger")}: ${Math.round(th.danger)} m³/s • Mode: ${modeTag}`;
   }
 
   if (intel && pillsEl && crestEl) {
@@ -3056,6 +3060,41 @@ function renderSourcesSideBySide(data) {
       <div class="field-help" style="margin:0;">Emergency: <strong>112</strong></div>
     </div>
   `;
+}
+
+async function loadTrackRecord() {
+  const tbody = document.getElementById("track-record-tbody");
+  const noteEl = document.getElementById("track-record-note");
+  if (!tbody) return;
+  try {
+    const res = await fetch("/api/verification/track-record");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (noteEl) noteEl.textContent = data.note || "";
+    const baselines = data.baselines || {};
+    tbody.innerHTML = "";
+    for (const [key, label] of [
+      ["jalsanket", "JalSanket 1–3d"],
+      ["glofas", "GloFAS Median"],
+      ["persistence", "Persistence Baseline"]
+    ]) {
+      const b = baselines[key] || {};
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(label)}</strong></td>
+        <td>${b.scored_forecasts ?? 0}</td>
+        <td>${b.watch_hits ?? 0}</td>
+        <td>${b.watch_misses ?? 0}</td>
+        <td>${b.watch_false_alarms ?? 0}</td>
+        <td>${b.watch_hit_rate != null ? `${(b.watch_hit_rate * 100).toFixed(1)}%` : "-"}</td>
+        <td>${b.mean_lead_days != null ? b.mean_lead_days : "-"}</td>
+        <td>${b.mae_m3s != null ? b.mae_m3s : "-"}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (_e) {
+    if (noteEl) noteEl.textContent = "Track record unavailable offline.";
+  }
 }
 
 async function saveTemplateVersion() {

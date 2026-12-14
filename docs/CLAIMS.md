@@ -37,5 +37,5 @@ JalSanket is a **last-mile flood communication layer** — not a claim of superi
 
 ## 3. Mandatory Honest Caveats
 1. **No Official Gauge Comparison Yet:** Scores above compare against GloFAS reanalysis, not physical CWC gauge levels or discharges.
-2. **Darakeswar Sudden Surges:** Median `p50` missed `4/4` historical Warning episodes on Darakeswar; `p90` caught `3/4` at `0.18` false alarms/season and missed `2013-10-26`. The UI marks Darakeswar lower-confidence.
+2. **Darakeswar Sudden Surges:** Median `p50` missed `4/4` historical Warning episodes on Darakeswar; `p90` caught `3/4` at `0.18` false alarms/season and missed `2013-10-26`. Neither per-station exceedance classifiers nor a pooled regional model with `station_idx` embeddings beat `p90` (`2/4` Darakeswar for regional). The UI marks Darakeswar lower-confidence.
 3. **Simulated Channels & Pre-Pilot Status:** SMS sending defaults to `MockProvider`; no live village pilot, official LGD import, or TRAI DLT carrier launch is active without operator configuration.

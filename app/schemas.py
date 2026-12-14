@@ -125,6 +125,23 @@ class WebhookSMSStatusRequest(BaseModel):
     status: str = Field(..., min_length=2, max_length=40)
 
 
+class ObservedCSVImportRequest(BaseModel):
+    csv_text: str = Field(..., min_length=10, max_length=450000)
+    source: Optional[str] = Field("CWC/State CSV Upload", max_length=120)
+
+
+class OfficialThresholdRequest(BaseModel):
+    active_mode: str = Field(..., description="model_relative or official_cwc_gauge")
+    cwc_warning_m: Optional[float] = Field(None, gt=0)
+    cwc_danger_m: Optional[float] = Field(None, gt=0)
+    rating_curve: Optional[dict] = None
+    curve_source: Optional[str] = Field(None, max_length=200)
+
+
+class DischargeConvertRequest(BaseModel):
+    discharge_m3s: float = Field(..., ge=0)
+
+
 class HealthResponse(BaseModel):
     status: str
     service: str
