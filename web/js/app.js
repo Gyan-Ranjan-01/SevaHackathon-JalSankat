@@ -94,6 +94,7 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
     }
     const json = await res.json();
     if (res.headers.get("X-JalSanket-Offline") === "1") {
+      if (json.mode === "live") json.is_live_data = false;
       showNetworkBanner(
         currentUiLang === "hi"
           ? "ऑफ़लाइन — पिछला सहेजा हुआ डेटा दिखाया जा रहा है (लाइव नहीं)।"
@@ -117,7 +118,7 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
               ? "সার্ভার ধীর বা অফলাইন — সংরক্ষিত আগের তথ্য দেখানো হচ্ছে (সর্বশেষ লাইভ নয়)।"
               : "Server waking up or offline — showing cached snapshot (not guaranteed live).")
         );
-        return fb;
+        return url.endsWith("/live") ? { ...fb, is_live_data: false } : fb;
       }
     }
     throw err;
@@ -125,30 +126,39 @@ async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = 4500) {
 }
 
 function ensureLeafletLoaded() {
-  if (window.L) return Promise.resolve();
-  if (leafletLoadingPromise) return leafletLoadingPromise;
-  leafletLoadingPromise = new Promise((resolve) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-    document.head.appendChild(css);
-
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.onload = () => {
-      initMap();
-      renderMapMarkers();
-      refreshMapMarkersPresentation();
-      fitMapToAllStations();
-      resolve();
-    };
-    script.onerror = () => resolve();
-    document.head.appendChild(script);
-  });
+  if (!leafletLoadingPromise) {
+    leafletLoadingPromise = (async () => {
+      if (!document.querySelector('link[href*="/static/assets/leaflet/leaflet.css"]')) {
+        await new Promise((resolve) => {
+          const css = document.createElement("link");
+          css.rel = "stylesheet";
+          css.href = "/static/assets/leaflet/leaflet.css";
+          css.onload = resolve;
+          css.onerror = resolve;
+          document.head.appendChild(css);
+        });
+      }
+      if (!window.L) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "/static/assets/leaflet/leaflet.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      await initMap();
+    })().catch(() => {
+      const label = document.getElementById("map-source");
+      if (label) label.textContent = "Map unavailable. Select a station from the river list.";
+      leafletLoadingPromise = null;
+    });
+  }
   return leafletLoadingPromise;
 }
 
 function ensureChartJsLoaded() {
+  if (location.pathname === "/demo" || appConfigData?.demo_mode) return Promise.resolve();
   if (window.Chart) return Promise.resolve();
   if (chartJsLoadingPromise) return chartJsLoadingPromise;
   chartJsLoadingPromise = new Promise((resolve) => {
@@ -256,7 +266,8 @@ const I18N = {
     graphSummary: "River flow graph & test past floods (2010–2026 — tap to open)",
     mapBtnAll: "Show all 4 rivers",
     mapBtnSelected: "Zoom to selected river",
-    legDotGreen: "Green: Safe (Normal)",
+    legDotGreen: "Green: Normal model tier",
+    legDotGrey: "Grey: No current forecast",
     legDotYellow: "Yellow: Watch (Be Careful)",
     legDotOrange: "Orange: Warning (Flood Risk)",
     legDotRed: "Red: Danger (High Risk)",
@@ -365,6 +376,9 @@ const I18N = {
     modelNodeNote: "Modelled river estimate (not a physical gauge)",
     viewGraphLink: "View River Graph →",
     chartTitleLive: "River Flow Graph (Last 30 days & Next 3–7 days)",
+    sourcesSideHeading: "River forecasts and official bulletins",
+    demoArchive: "Offline demonstration. The archive ends on {date}. Live data requests are switched off.",
+    pastRun: "Historical",
     chartTitleArchive: "Offline Historical Data Graph (Not Live)",
     chartTitleReplay: "Past Flood Replay Graph",
     chartAxisFlow: "River Flow (m³/s)",
@@ -418,7 +432,8 @@ const I18N = {
     graphSummary: "नदी बहाव ग्राफ़ और पुरानी बाढ़ जाँच (2010–2026 — खोलने के लिए दबाएं)",
     mapBtnAll: "सभी 4 नदियाँ दिखाएं",
     mapBtnSelected: "चुनी हुई नदी ज़ूम करें",
-    legDotGreen: "हरा: सुरक्षित (सामान्य)",
+    legDotGreen: "हरा: सामान्य मॉडल स्तर",
+    legDotGrey: "धूसर: वर्तमान पूर्वानुमान उपलब्ध नहीं",
     legDotYellow: "पीला: सावधान (नज़र रखें)",
     legDotOrange: "नारंगी: चेतावनी (बाढ़ का डर)",
     legDotRed: "लाल: खतरा (ऊंचे स्थान जाएं)",
@@ -527,6 +542,9 @@ const I18N = {
     modelNodeNote: "कंप्यूटर मॉडल अनुमान (असली गेज नहीं)",
     viewGraphLink: "नदी ग्राफ़ देखें →",
     chartTitleLive: "नदी के पानी का ग्राफ़ (पिछले 30 दिन और अगले दिन)",
+    sourcesSideHeading: "नदी के पूर्वानुमान और आधिकारिक बुलेटिन",
+    demoArchive: "ऑफ़लाइन डेमो। संग्रह में {date} तक के आँकड़े हैं। लाइव डेटा बंद है।",
+    pastRun: "ऐतिहासिक",
     chartTitleArchive: "पुरानी संग्रहीत जानकारी (लाइव नहीं)",
     chartTitleReplay: "पुरानी बाढ़ का ग्राफ़",
     chartAxisFlow: "नदी बहाव (m³/s)",
@@ -580,7 +598,8 @@ const I18N = {
     graphSummary: "নদীর প্রবাহ গ্রাফ ও পুরনো বন্যা পরীক্ষা (২০১০–২০২৬ — খুলতে চাপুন)",
     mapBtnAll: "সব ৪টি নদী দেখান",
     mapBtnSelected: "নির্বাচিত নদী জুম করুন",
-    legDotGreen: "সবুজ: নিরাপদ (স্বাভাবিক)",
+    legDotGreen: "সবুজ: মডেলের স্বাভাবিক স্তর",
+    legDotGrey: "ধূসর: বর্তমান পূর্বাভাস পাওয়া যাচ্ছে না",
     legDotYellow: "হলুদ: নজরদারি (সাবধান)",
     legDotOrange: "কমলা: সতর্কতা (বন্যার ঝুঁকি)",
     legDotRed: "লাল: বিপদ (উঁচু আশ্রয়ে যান)",
@@ -689,6 +708,9 @@ const I18N = {
     modelNodeNote: "মডেল অনুমান (সরাসরি গেজ নয়)",
     viewGraphLink: "নদীর গ্রাফ দেখুন →",
     chartTitleLive: "নদীর জলপ্রবাহ গ্রাফ (গত ৩০ দিন ও আগামী দিন)",
+    sourcesSideHeading: "নদীর পূর্বাভাস ও সরকারি বুলেটিন",
+    demoArchive: "অফলাইন ডেমো। {date} পর্যন্ত তথ্য সংরক্ষিত আছে। লাইভ তথ্য আনা বন্ধ আছে।",
+    pastRun: "ঐতিহাসিক",
     chartTitleArchive: "পুরনো সংরক্ষিত তথ্য (লাইভ নয়)",
     chartTitleReplay: "পুরনো বন্যার গ্রাফ",
     chartAxisFlow: "জলপ্রবাহ (m³/s)",
@@ -891,7 +913,7 @@ function applyUiLanguage(lang) {
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
-    if (key) el.textContent = t(key);
+    if (key && t(key) !== key) el.textContent = t(key);
   });
 
   const draftNotice = document.getElementById("draft-ui-notice");
@@ -933,6 +955,18 @@ function applyUiLanguage(lang) {
   triggerAlertPreview();
 }
 
+let _deferredInitDone = false;
+function runDeferredDashboardLoads() {
+  if (_deferredInitDone) return;
+  _deferredInitDone = true;
+  loadServiceStatusBadge();
+  loadProvidersStatus();
+  loadAlertLogs();
+  loadMetricsTable();
+  loadClaimsSummary();
+  loadTrackRecord();
+}
+
 // Initialize Application
 document.addEventListener("DOMContentLoaded", () => {
   if ("serviceWorker" in navigator) {
@@ -946,17 +980,18 @@ document.addEventListener("DOMContentLoaded", () => {
   setupMyVillageAndShare();
   checkAuthStatus();
   loadAppConfig();
-  loadServiceStatusBadge();
-  loadProvidersStatus();
   loadStations().then(() => {
     checkUrlParams();
   });
   setupAlertComposer();
   setupPilotPrepSheet();
-  loadAlertLogs();
-  loadMetricsTable();
-  loadClaimsSummary();
-  loadTrackRecord();
+
+  const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 450));
+  scheduleIdle(runDeferredDashboardLoads);
+
+  document.getElementById("btn-print-noticeboard")?.addEventListener("click", () => {
+    window.print();
+  });
 
   const mapAccordion = document.getElementById("map-details");
   if (mapAccordion) {
@@ -978,6 +1013,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (graphAccordion) {
     graphAccordion.addEventListener("toggle", () => {
       if (graphAccordion.open) {
+        if (lastForecastData) renderHydrograph(lastForecastData);
         ensureChartJsLoaded().then(() => {
           setTimeout(() => {
             if (hydrographChart) hydrographChart.resize();
@@ -1132,7 +1168,11 @@ function setupNavigation() {
         }, 100);
       }
       if (targetId === "composer-screen") {
+        runDeferredDashboardLoads();
         triggerAlertPreview();
+      }
+      if (targetId === "info-screen") {
+        runDeferredDashboardLoads();
       }
     });
   });
@@ -1237,6 +1277,15 @@ function applyAuthUIState() {
   const isSuperadmin = isAuth && role === "superadmin";
   const isAdmin = isAuth && (role === "admin" || role === "superadmin");
 
+  const panel = document.getElementById("pilot-panel");
+  panel.hidden = !isAdmin;
+  document.getElementById("review-panel").hidden = !isAdmin;
+  if (!isAdmin) clearDrill();
+  if (!isAdmin) {
+    panel.open = false;
+    document.getElementById("pilot-form").reset();
+    document.getElementById("pilot-results").textContent = "";
+  }
   if (isAdmin) {
     pillBtn?.classList.add("authenticated");
     if (pillText) pillText.textContent = t("signOut");
@@ -1326,30 +1375,187 @@ async function logoutOperator() {
 }
 
 // 3. Map Initialization (lazy-loaded on accordion open)
-function initMap() {
-  if (!window.L || leafletMap) return;
-  leafletMap = L.map("leaflet-map").setView([24.2, 86.8], 6);
-
-  const osmStandard = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+// Local geography is independent of external street tile availability.
+async function initMap() {
+  const container = document.getElementById("leaflet-map");
+  const label = document.getElementById("map-source");
+  const streets = document.getElementById("map-streets");
+  const local = document.getElementById("map-regional");
+  if (!window.L) throw new Error("Leaflet unavailable");
+  const response = await fetch("/static/data/regional-map.json");
+  if (!response.ok) throw new Error("Regional geography unavailable");
+  const geography = await response.json();
+  leafletMap = L.map(container, {
+    center: [24.2, 86.8], zoom: 6, minZoom: 6, maxZoom: 10,
+    zoomSnap: 0.25, maxBounds: [[17, 79], [31, 95]], scrollWheelZoom: false
   });
+  const map = leafletMap;
+  map.attributionControl.setPrefix(false);
+  L.control.scale({ imperial: false, maxWidth: 100 }).addTo(map);
+  map.createPane("geography").style.zIndex = 300;
+  const regional = L.layerGroup();
+  const towns = geography.features.filter(f => f.properties.kind === "town")
+    .sort((a, b) => b.properties.pop - a.properties.pop);
+  L.geoJSON(geography, {
+    filter: f => f.properties.kind !== "town",
+    pane: "geography", interactive: false,
+    attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · 1:10m',
+    style: f => f.properties.kind === "land"
+      ? { color: "#8cbfcb", weight: 1, fillColor: "#f5f4e9", fillOpacity: 1 }
+      : { color: "#429eca", weight: Math.max(1.3, 4.2 - f.properties.rank * 0.42), opacity: 0.9 }
+  }).addTo(regional);
+  const cityLayer = L.layerGroup().addTo(regional);
+  function drawPlaces() {
+    cityLayer.clearLayers();
+    if (!map.hasLayer(regional)) return;
+    const size = map.getSize();
+    const blocked = Object.values(mapMarkers).map(marker =>
+      marker.getTooltip()?.getElement()?.getBoundingClientRect()).filter(Boolean);
+    const origin = container.getBoundingClientRect();
+    const taken = blocked.map(r => [r.left - origin.left - 18, r.top - origin.top - 12,
+      r.right - origin.left + 18, r.bottom - origin.top + 12]);
+    for (const place of towns) {
+      const pos = L.GeoJSON.coordsToLatLng(place.geometry.coordinates);
+      const {x, y} = map.latLngToContainerPoint(pos);
+      const name = place.properties.name;
+      const right = x + 9 + name.length * 7;
+      if (x < 8 || y < 13 || y > size.y - 30 || right > size.x - 5 || (x < 50 && y < 90)) continue;
+      if (taken.some(([a,b,c,d]) => x - 12 < c && right > a && y - 14 < d && y + 14 > b)) continue;
+      taken.push([x - 10, y - 13, right + 10, y + 13]);
+      L.marker(pos, { interactive: false, keyboard: false, icon: L.divIcon({
+        className: "map-town", html: escapeHtml(name), iconAnchor: [3, 9], iconSize: [right - x, 18]
+      }) }).addTo(cityLayer);
+    }
+  }
+  const streetTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  });
+  let timer;
+  function chooseRegional(failed = false) {
+    clearTimeout(timer);
+    map.removeLayer(streetTiles);
+    map.setMaxZoom(10);
+    regional.addTo(map);
+    local.setAttribute("aria-pressed", "true");
+    streets.setAttribute("aria-pressed", "false");
+    label.textContent = failed ? "Street tiles unavailable. Showing the local overview." : "Regional overview · major rivers only";
+    drawPlaces();
+  }
+  function chooseStreets() {
+    if (streets.hidden || map.hasLayer(streetTiles)) return;
+    if (!navigator.onLine) return chooseRegional(true);
+    map.removeLayer(regional);
+    map.setMaxZoom(18);
+    label.textContent = "Loading streets…";
+    local.setAttribute("aria-pressed", "false");
+    streets.setAttribute("aria-pressed", "true");
+    timer = setTimeout(() => chooseRegional(true), 10000);
+    streetTiles.addTo(map);
+  }
+  streetTiles.on("tileerror", () => {
+    if (map.hasLayer(streetTiles)) setTimeout(() => {
+      if (map.hasLayer(streetTiles)) chooseRegional(true);
+    }, 0);
+  });
+  streetTiles.on("load", () => {
+    clearTimeout(timer);
+    if (map.hasLayer(streetTiles)) label.textContent = "Street map · OpenStreetMap";
+  });
+  streets.hidden = location.pathname === "/demo" || appConfigData.demo_mode !== false;
+  local.onclick = () => chooseRegional();
+  streets.onclick = chooseStreets;
+  map.on("moveend resize", drawPlaces);
+  chooseRegional();
+  setupGaugeLayer(map);
+  renderMapMarkers();
+  refreshMapMarkersPresentation();
+  fitMapToAllStations();
+  drawPlaces();
+}
 
-  const esriDark = L.layerGroup([
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
-      attribution: "Tiles &copy; Esri"
-    }),
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16
-    })
-  ]);
-
-  osmStandard.addTo(leafletMap);
-  L.control.layers({
-    "OpenStreetMap": osmStandard,
-    "Dark Canvas": esriDark
-  }, null, { position: "topright" }).addTo(leafletMap);
+async function setupGaugeLayer(map) {
+  const el = name => document.getElementById("gauge-" + name);
+  const info = el("info");
+  const toggle = el("toggle");
+  const agency = el("agency");
+  const station = el("station");
+  const layer = L.layerGroup();
+  const markers = new Map();
+  const names = {cwc: "CWC · Subernarekha", wb: "West Bengal · Subernarekha", bihar: "Bihar Water Department"};
+  try {
+    const response = await fetch("/api/gauges", { cache: "no-store" });
+    if (!response.ok) throw new Error();
+    const {feeds} = await response.json();
+    for (const [key, feed] of Object.entries(feeds)) {
+      if (!feed.stations.length) continue;
+      feed.stations.sort((a,b) => a.station.localeCompare(b.station));
+      agency.add(new Option(names[key] + " (" + feed.stations.length + ")", key));
+      for (const row of feed.stations) {
+        const marker = L.marker([row.lat, row.lon], {
+          title: row.station + " · " + feed.agency, alt: row.station,
+          icon: L.divIcon({className: "map-gauge", iconSize: [13,13]}), riseOnHover: true
+        });
+        marker.bindTooltip(escapeHtml(row.station));
+        marker.on("click", () => {
+          agency.value = key;
+          fillStations();
+          station.value = String(feed.stations.indexOf(row));
+          showReading();
+          const popup = document.createElement("div");
+          popup.textContent = row.station + " · " + el("value").textContent + " · " + el("time").textContent;
+          L.popup().setLatLng(marker.getLatLng()).setContent(popup).openOn(map);
+        });
+        marker.addTo(layer);
+        markers.set(row, marker);
+      }
+    }
+    if (!markers.size) {
+      info.textContent = "No local gauge snapshot. Run python -m app.services.gauge_service on the server to import the public files.";
+      return;
+    }
+    info.textContent = markers.size + " regional stations · Purple squares show archived gauge locations.";
+    toggle.disabled = false;
+    el("picker").hidden = false;
+    function fillStations() {
+      station.replaceChildren(...feeds[agency.value].stations.map((row, i) => new Option(row.station, String(i))));
+    }
+    function showReading() {
+      const feed = feeds[agency.value];
+      const row = feed.stations[Number(station.value)];
+      for (const [item,marker] of markers) {
+        marker.getElement()?.classList.toggle("is-focused", row === item);
+      }
+      el("value").textContent = Number.isFinite(row.stage_m) ? row.stage_m + " m · raw reading" : "Withheld · " + row.quality;
+      el("time").textContent = "Recorded " + row.time.replace("T", " ") + " (source time)";
+      el("place").textContent = [row.district, row.state, row.river === "-" ? "" : row.river].filter(Boolean).join(" · ");
+      const source = document.createElement("a");
+      source.href = feed.url;
+      source.textContent = "Download source CSV";
+      source.rel = "noopener noreferrer";
+      source.target = "_blank";
+      el("source").replaceChildren("NWDP · Snapshot retrieved " + feed.fetched_at.slice(0,10) + " UTC · ", source);
+      return markers.get(row);
+    }
+    agency.onchange = () => { fillStations(); showReading(); };
+    station.onchange = showReading;
+    toggle.onchange = () => {
+      map.closePopup();
+      if (toggle.checked) layer.addTo(map);
+      else map.removeLayer(layer);
+      showReading();
+    };
+    el("focus").onclick = () => {
+      toggle.checked = true;
+      toggle.onchange();
+      const marker = showReading();
+      map.setView(marker.getLatLng(), 9, { animate: false });
+      marker.openTooltip();
+    };
+    fillStations();
+    showReading();
+  } catch {
+    info.textContent = "Gauge archive unavailable. Check the agency catalogue for source records.";
+  }
 }
 
 function renderMapMarkers() {
@@ -1358,7 +1564,7 @@ function renderMapMarkers() {
     if (mapMarkers[st.id]) return;
     const marker = L.circleMarker([st.snapped_lat, st.snapped_lon], {
       radius: 9,
-      fillColor: "#10b981",
+      fillColor: "#64748b",
       color: "#ffffff",
       weight: 2,
       opacity: 1,
@@ -1367,8 +1573,8 @@ function renderMapMarkers() {
 
     marker.bindTooltip(locRiverName(st.river), {
       permanent: true,
-      direction: "top",
-      offset: [0, -10],
+      direction: st.snapped_lon < 87.8 ? "left" : "right",
+      offset: [st.snapped_lon < 87.8 ? -10 : 10, 0],
       className: "map-river-label"
     });
     marker.bindPopup(buildMarkerPopupHtml(st));
@@ -1413,7 +1619,7 @@ function renderStationCardsList() {
   listContainer.innerHTML = "";
 
   stationsData.forEach((st) => {
-    const currentLvl = lastAlertLevelByStation[st.id] || "NORMAL";
+    const currentLvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `station-pick-card${st.id === currentStationId ? " selected" : ""}`;
@@ -1437,14 +1643,15 @@ function renderStationCardsList() {
 }
 
 function buildMarkerPopupHtml(st) {
-  const lvl = lastAlertLevelByStation[st.id] || "NORMAL";
+  const lvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
   const lvlKey = lvl === "DANGER" ? "sevDanger" : (lvl === "WARNING" ? "sevWarning" : (lvl === "WATCH" ? "sevWatch" : "sevNormal"));
-  const vilList = (st.villages || []).map(v => locVillageName(v)).join(", ");
+  const vilList = (st.village_source === "official_lgd_csv" ? "LGD · " : "Demo · ") +
+    (st.villages || []).map(v => locVillageName(v)).join(", ");
   const isSel = st.id === currentStationId;
   return `
     <div style="font-family: sans-serif; font-size: 13px; line-height: 1.45;">
       <strong>${escapeHtml(locStationName(st))}</strong>${isSel ? ` <small style="color:#0B3D6E;">(${escapeHtml(t("mapPopupSelected"))})</small>` : ""}<br>
-      <b>${escapeHtml(t("mapPopupStatus"))}:</b> ${escapeHtml(t(lvlKey))}<br>
+      <b>${escapeHtml(t("mapPopupStatus"))}:</b> ${lvl === "UNAVAILABLE" ? "—" : escapeHtml(t(lvlKey))}<br>
       <b>${escapeHtml(t("mapPopupVillages"))}:</b> ${escapeHtml(vilList)}<br>
       <small style="color:#4A5260;">${st.snapped_lat.toFixed(3)}°N, ${st.snapped_lon.toFixed(3)}°E • ${t("modelNodeNote")}</small><br>
       <a href="#status" onclick="selectStationFromMap('${st.id}')" style="color: #0B5CAD; font-weight: bold; display: inline-block; margin-top: 4px;">${t("viewGraphLink")}</a>
@@ -1457,10 +1664,10 @@ function refreshMapMarkersPresentation() {
   stationsData.forEach(st => {
     const marker = mapMarkers[st.id];
     if (!marker) return;
-    const lvl = lastAlertLevelByStation[st.id] || "NORMAL";
+    const lvl = lastAlertLevelByStation[st.id] || "UNAVAILABLE";
     const isSel = st.id === currentStationId;
 
-    let color = "#10b981";
+    let color = lvl === "NORMAL" ? "#10b981" : "#64748b";
     if (lvl === "WATCH") color = "#f59e0b";
     else if (lvl === "WARNING") color = "#f97316";
     else if (lvl === "DANGER") color = "#ef4444";
@@ -1482,7 +1689,7 @@ function refreshMapMarkersPresentation() {
 function fitMapToAllStations() {
   if (!leafletMap || !stationsData.length) return;
   const coords = stationsData.map(st => [st.snapped_lat, st.snapped_lon]);
-  leafletMap.fitBounds(coords, { padding: [36, 36], maxZoom: 8 });
+  leafletMap.fitBounds(coords, { paddingTopLeft: [82, 55], paddingBottomRight: [82, 62], maxZoom: 8 });
 }
 
 function zoomMapToSelectedStation() {
@@ -1534,31 +1741,45 @@ async function loadStations() {
 }
 
 async function refreshAllStationsOverview() {
-  await Promise.all(
-    stationsData.map(async (st, idx) => {
-      try {
-        const data = await fetchJsonWithFallback(`/api/station/${st.id}/live`, async () => {
-          const fb = await getFallbackSnapshot();
-          return fb?.live?.[st.id] || fb?.forecasts?.[st.id] || null;
-        });
-        const lvl = data.alert?.level || "NORMAL";
-        lastAlertLevelByStation[st.id] = lvl;
+  const active = stationsData.find(s => s.id === currentStationId) || stationsData[0];
+  if (active) {
+    try {
+      const data = await fetchJsonWithFallback(`/api/station/${active.id}/live`, async () => {
+        const fb = await getFallbackSnapshot();
+        return fb?.live?.[active.id] || fb?.forecasts?.[active.id] || null;
+      });
+      const lvl = data.is_live_data ? data.alert?.level : "UNAVAILABLE";
+      lastAlertLevelByStation[active.id] = lvl;
+      applyBadgeStyle(document.getElementById(`card-badge-${active.id}`), lvl);
+      updateMapMarker(active.id, lvl);
+      updateAlertSummary(data);
+      render3DayOutlook(data);
+      if (document.getElementById("map-graph-details")?.open) renderHydrograph(data);
+      renderActionIntelligence(data);
+    } catch (e) {
+      console.warn(`Live status check failed for ${active.id}:`, e);
+    }
+  }
 
-        applyBadgeStyle(document.getElementById(`card-badge-${st.id}`), lvl);
-        updateMapMarker(st.id, lvl);
-
-        if (idx === 0 && st.id === currentStationId) {
-          updateAlertSummary(data);
-          render3DayOutlook(data);
-          renderHydrograph(data);
-          renderActionIntelligence(data);
+  const others = stationsData.filter(s => !active || s.id !== active.id);
+  setTimeout(() => {
+    Promise.all(
+      others.map(async (st) => {
+        try {
+          const data = await fetchJsonWithFallback(`/api/station/${st.id}/live`, async () => {
+            const fb = await getFallbackSnapshot();
+            return fb?.live?.[st.id] || fb?.forecasts?.[st.id] || null;
+          });
+          const lvl = data.is_live_data ? data.alert?.level : "UNAVAILABLE";
+          lastAlertLevelByStation[st.id] = lvl;
+          applyBadgeStyle(document.getElementById(`card-badge-${st.id}`), lvl);
+          updateMapMarker(st.id, lvl);
+        } catch (e) {
+          console.warn(`Live status check failed for ${st.id}:`, e);
         }
-      } catch (e) {
-        console.warn(`Live status check failed for ${st.id}:`, e);
-      }
-    })
-  );
-  loadForecastSnapshots();
+      })
+    ).then(() => loadForecastSnapshots());
+  }, 150);
 }
 
 window.selectStationFromMap = function(stationId) {
@@ -1612,9 +1833,7 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
         }
         : null
     );
-    if (data.alert?.level) {
-      lastAlertLevelByStation[stationId] = data.alert.level;
-    }
+    if (stationId !== currentStationId || mode !== currentMode) return;
 
     updateAlertSummary(data);
     render3DayOutlook(data);
@@ -1624,8 +1843,9 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
     if (mode === "replay" && data.top_peaks) {
       renderQuickPeaks(data.top_peaks);
     }
-    updateMapMarker(stationId, data.alert?.level);
+    if (mode === "live") updateMapMarker(stationId, data.is_live_data ? data.alert?.level : "UNAVAILABLE");
   } catch (err) {
+    if (mode === "live") updateMapMarker(stationId, "UNAVAILABLE");
     console.error("Failed to fetch forecast:", err);
     document.getElementById("asb-rationale-text").textContent = err.message;
   }
@@ -1633,6 +1853,12 @@ async function loadStationForecast(stationId, mode = "live", asofDate = null) {
 
 function applyBadgeStyle(badgeEl, level) {
   if (!badgeEl) return;
+  if (level === "UNAVAILABLE") {
+    badgeEl.className = "severity-tag";
+    badgeEl.textContent = currentUiLang === "hi" ? "पूर्वानुमान उपलब्ध नहीं" :
+      currentUiLang === "bn" ? "পূর্বাভাস পাওয়া যাচ্ছে না" : "Forecast unavailable";
+    return;
+  }
   if (level === "DANGER") {
     badgeEl.className = "severity-tag severity-danger";
     badgeEl.textContent = t("sevDanger");
@@ -1705,8 +1931,11 @@ function updateAlertSummary(data) {
     if (noticeBox && noticeText) {
       noticeBox.className = "gov-notice gov-notice-danger";
       noticeBox.style.display = "block";
-      const endDt = feedStatus.archive_end_date || data.data_as_of || "2026-12-04";
-      if (currentUiLang === "hi") {
+      const endDt = feedStatus.archive_end_date || data.data_as_of || "—";
+      if (appConfigData.demo_mode || feedStatus.error?.startsWith("Offline demo mode")) {
+        noticeBox.className = "gov-notice";
+        noticeText.textContent = t("demoArchive").replace("{date}", endDt);
+      } else if (currentUiLang === "hi") {
         noticeText.textContent = `इंटरनेट / Open-Meteo अभी उपलब्ध नहीं है, इसलिए ${endDt} तक का पुराना संग्रहीत डेटा दिखाया जा रहा है (यह आज की लाइव स्थिति नहीं है)।`;
       } else if (currentUiLang === "bn") {
         noticeText.textContent = `Open-Meteo এখন পাওয়া যাচ্ছে না, তাই ${endDt} পর্যন্ত পুরনো সংরক্ষিত তথ্য দেখানো হচ্ছে (এটি আজকের লাইভ অবস্থা নয়)।`;
@@ -1721,7 +1950,11 @@ function updateAlertSummary(data) {
       noticeBox.className = "gov-notice gov-notice-warning";
       noticeBox.style.display = "block";
       const ageMin = feedStatus.flood_cache_age_min ? ` (${feedStatus.flood_cache_age_min} min)` : "";
-      if (currentUiLang === "hi") {
+      if (["seeded_archive", "stale_cache"].includes(feedStatus.rain) && ["live_api", "cache"].includes(feedStatus.flood)) {
+        noticeText.textContent = currentUiLang === "hi" ? "वर्षा डेटा उपलब्ध नहीं है। संयुक्त पूर्वानुमान का उपयोग न करें।" :
+          currentUiLang === "bn" ? "বৃষ্টির তথ্য পাওয়া যাচ্ছে না। সম্মিলিত পূর্বাভাস ব্যবহার করবেন না।" :
+          "River data loaded. Current rainfall is unavailable, so the combined forecast is unavailable.";
+      } else if (currentUiLang === "hi") {
         noticeText.textContent = `लाइव सेवा धीमी होने के कारण पिछला सहेजा हुआ डेटा दिखाया जा रहा है${ageMin}।`;
       } else if (currentUiLang === "bn") {
         noticeText.textContent = `লাইভ পরিষেবা ধীর থাকায় আগের সংরক্ষিত তথ্য দেখানো হচ্ছে${ageMin}।`;
@@ -1737,6 +1970,8 @@ function updateAlertSummary(data) {
     if (sourceBadge) sourceBadge.textContent = `${t("modelNodeNote")} (${data.data_as_of || ""})`;
   }
 
+  const historical = data.mode !== "replay" && !data.is_live_data;
+  if (historical && mainTitle) mainTitle.textContent = t("chartTitleArchive") + " · " + (data.data_as_of || "");
   const rainBox = document.getElementById("rainfall-caveat-notice");
   const rainText = document.getElementById("rainfall-caveat-text");
   const rc = data.rainfall_caveat;
@@ -1760,7 +1995,7 @@ function updateAlertSummary(data) {
   else if (level === "WARNING") cardBanner.classList.add("alert-warning");
   else if (level === "WATCH") cardBanner.classList.add("alert-watch");
 
-  applyBadgeStyle(badge, level);
+  applyBadgeStyle(badge, historical ? "UNAVAILABLE" : level);
   risingPill.style.display = alert.is_rising_fast ? "inline-block" : "none";
 
   document.getElementById("asb-station-title").textContent = locStationName(data.station);
@@ -1893,7 +2128,6 @@ function renderHydrograph(data) {
   document.getElementById("leg-th-warning").textContent = `${t("chartLegWarn")}: ${warningTh.toFixed(0)} m³/s`;
   document.getElementById("leg-th-danger").textContent = `${t("chartLegDanger")}: ${dangerTh.toFixed(0)} m³/s`;
 
-  if (!window.Chart) return;
   const ctx = canvas.getContext("2d");
 
   const labels = [];
@@ -1961,6 +2195,55 @@ function renderHydrograph(data) {
   }
 
   const watchLine = labels.map(() => watchTh);
+  if (!window.Chart) {
+    // A network-free plot for the replay and local archive. Break lines across missing values.
+    canvas.width = 720;
+    canvas.height = 400;
+    canvas.style.width = "100%";
+    canvas.style.height = "auto";
+    const series = [
+      ["GloFAS history", dischargeValues, "#075985"],
+      [data.mode === "live" ? "GloFAS outlook" : "Persistence", glofasMedianValues, "#a14707"],
+      ["JalSanket", mlMedianValues, "#6941a5"]
+    ];
+    const max = Math.max(1, ...series.flatMap(s => s[1]).filter(Number.isFinite)) * 1.1;
+    const x = i => 100 + 590 * i / Math.max(1, labels.length - 1);
+    const y = v => 345 - v * 265 / max;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 720, 400);
+    ctx.font = "20px sans-serif";
+    ctx.fillStyle = "#243447";
+    ctx.fillText("m³/s", 12, 55);
+    ctx.fillText(labels[0] || "", 100, 385);
+    ctx.fillText(labels.at(-1) || "", 570, 385);
+    for (let i = 0; i <= 4; i++) {
+      const value = max * i / 4;
+      ctx.fillText(Math.round(value), 12, y(value) + 6);
+      ctx.fillStyle = "#d5dee8";
+      ctx.fillRect(100, y(value), 590, 1);
+      ctx.fillStyle = "#243447";
+    }
+    series.forEach(([name, values, color], n) => {
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.fillText(name, 100 + n * 210, 36);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([[], [10, 6], [4, 4]][n]);
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        if (!Number.isFinite(v)) return;
+        if (Number.isFinite(values[i - 1])) ctx.lineTo(x(i), y(v));
+        else ctx.moveTo(x(i), y(v));
+        ctx.fillRect(x(i) - 3, y(v) - 3, 6, 6);
+      });
+      ctx.stroke();
+    });
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", series.map(([name, values]) => name + " (m³/s) " +
+      values.map((v, i) => Number.isFinite(v) ? labels[i] + " " + v : "").filter(Boolean).join(", ")).join(". "));
+    return;
+  }
+  canvas.style.removeProperty("width");
+  canvas.style.removeProperty("height");
   const warningLine = labels.map(() => warningTh);
   const dangerLine = labels.map(() => dangerTh);
 
@@ -2161,8 +2444,8 @@ async function loadProvidersStatus() {
     };
 
     addRow("MockProvider (Simulated)", readyLbl, "status-text-ready");
-    addRow("Twilio (Live SMS)", providers.twilio?.ready ? armedLbl : offLbl, providers.twilio?.ready ? "status-text-ready" : "status-text-off");
-    addRow("MSG91 (India DLT SMS)", providers.msg91?.ready ? armedLbl : offLbl, providers.msg91?.ready ? "status-text-ready" : "status-text-off");
+    addRow("Twilio (Live SMS)", offLbl, "status-text-off");
+    addRow("MSG91 (India DLT SMS)", offLbl, "status-text-off");
   } catch (err) {
     console.warn("Provider status check failed:", err);
   }
@@ -2307,6 +2590,17 @@ async function triggerAlertPreview() {
     else bodyBox.style.fontFamily = "var(--font-sans)";
 
     updateSegmentMeter(data.segment_info);
+
+    const cardText = document.getElementById("noticeboard-card-text");
+    const cardMeta = document.getElementById("noticeboard-card-meta");
+    const cardBadge = document.getElementById("noticeboard-review-badge");
+    if (cardText) cardText.textContent = data.rendered_text;
+    if (cardMeta) cardMeta.textContent = `${locStationName(st)} · ${village} · ${level.toUpperCase()} (${lang.toUpperCase()})`;
+    if (cardBadge) {
+      const reviewed = data.review_status === "native_reviewed";
+      cardBadge.textContent = reviewed ? "Native-speaker reviewed" : "DRAFT — needs native review";
+      cardBadge.className = `severity-tag ${reviewed ? "severity-normal" : "severity-watch"}`;
+    }
 
     const voiceNote = document.getElementById("voice-fallback-note");
     if (voiceNote) {
@@ -2772,8 +3066,7 @@ async function loadAppConfig() {
     appConfigData = { ...appConfigData, ...cfg };
     const demoBanner = document.getElementById("demo-mode-banner");
     if (demoBanner) {
-      const isDemoPath = window.location.pathname === "/demo";
-      demoBanner.style.display = (cfg.demo_mode || isDemoPath) ? "block" : "none";
+      demoBanner.style.display = cfg.demo_mode ? "block" : "none";
     }
     const picker = document.getElementById("replay-date-picker");
     if (picker) {
@@ -3022,7 +3315,10 @@ function renderSourcesSideBySide(data) {
   const grid = document.getElementById("sources-side-grid");
   const disagreeBox = document.getElementById("sources-disagreement-banner");
   const sc = data.sources_comparison;
-  if (!grid || !sc) return;
+  if (!grid) return;
+  grid.replaceChildren();
+  if (disagreeBox) disagreeBox.style.display = "none";
+  if (!sc) return;
 
   if (disagreeBox) {
     if (sc.sources_disagree) {
@@ -3033,9 +3329,18 @@ function renderSourcesSideBySide(data) {
     }
   }
 
-  const js = sc.jalsanket || {};
-  const gl = sc.glofas || {};
+  const js = {...sc.jalsanket};
+  const gl = {...sc.glofas};
+  if (data.open_meteo_status?.is_seeded_archive) {
+    js.label = "JalSanket historical model run";
+    gl.label = "GloFAS historical reanalysis";
+    gl.data_kind = "Archived modelled discharge for the days after the replay date.";
+  }
   const off = sc.official_bulletin || {};
+  const past = data.mode === "replay" || !data.is_live_data;
+  const tier = source => past && data.open_meteo_status?.rain === "seeded_archive" &&
+    !data.open_meteo_status?.is_seeded_archive ? "Incomplete data" : past ? t("pastRun") + " · " + (data.asof_date || data.data_as_of || "—") +
+    " · " + (source.level || "—") : source.level || "—";
   const linkHtml = (off.links || [])
     .map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.name)}</a>`)
     .join(" · ");
@@ -3043,23 +3348,39 @@ function renderSourcesSideBySide(data) {
   grid.innerHTML = `
     <div class="source-compare-card">
       <h3>${escapeHtml(js.label || "JalSanket 1–3d Modelled Outlook")}</h3>
-      <div><span class="severity-tag severity-${escapeHtml(String(js.level || "normal").toLowerCase())}">${escapeHtml(js.level || "-")}</span></div>
+        <div><span class="severity-tag severity-${past ? "archive" : escapeHtml(String(js.level).toLowerCase())}">${escapeHtml(tier(js))}</span></div>
       <div class="field-help" style="margin:0;">Peak: ${js.peak_m3s != null ? `${js.peak_m3s} m³/s` : "-"} ${js.p90_peak_m3s != null ? `(p10–p90 max: ${js.p10_peak_m3s}–${js.p90_peak_m3s})` : ""}</div>
       <div class="field-help" style="margin:0;">${escapeHtml(js.data_kind || "")}</div>
     </div>
     <div class="source-compare-card">
       <h3>${escapeHtml(gl.label || "Copernicus GloFAS 1–3d Forecast")}</h3>
-      <div><span class="severity-tag severity-${escapeHtml(String(gl.level || "normal").toLowerCase())}">${escapeHtml(gl.level || "-")}</span></div>
+        <div><span class="severity-tag severity-${past ? "archive" : escapeHtml(String(gl.level).toLowerCase())}">${escapeHtml(tier(gl))}</span></div>
       <div class="field-help" style="margin:0;">Peak: ${gl.peak_m3s != null ? `${gl.peak_m3s} m³/s` : "Replay mode / unavailable"}</div>
       <div class="field-help" style="margin:0;">${escapeHtml(gl.data_kind || "")}</div>
     </div>
     <div class="source-compare-card">
       <h3>${escapeHtml(off.label || "Official CWC & State Bulletins")}</h3>
+        <div class="gauge-reading" hidden></div>
       <div class="field-help" style="margin:0;">${escapeHtml(off.status_text || "")}</div>
       <div style="font-size:13px; margin-top:4px;">${linkHtml}</div>
       <div class="field-help" style="margin:0;">Emergency: <strong>112</strong></div>
     </div>
   `;
+  const gauge = grid.querySelector(".gauge-reading");
+  if (data.station?.id && data.mode !== "replay" && !past) {
+    fetch("/api/observed/" + encodeURIComponent(data.station.id) + "?limit=1")
+      .then(res => res.ok ? res.json() : null)
+      .then(result => {
+        const row = result?.readings?.[0];
+        if (!row || !gauge.isConnected) return;
+        const readings = [];
+        if (Number.isFinite(row.stage_m)) readings.push(row.stage_m + " m gauge height");
+        if (Number.isFinite(row.discharge_m3s)) readings.push(row.discharge_m3s + " m³/s discharge");
+        if (!readings.length) return;
+        gauge.textContent = ["Latest manual import", row.date, ...readings, row.source, row.quality_flag].join(" · ");
+        gauge.hidden = false;
+      }).catch(() => {});
+  }
 }
 
 async function loadTrackRecord() {
@@ -3117,3 +3438,151 @@ async function saveTemplateVersion() {
     if (statusEl) statusEl.textContent = err.message;
   }
 }
+
+async function refreshPilot() {
+  const output = document.getElementById("pilot-results");
+  const percent = value => value == null ? "No data" : Math.round(value * 100) + "%";
+  try {
+    const response = await apiFetch("/api/pilot/metrics");
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (!currentAuth.authenticated) return;
+    const lines = [
+      "Simulations only · " + data.sent + " approved messages",
+      "Delivered within ten minutes: " + percent(data.delivery_within_10_minutes),
+      "Mean lead time: " + (data.mean_lead_minutes == null ? "No matched outcomes" : Math.round(data.mean_lead_minutes) + " min"),
+      ...data.feedback.map(row => row.cohort + " (" + row.responses + ") · Understood " + percent(row.comprehension) +
+        " · Acted " + percent(row.acted) + " · Would accept another alert " + percent(row.false_alarm_tolerance))
+    ];
+    output.replaceChildren(...lines.map(line => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      return p;
+    }));
+  } catch {
+    output.textContent = "Results unavailable.";
+  }
+}
+
+document.getElementById("pilot-panel").addEventListener("toggle", event => {
+  if (event.target.open) refreshPilot();
+});
+document.getElementById("pilot-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector("button");
+  const status = document.getElementById("pilot-save");
+  button.disabled = true;
+  try {
+    const result = await apiFetch("/api/pilot/feedback", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    if (!result.ok) throw new Error();
+    form.reset();
+    status.textContent = "Feedback recorded.";
+    await refreshPilot();
+  } catch {
+    status.textContent = "Save unconfirmed. Check results before trying again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function drill(id) { return document.getElementById("drill-" + id); }
+
+function clearDrill() {
+  drill("save").hidden = true;
+  drill("source").value = "";
+  for (const id of ["texts", "drafts", "status"]) drill(id).replaceChildren();
+}
+
+async function drillRequest(path, body) {
+  const res = await apiFetch("/api/alerts/" + path, body ? {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  } : {});
+  const data = await res.json();
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check all required fields.");
+  if (!currentAuth.authenticated) throw new Error("Sign in again.");
+  return data;
+}
+
+function drillAction(button, action) {
+  button.onclick = async () => {
+    button.disabled = true;
+    drill("status").textContent = "";
+    try { await action(); }
+    catch (err) { drill("status").textContent = err.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+function showTranslations(parent, texts) {
+  for (const [language, text] of Object.entries(texts)) {
+    const p = document.createElement("p");
+    p.lang = language;
+    p.textContent = language.toUpperCase() + " · " + text;
+    parent.append(p);
+  }
+}
+
+async function loadDrafts() {
+  const target = drill("drafts");
+  const {drafts} = await drillRequest("drafts");
+  target.replaceChildren();
+  for (const d of drafts) {
+    const row = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = [d.village, d.level, d.status, d.approvers.length + "/" + d.approvals_required,
+      d.escalated ? "Review overdue" : ""].join(" · ");
+    row.append(summary);
+    const context = document.createElement("p");
+    context.textContent = "Expires " + d.expires_at + " · " + JSON.stringify(d.sources || {});
+    row.append(context);
+    showTranslations(row, d.rendered_by_lang);
+    if (["PENDING_APPROVAL", "APPROVED"].includes(d.status)) {
+      const approved = d.status === "APPROVED";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-gov-outline";
+      button.textContent = approved ? "Simulate approved message" : "Approve after review";
+      drillAction(button, async () => {
+        const reason = window.prompt("Record the reason for your decision")?.trim();
+        if (!reason) return;
+        const language = document.getElementById("comp-lang-select").value;
+        await drillRequest("drafts/" + d.draft_id + (approved ? "/dispatch" : "/approve"),
+          approved ? {reason, language, recipient: "simulation", provider: "mock"} : {reason});
+        await loadDrafts();
+      });
+      row.append(button);
+    }
+    target.append(row);
+  }
+  if (!drafts.length) target.textContent = "No drafts yet.";
+}
+
+drillAction(drill("refresh"), loadDrafts);
+drillAction(drill("preview"), async () => {
+  drill("save").hidden = true;
+  drill("texts").replaceChildren();
+  const value = id => document.getElementById("comp-" + id).value;
+  const station_id = value("station-select");
+  const fields = {village: value("village-select"), level: value("level-select"),
+    river: stationsData.find(s => s.id === station_id).river, window: value("window-input") || "24-48 hrs"};
+  const previews_viewed = ["en", "hi", "bn", "bho", "mai"];
+  const preview_texts = {};
+  for (const language of previews_viewed) {
+    const item = await drillRequest("preview", {...fields, language});
+    preview_texts[language] = item.rendered_text;
+  }
+  showTranslations(drill("texts"), preview_texts);
+  drill("save").hidden = false;
+  drillAction(drill("save"), async () => {
+    const source = drill("source").value.trim();
+    if (!source) throw new Error("Enter the source and its issue date.");
+    await drillRequest("drafts", {...fields, station_id, preview_texts, previews_viewed, sources_snapshot: {source}});
+    drill("save").hidden = true;
+    drill("texts").replaceChildren();
+    await loadDrafts();
+  });
+});

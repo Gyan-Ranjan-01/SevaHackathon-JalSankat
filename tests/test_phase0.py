@@ -42,6 +42,8 @@ def test_demo_mode_offline_no_external_calls_and_fixed_otp(monkeypatch):
         payload = live.json()
         assert "sources_comparison" in payload
         sc = payload["sources_comparison"]
+        assert "historical reanalysis" in sc["glofas"]["label"]
+        assert all(item["p25_m3s"] is None and item["p75_m3s"] is None for item in payload["glofas_7d_forecast"])
         assert "jalsanket" in sc and "glofas" in sc and "official_bulletin" in sc
 
     # Fixed demo OTP returned on screen without SMTP
@@ -93,12 +95,37 @@ def test_claims_endpoint_matches_docs_claims_md():
     claims_md = Path("docs/CLAIMS.md").read_text(encoding="utf-8")
     assert "last-mile flood communication layer" in claims_md.lower()
     for row in data["rows"]:
-        assert f"{row['nse_ml']:.4f}" in claims_md
-        assert f"{row['nse_persistence']:.4f}" in claims_md
+        prefix = f"| **{row['station_name']}** | `{row['horizon']}` |"
+        matches = [line for line in claims_md.splitlines() if line.startswith(prefix)]
+        assert len(matches) == 1
+        cols = [x.strip(" `") for x in matches[0].strip("|").split("|")]
+        assert cols[2:4] == [f"{row['nse_ml']:.4f}", f"{row['nse_persistence']:.4f}"]
+        assert cols[5] == f"{row['p10_p90_coverage'] * 100:.1f}%"
+        assert cols[6] == f"{row['warning_hits']} / {row['warning_misses']} / {row['warning_false_alarms']}"
+    for rec in data["warning_episodes"]:
+        total = rec["p50_episodes_total"]
+        line = next(x for x in claims_md.splitlines() if x.startswith(f"| **{rec['station_name']}** | ") and "/yr FA" in x)
+        assert f"{rec['p50_episodes_hit']}/{total} (" in line.split("|")[2]
+        assert f"{rec['p90_episodes_hit']}/{total} ({rec['p90_false_alarms_per_season']:.2f}/yr FA)" in line.split("|")[3]
 
 
 def test_print_assets_exist_and_single_page():
+    import json
+    import re
+    from scripts.build_print_assets import build_html
+
     a4 = Path("docs/print/jalsanket_handout_a4.pdf")
     a0 = Path("docs/print/jalsanket_poster_a0.pdf")
     assert a4.exists() and a4.stat().st_size > 10_000
     assert a0.exists() and a0.stat().st_size > 10_000
+
+    for path, expected_w, expected_h in ((a4, 595.0, 842.0), (a0, 2384.0, 3370.0)):
+        boxes = re.findall(rb"/MediaBox\s*\[\s*([0-9.\s]+)\]", path.read_bytes())
+        assert len(boxes) == 1, f"{path} expected single page, found {len(boxes)}"
+        _, _, w, h = [float(x) for x in boxes[0].split()]
+        assert abs(w - expected_w) <= 5.0 and abs(h - expected_h) <= 5.0, f"{path} dimensions {(w, h)}"
+
+    metrics = json.loads(Path("models/model_metrics.json").read_text(encoding="utf-8"))
+    for is_poster in (False, True):
+        _, words = build_html(metrics, is_poster=is_poster)
+        assert words < 300, f"Print word count {words} exceeds 300 words"

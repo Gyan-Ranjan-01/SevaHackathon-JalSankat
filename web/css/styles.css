@@ -2,7 +2,6 @@
    JalSanket Design System Tokens (UX4G / GIGW Inspired Government Portal)
    Light theme, WCAG 2.1 AA contrast, 4/8px spacing scale, 2-4px radii.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap');
 
 :root {
   /* Colour Tokens */
@@ -692,6 +691,11 @@ a:hover {
   overflow-x: auto;
 }
 
+.severity-archive {
+  white-space: normal;
+  color: #334155;
+  background: #e2e8f0;
+}
 .severity-tag {
   font-weight: var(--font-weight-semibold);
   padding: 2px 6px;
@@ -853,6 +857,8 @@ a:hover {
 }
 
 #leaflet-map {
+  background: #c9e7f1;
+  isolation: isolate;
   height: 430px;
   width: 100%;
   border: 1px solid var(--color-border);
@@ -1346,7 +1352,24 @@ a:hover {
   flex-shrink: 0;
 }
 
+.map-dot-grey { background-color: #64748b; }
+.gauge-panel { border:1px solid #c7d5df; border-radius:6px; padding:14px; margin:12px 0; font-size:14px; }
+.gauge-panel h3 { margin:0; color:#0b3d6e; font-size:17px; }
+.gauge-head,.gauge-report { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+.gauge-head label { color:#544184; font-weight:bold; }
+.gauge-panel .field-help { margin:7px 0; }
+.gauge-panel .form-row-two label { min-width:0; }
+.gauge-panel select { margin:4px 0 8px; width:100%; max-width:100%; }
+.gauge-report { background:#f1f5fa; padding:12px; color:#233c55; line-height:1.55; }
+#gauge-value { font-size:19px; }
+.map-gauge { background:#6844a4; border:2px solid white; border-radius:2px; box-shadow:0 0 0 1px #40266d; }
+.map-gauge.is-focused { outline:3px solid #332055; outline-offset:3px; }
 .map-dot-green { background-color: #10b981; }
+.map-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin: 10px 0; color:#40546a; font-size:13px; }
+.map-tools button { background:white; border:1px solid #bbc9d8; color:#0b3d6e; padding:8px 12px; border-radius:5px; font-weight:600; cursor:pointer; }
+.map-tools button[aria-pressed="true"] { background:#0b3d6e; border-color:#0b3d6e; color:white; }
+.map-town { white-space:nowrap; color:#4c574d; font-size:11px; line-height:18px; text-shadow:0 0 3px white,0 0 4px white; }
+.map-town::before { content:""; display:inline-block; width:5px; height:5px; background:#72786e; border-radius:50%; margin:0 4px 2px 0; }
 .map-dot-yellow { background-color: #f59e0b; }
 .map-dot-orange { background-color: #f97316; }
 .map-dot-red { background-color: #ef4444; }
@@ -1369,6 +1392,40 @@ a:hover {
 
 .map-river-label::before {
   display: none;
+}
+
+.noticeboard-card {
+  border: 2px solid var(--color-navy);
+  border-radius: 6px;
+  padding: 14px;
+  background: var(--color-surface);
+}
+.noticeboard-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.noticeboard-pictograms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.noticeboard-picto {
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-navy);
 }
 
 @media print {

@@ -142,6 +142,50 @@ class DischargeConvertRequest(BaseModel):
     discharge_m3s: float = Field(..., ge=0)
 
 
+class LGDVillageImportRequest(BaseModel):
+    csv_text: str = Field(..., min_length=10, max_length=450000)
+
+
+class CapIngestXmlRequest(BaseModel):
+    xml_text: str = Field(..., min_length=20, max_length=300000)
+    source: Optional[str] = Field("NDMA SACHET CAP", max_length=120)
+
+
+class AlertPolicyUpdateRequest(BaseModel):
+    dispatch_roles: Optional[list[str]] = None
+    approvers_required: Optional[dict] = None
+    cooldown_hours: Optional[int] = Field(None, ge=0, le=168)
+    dedupe_window_hours: Optional[int] = Field(None, ge=0, le=168)
+    auto_expire_hours: Optional[int] = Field(None, ge=1, le=72)
+    escalation_minutes: Optional[int] = Field(None, ge=1, le=1440)
+    require_all_lang_previews: Optional[bool] = None
+    daily_cap: Optional[int] = Field(None, ge=1, le=100000)
+    note: Optional[str] = Field(None, max_length=200)
+
+
+class AlertDraftCreateRequest(BaseModel):
+    station_id: str = Field(..., min_length=2, max_length=60)
+    village: str = Field(..., min_length=1, max_length=80)
+    river: str = Field(..., min_length=1, max_length=80)
+    level: str = Field(..., description="watch, warning, or danger")
+    window: Optional[str] = Field("24-48 hrs", max_length=60)
+    preview_texts: dict[str, str]
+    previews_viewed: list[str] = Field(default_factory=list)
+    sources_snapshot: Optional[dict] = None
+
+
+class AlertDraftApproveRequest(BaseModel):
+    reason: Optional[str] = Field("Verified forecast sources & local readiness copy", max_length=240)
+
+
+class AlertDraftDispatchRequest(BaseModel):
+    recipient: str = Field(..., min_length=3, max_length=40)
+    language: str = Field("hi")
+    provider: Optional[str] = None
+    dry_run: bool = False
+    reason: Optional[str] = Field("Human-approved last-mile dispatch", max_length=240)
+
+
 class HealthResponse(BaseModel):
     status: str
     service: str

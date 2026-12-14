@@ -18,6 +18,7 @@ import pandas as pd
 import sklearn
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -27,12 +28,18 @@ from app.providers.msg91_provider import MSG91Provider
 from app.providers.twilio_provider import TwilioProvider
 from app.schemas import (
     AlertBroadcastRequest,
+    AlertDraftApproveRequest,
+    AlertDraftCreateRequest,
+    AlertDraftDispatchRequest,
+    AlertPolicyUpdateRequest,
     AlertPreviewRequest,
     AlertSendRequest,
     AuthOTPRequest,
     AuthOTPVerifyRequest,
+    CapIngestXmlRequest,
     DischargeConvertRequest,
     HealthResponse,
+    LGDVillageImportRequest,
     ObservedCSVImportRequest,
     OfficialThresholdRequest,
     SubscriberCreateRequest,
@@ -44,13 +51,21 @@ from app.schemas import (
 )
 from app.services.alert_service import AlertService
 from app.services.auth_service import AuthService, RateLimitError, SESSION_TTL_SECONDS, is_demo_mode
+from app.services.cap_service import CapService
+from app.services.consent import ConsentRegistry
+from app.services.copernicus_client import CopernicusClient
 from app.services.forecast_service import ForecastService
+from app.services.gauge_service import snapshots as gauge_snapshots
 from app.services.observed_service import ObservedService
 from app.services.open_meteo_client import OpenMeteoClient
+from app.services import outbox
+from app.services.policy_service import PolicyService
+from app.services.pilot import Event, Feedback, Pilot
 from app.services.snapshot_service import SnapshotService
 from app.services.station_service import StationService
 from app.services.subscriber_service import SubscriberService
 from app.services.verification_service import VerificationService
+from app.services.village_service import VillageRegistryService
 from ml.config import (
     DAILY_SMS_CAP,
     DATA_END_DATE,
@@ -92,6 +107,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Shared DB & Services
 db = Database()
@@ -104,6 +120,10 @@ subscriber_service = SubscriberService()
 snapshot_service = SnapshotService()
 observed_service = ObservedService(db=db)
 verification_service = VerificationService(db=db, station_service=station_service)
+village_service = VillageRegistryService(db=db)
+cap_service = CapService(db=db)
+policy_service = PolicyService(db=db)
+copernicus_client = CopernicusClient()
 
 mock_provider = MockProvider()
 twilio_provider = TwilioProvider()
@@ -114,7 +134,7 @@ _STATIC_CSP = (
     "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
-    "img-src 'self' data: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com; "
+    "img-src 'self' data: https://tile.openstreetmap.org; "
     "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; "
     "frame-ancestors 'none'; "
     "base-uri 'self';"
@@ -246,9 +266,9 @@ def _resolve_provider(provider_override: Optional[str]):
     raw_name = provider_override or os.getenv("ALERT_PROVIDER") or "mock"
     provider_name = raw_name.strip().lower()
     if provider_name == "twilio":
-        return "twilio", twilio_provider
+        raise HTTPException(403, "Public delivery disabled. Use mock delivery.")
     if provider_name == "msg91":
-        return "msg91", msg91_provider
+        raise HTTPException(403, "Public delivery disabled. Use mock delivery.")
     return "mock", mock_provider
 
 
@@ -351,6 +371,7 @@ def get_verified_claims():
                 "warning_hits": ewn.get("hits"),
                 "warning_misses": ewn.get("misses"),
                 "warning_csi": ewn.get("csi"),
+                "warning_false_alarms": ewn.get("false_alarms"),
             })
         exp = st_m.get("warning_analysis", {}).get("experiments", {}).get("baselines", {})
         p50_b = exp.get("current_p50_median", {})
@@ -381,13 +402,15 @@ def get_operational_status():
         cache_key = f"flood_{st['snapped_lat']:.3f}_{st['snapped_lon']:.3f}_30_7"
         entry = open_meteo_client._cache.get(cache_key)
         age_hours = None
-        is_stale = False
+        is_stale = True
         is_seeded = True
         data_as_of = None
         if entry:
             age_hours = round((now_ts - float(entry.get("timestamp", now_ts))) / 3600.0, 2)
             is_seeded = bool(entry.get("is_seeded"))
-            is_stale = (not is_seeded) and (age_hours > MAX_FORECAST_AGE_HOURS)
+            rain = open_meteo_client._cache.get(cache_key.replace("flood_", "rain_")) or {}
+            limit = float(os.getenv("MAX_FORECAST_AGE_HOURS", str(MAX_FORECAST_AGE_HOURS)))
+            is_stale = is_seeded or age_hours >= limit or bool(rain.get("is_seeded")) or now_ts - rain.get("timestamp", 0) >= limit * 3600
             times = entry.get("data", {}).get("daily", {}).get("time", [])
             data_as_of = entry.get("archive_end_date") if is_seeded else (times[-8] if len(times) > 8 else (times[-1] if times else None))
 
@@ -417,6 +440,7 @@ def get_operational_status():
         "latest_snapshot_date": max(dates) if dates else DATA_END_DATE,
         "daily_sms_sent_today": mock_provider.count_sends_today(exclude_dry_run=True),
         "daily_sms_cap": int(os.getenv("DAILY_SMS_CAP", str(DAILY_SMS_CAP))),
+        "copernicus_connector": copernicus_client.get_status(),
         "stations": per_station,
     }
 
@@ -589,7 +613,7 @@ def preview_alert(req: AlertPreviewRequest):
             village=req.village,
             river=req.river,
             window=req.window or "24-48 hrs",
-            emergency=req.emergency or "112",
+            emergency="112",
         )
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -646,6 +670,12 @@ def send_alert(req: AlertSendRequest, superadmin: Dict[str, Any] = Depends(requi
         )
         if provider_key != "mock" and delivery_res.get("success"):
             mock_provider.record_delivery(delivery_res)
+        delivery_res["review_status"] = rendered["review_status"]
+        delivery_res["review_warning"] = (
+            None
+            if rendered["review_status"] == "native_reviewed"
+            else "DRAFT template - simulated output only; native-speaker review required before public delivery."
+        )
         return delivery_res
     except HTTPException:
         raise
@@ -707,6 +737,9 @@ def get_alert_verification(limit: int = Query(30, ge=1, le=100)):
 async def sms_delivery_webhook(request: Request):
     """Receive SMS delivery status callbacks from Twilio/MSG91 (JSON or form-encoded)."""
     from urllib.parse import parse_qs
+    from app.services.auth_service import is_production_env
+    if is_production_env():
+        raise HTTPException(403, "Unsigned delivery callbacks disabled")
 
     content_type = (request.headers.get("content-type") or "").lower()
     message_id = ""
@@ -723,8 +756,46 @@ async def sms_delivery_webhook(request: Request):
         delivery_status = str((form_map.get("MessageStatus") or form_map.get("SmsStatus") or form_map.get("status") or [""])[0])
     if not message_id or not delivery_status:
         raise HTTPException(status_code=400, detail="Missing message_id/MessageSid or status/MessageStatus")
+    if not message_id.startswith("MOCK-"):
+        raise HTTPException(403, "Only simulated receipts allowed")
     updated = mock_provider.update_delivery_status(message_id, delivery_status)
     return {"updated": updated, "message_id": message_id, "delivery_status": delivery_status.upper()}
+
+
+@app.post("/api/registrations/{source}")
+def record_registrations(source: str, req: LGDVillageImportRequest, _operator: Dict[str, Any] = Depends(require_superadmin)):
+    try:
+        return {"processed": ConsentRegistry(db).register(source, req.csv_text)}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/templates/reviews")
+def import_review(req: TemplateUpdateRequest, operator: Dict[str, Any] = Depends(require_superadmin)):
+    try:
+        return alert_service.review(req.level, req.language, req.text, operator["email"])
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/api/pilot/events")
+def record_pilot_event(req: Event, _operator: Dict[str, Any] = Depends(require_superadmin)):
+    try:
+        Pilot(db).event(req)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"accepted": True}
+
+
+@app.post("/api/pilot/feedback")
+def pilot_feedback(req: Feedback, _operator: Dict[str, Any] = Depends(require_admin)):
+    Pilot(db).feedback(req)
+    return {"accepted": True}
+
+
+@app.get("/api/pilot/metrics")
+def pilot_metrics(_operator: Dict[str, Any] = Depends(require_admin)):
+    return Pilot(db).dashboard()
 
 
 @app.get("/api/templates")
@@ -742,7 +813,7 @@ def update_alert_template(
             level=req.level,
             language=req.language,
             text=req.text,
-            review_status=req.review_status,
+            review_status="draft",
             edited_by=superadmin["email"],
         )
     except ValueError as e:
@@ -764,6 +835,7 @@ def update_station_thresholds(
 ):
     try:
         updated = station_service.set_threshold_override(
+            dual_control=True,
             station_id=station_id,
             watch=req.watch,
             warning=req.warning,
@@ -793,6 +865,12 @@ def import_observed_csv(
         return res
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/gauges")
+def regional_gauges():
+    """Cached regional telemetry. No external requests and no implicit links to model cells."""
+    return gauge_snapshots()
 
 
 @app.get("/api/observed/{station_id}")
@@ -826,6 +904,7 @@ def update_official_threshold_curve(
 ):
     try:
         return station_service.set_official_threshold_and_curve(
+            dual_control=True,
             station_id=station_id,
             active_mode=req.active_mode,
             cwc_warning_m=req.cwc_warning_m,
@@ -849,6 +928,247 @@ def convert_station_discharge_to_stage(station_id: str, req: DischargeConvertReq
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+# ==============================================================================
+# PHASE 2: LGD VILLAGE REGISTRY, EXPOSURE OVERLAYS, CAP FEEDS & POLICY ENGINE
+# ==============================================================================
+@app.get("/api/villages")
+def list_lgd_villages(station_id: Optional[str] = Query(None)):
+    rows = village_service.list_villages(station_id=station_id)
+    return {
+        "count": len(rows),
+        "link_disclosure": "Village-river links are operator-assigned (not hydrological inundation boundaries).",
+        "villages": rows,
+    }
+
+
+@app.post("/api/villages/import")
+def import_lgd_villages(
+    req: LGDVillageImportRequest,
+    superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    valid_ids = {s["id"] for s in station_service.list_stations()}
+    try:
+        return village_service.import_lgd_csv(req.csv_text, valid_stations=valid_ids, assigned_by=superadmin["email"])
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/exposure/layers")
+def list_exposure_layers():
+    exp_dir = Path("data/exposure")
+    layers: List[Dict[str, Any]] = []
+    if exp_dir.exists():
+        for p in sorted(exp_dir.glob("*.geojson")):
+            try:
+                layers.append({
+                    "name": p.stem,
+                    "label": "Historically Flooded Area (Reference Only — Does Not Predict Future Inundation)",
+                    "geojson": json.loads(p.read_text(encoding="utf-8")),
+                })
+            except Exception:
+                continue
+    return {
+        "count": len(layers),
+        "disclaimer": "Historical flood extent or hazard reference only — does not predict future inundation.",
+        "layers": layers,
+    }
+
+
+@app.get("/api/alerts/official-cap")
+def list_official_cap_alerts(_admin: Dict[str, Any] = Depends(require_admin), limit: int = Query(20, ge=1, le=100)):
+    return {
+        "disclosure": "Imported archive. Origin and current validity unconfirmed.",
+        "live_ingest_enabled": cap_service.is_live_ingest_enabled(),
+        "alerts": cap_service.list_alerts(limit=limit),
+    }
+
+
+@app.post("/api/alerts/official-cap/ingest")
+def ingest_official_cap_xml(
+    req: CapIngestXmlRequest,
+    _superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    try:
+        return cap_service.ingest_xml(req.xml_text, source_label=req.source or "NDMA SACHET CAP")
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/policies/current")
+def get_current_alert_policy(_admin: Dict[str, Any] = Depends(require_admin)):
+    return policy_service.get_current_policy()
+
+
+@app.put("/api/policies")
+def update_alert_policy(
+    req: AlertPolicyUpdateRequest,
+    superadmin: Dict[str, Any] = Depends(require_superadmin),
+):
+    try:
+        payload = req.model_dump(exclude_none=True)
+        note = payload.pop("note", None)
+        return policy_service.update_policy(payload, updated_by=superadmin["email"], note=note)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.post("/api/alerts/drafts")
+def create_alert_draft(
+    req: AlertDraftCreateRequest,
+    admin: Dict[str, Any] = Depends(require_admin),
+):
+    station = station_service.get_station(req.station_id)
+    if not station or req.village not in station["villages"] or req.river != station["river"]:
+        raise HTTPException(400, "Choose a registered village and its assigned station and river.")
+    if not req.sources_snapshot:
+        raise HTTPException(400, "Record the sources used for this draft.")
+    if req.level not in ("watch", "warning", "danger"):
+        raise HTTPException(400, "Unknown severity")
+    rendered_all: Dict[str, str] = {}
+    for lc in ("en", "bn", "hi", "bho", "mai"):
+        rendered = alert_service.render(
+            level=req.level,
+            lang=lc,
+            village=req.village,
+            river=req.river,
+            window=req.window or "24-48 hrs",
+            emergency="112",
+        )
+        rendered_all[lc] = rendered["rendered_text"]
+    try:
+        if req.preview_texts != rendered_all:
+            raise ValueError("Preview changed, check all languages again")
+        return policy_service.create_draft(
+            station_id=req.station_id,
+            village=req.village,
+            river=req.river,
+            level=req.level,
+            window_str=req.window or "24-48 hrs",
+            rendered_by_lang=rendered_all,
+            previews_viewed=req.previews_viewed,
+            created_by=admin["email"],
+            actor_role=admin["role"],
+            sources_snapshot=req.sources_snapshot,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.get("/api/alerts/drafts")
+def list_alert_drafts(limit: int = Query(40, ge=1, le=100), _admin: Dict[str, Any] = Depends(require_admin)):
+    return {"drafts": policy_service.list_drafts(limit=limit)}
+
+
+@app.post("/api/alerts/drafts/{draft_id}/approve")
+def approve_alert_draft(
+    draft_id: str,
+    req: AlertDraftApproveRequest,
+    admin: Dict[str, Any] = Depends(require_admin),
+):
+    try:
+        return policy_service.approve_draft(
+            draft_id=draft_id,
+            approver_email=admin["email"],
+            approver_role=admin["role"],
+            reason=req.reason or "Approved by authorized operator",
+        )
+    except KeyError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@app.post("/api/alerts/drafts/{draft_id}/dispatch")
+def dispatch_approved_draft(
+    draft_id: str,
+    req: AlertDraftDispatchRequest,
+    superadmin: Dict[str, Any] = Depends(require_admin),
+):
+    policy = policy_service.get_current_policy()
+    if superadmin["role"] not in policy.get("dispatch_roles", ["superadmin"]):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Dispatch requires role in {policy.get('dispatch_roles', ['superadmin'])}",
+        )
+    draft = policy_service.get_draft(draft_id)
+    if not draft:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Draft {draft_id} not found")
+    if draft["status"] != "APPROVED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Human-in-the-loop gate: draft {draft_id} status is {draft['status']}, requires APPROVED ({draft['approvals_required']} approver(s)).",
+        )
+    _check_dispatch_safety(draft["station_id"], dry_run=req.dry_run)
+    msg_text = draft["rendered_by_lang"].get(req.language)
+    if not msg_text:
+        raise HTTPException(400, "Language missing from approved previews")
+    if not req.dry_run:
+        _resolve_provider(req.provider)
+    try:
+        updated = policy_service.mark_dispatched(
+            draft_id, superadmin["email"], superadmin["role"],
+            req.reason or "Simulated dispatch", dry_run=req.dry_run,
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+    outbox_key = f"draft:{draft_id}:{req.language}"
+    lease = None
+    if not req.dry_run:
+        with db.connect() as conn:
+            outbox.enqueue(conn, [outbox_key])
+            lease = outbox.claim_key(conn, outbox_key)
+    delivery_res = mock_provider.send_alert(
+        recipient=req.recipient,
+        message=msg_text,
+        language=req.language,
+        station_id=draft["station_id"],
+        level=draft["level"],
+        village=draft["village"],
+        dry_run=req.dry_run,
+        metadata={"draft_id": draft_id, "outbox_key": outbox_key, "dispatched_by": superadmin["email"]},
+    )
+    if not req.dry_run and lease:
+        with db.connect() as conn:
+            outbox.finish(conn, lease[0], lease[1], delivery_res.get("message_id"))
+    return {
+        "draft": updated,
+        "delivery": delivery_res,
+        "outbox_key": outbox_key,
+        "outbox_status": "dry_run" if req.dry_run else "simulated",
+    }
+
+
+@app.get("/api/outbox")
+def get_outbox_status(limit: int = Query(20, ge=1, le=100), _admin: Dict[str, Any] = Depends(require_admin)):
+    with db.connect() as conn:
+        return outbox.get_summary(conn, limit=limit)
+
+
+@app.post("/api/alerts/drafts/maintenance")
+def run_draft_policy_maintenance(_superadmin: Dict[str, Any] = Depends(require_superadmin)):
+    return policy_service.run_maintenance()
+
+
+@app.get("/api/audit-log")
+def get_approval_audit_log(limit: int = Query(100, ge=1, le=500), _admin: Dict[str, Any] = Depends(require_admin)):
+    return {"entries": policy_service.list_audit_log(limit=limit)}
+
+
+@app.get("/api/audit-log/export")
+def export_approval_audit_log(
+    fmt: str = Query("csv", description="csv or json"),
+    _admin: Dict[str, Any] = Depends(require_admin),
+):
+    if fmt.lower() == "json":
+        return {"entries": policy_service.list_audit_log(limit=2000)}
+    return PlainTextResponse(
+        content=policy_service.export_audit_csv(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=jalsanket_approval_audit.csv"},
+    )
 
 
 @app.get("/api/subscribers")

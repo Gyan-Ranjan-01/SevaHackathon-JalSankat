@@ -40,6 +40,7 @@ def test_otp_rate_limiting_and_xff_spoof_resistance(monkeypatch):
 def test_otp_brute_force_invalidates_challenge_and_rate_limits(monkeypatch):
     auth_service.reset_rate_limits()
     monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
+    monkeypatch.setenv("JALSANKET_DEMO_MODE", "true")
     monkeypatch.setenv("DEMO_STATIC_OTP", "654321")
     with TestClient(app) as client:
         assert client.post("/api/auth/request-otp", json={"email": "admin@jalsanket.local"}).status_code == 200
@@ -60,6 +61,7 @@ def test_session_fixation_logout_revocation_and_role_escalation(monkeypatch):
     auth_service.reset_rate_limits()
     monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "admin@jalsanket.local")
     monkeypatch.setenv("SUPERADMIN_WHITELIST_EMAILS", "super@jalsanket.local")
+    monkeypatch.setenv("JALSANKET_DEMO_MODE", "true")
     monkeypatch.setenv("DEMO_STATIC_OTP", "123456")
 
     with TestClient(app) as client:

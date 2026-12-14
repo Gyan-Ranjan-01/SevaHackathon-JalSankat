@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="/static/assets/icon-192.png">
 
   <!-- UX4G / GIGW Inspired Stylesheet -->
-  <link rel="stylesheet" href="/static/css/styles.css?v=v2">
+  <link rel="stylesheet" href="/static/css/styles.css?v=v3map">
 </head>
 <body>
   <a href="#main-content" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
@@ -177,9 +177,37 @@
             <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-map-fit-all" data-i18n="mapBtnAll">Show all 4 rivers</button>
             <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-map-zoom-selected" data-i18n="mapBtnSelected">Zoom to selected river</button>
           </div>
-          <div id="leaflet-map" style="height: 340px;"></div>
+          <div class="map-tools">
+            <div role="group" aria-label="Map background">
+              <button id="map-regional" type="button" aria-pressed="true">Regional</button>
+              <button id="map-streets" type="button" aria-pressed="false" hidden>Streets</button>
+            </div>
+            <span id="map-source" role="status">Loading regional map…</span>
+          </div>
+          <div id="leaflet-map" aria-label="Model checkpoints in Bihar and West Bengal"></div>
+          <section class="gauge-panel" aria-labelledby="gauge-heading">
+            <div class="gauge-head">
+              <h3 id="gauge-heading">Gauge observations</h3>
+              <label><input type="checkbox" id="gauge-toggle" disabled> Show on map</label>
+            </div>
+            <p id="gauge-info" class="field-help" role="status">Loading the local observation archive…</p>
+            <div id="gauge-picker" hidden>
+              <div class="form-row-two">
+                <label>Agency<select class="form-control" id="gauge-agency"></select></label>
+                <label>Gauge station<select class="form-control" id="gauge-station"></select></label>
+              </div>
+              <div class="gauge-report">
+                <div><strong id="gauge-value"></strong><div id="gauge-time"></div></div>
+                <div id="gauge-place"></div>
+                <button type="button" class="btn-gov-outline btn-gov-sm" id="gauge-focus">Locate gauge</button>
+              </div>
+              <p class="field-help" id="gauge-source"></p>
+            </div>
+            <p class="field-help">Archive only. Water heights use station-specific references. These gauges are separate from the four model points and do not trigger alerts. <a href="https://nwdp.nwic.gov.in/en/dataset/river-water-level-telemetry-hourly-central-water-commission-cwc" target="_blank" rel="noopener noreferrer">CWC catalogue</a></p>
+          </section>
           <div class="map-legend-bar" aria-label="Map marker legend">
-            <span class="map-legend-item"><span class="map-dot-swatch map-dot-green" aria-hidden="true"></span><span data-i18n="legDotGreen">Green: Safe (Normal)</span></span>
+            <span class="map-legend-item"><span class="map-dot-swatch map-dot-green" aria-hidden="true"></span><span data-i18n="legDotGreen">Green: Normal model tier</span></span>
+            <span class="map-legend-item"><span class="map-dot-swatch map-dot-grey" aria-hidden="true"></span><span data-i18n="legDotGrey">Grey: No current forecast</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-yellow" aria-hidden="true"></span><span data-i18n="legDotYellow">Yellow: Watch (Be Careful)</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-orange" aria-hidden="true"></span><span data-i18n="legDotOrange">Orange: Warning (Flood Risk)</span></span>
             <span class="map-legend-item"><span class="map-dot-swatch map-dot-red" aria-hidden="true"></span><span data-i18n="legDotRed">Red: Danger (High Risk)</span></span>
@@ -316,7 +344,47 @@
         </div>
       </div>
 
-      <!-- Collapsed Dropdowns for Operator/Technical Tools -->
+      <!-- Collapsed Dropdowns for Pictorial Noticeboard & Operator/Technical Tools -->
+      <details class="gov-accordion" id="noticeboard-card-details" style="margin-top: 16px;">
+        <summary class="gov-accordion-summary">Printable pictorial noticeboard card (Gram Panchayat / low-literacy — tap to open)</summary>
+        <div class="gov-accordion-body">
+          <div id="noticeboard-card-printable" class="noticeboard-card">
+            <div class="noticeboard-card-head">
+              <div>
+                <strong id="noticeboard-card-title">JalSanket Village Noticeboard Card</strong>
+                <div class="field-help" id="noticeboard-card-meta">Station &amp; village status preview</div>
+              </div>
+              <span class="severity-tag" id="noticeboard-review-badge">DRAFT — needs native review</span>
+            </div>
+            <div class="noticeboard-pictograms" id="noticeboard-pictograms" aria-label="Flood safety action pictograms">
+              <div class="noticeboard-picto">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>
+                </svg>
+                <span>Watch river &amp; CWC bulletin</span>
+              </div>
+              <div class="noticeboard-picto">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 2L3 19h18L12 2z"/><path d="M12 9v4"/><circle cx="12" cy="16.5" r="0.8"/>
+                </svg>
+                <span>Move cattle &amp; documents up</span>
+              </div>
+              <div class="noticeboard-picto">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.09 5.18 2 2 0 0 1 5.11 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L9 11a16 16 0 0 0 4 4l1.36-1.36a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+                <span>Emergency helpline: 112</span>
+              </div>
+            </div>
+            <div class="message-preview-box" id="noticeboard-card-text">Loading composed message...</div>
+            <div class="field-help" style="margin-top:8px;">Prototype noticeboard aid only. Do not post publicly without District / Panchayat approval.</div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;margin-bottom:0;">
+            <button type="button" class="btn-gov-outline btn-gov-sm" id="btn-print-noticeboard">Print Noticeboard Card</button>
+          </div>
+        </div>
+      </details>
+
       <details class="gov-accordion" id="delivery-channel-details" style="margin-top: 16px;">
         <summary class="gov-accordion-summary" data-i18n="deliveryDetailsSummary">Test SMS sending &amp; gateway settings (Operator tools — tap to open)</summary>
         <div class="gov-accordion-body">
@@ -340,8 +408,6 @@
               <label for="comp-provider-select" class="form-label" data-i18n="compProviderLabel">SMS Channel</label>
               <select id="comp-provider-select" class="form-control">
                 <option value="mock" selected>Simulated SMS (Mock log only)</option>
-                <option value="twilio">Twilio (Live SMS via .env)</option>
-                <option value="msg91">MSG91 (India DLT via .env)</option>
               </select>
             </div>
           </div>
@@ -369,6 +435,37 @@
               <tbody id="provider-status-tbody"></tbody>
             </table>
           </div>
+        </div>
+      </details>
+
+      <details class="gov-accordion" id="review-panel" hidden>
+        <summary class="gov-accordion-summary">Approval drill · no public delivery</summary>
+        <div class="gov-accordion-body">
+          <p>Choose a station, village, severity and time window in the composer. Check every translation before creating a draft.</p>
+          <label>Source and issue date<input class="form-control" id="drill-source" maxlength="200"></label>
+          <button type="button" class="btn-gov-outline" id="drill-preview">Preview five languages</button>
+          <div id="drill-texts"></div>
+          <button type="button" class="btn-gov-primary" id="drill-save" hidden>Create draft</button>
+          <button type="button" class="btn-gov-outline" id="drill-refresh">Refresh drafts</button>
+          <p role="status" id="drill-status"></p>
+          <div id="drill-drafts"></div>
+        </div>
+      </details>
+
+      <details class="gov-accordion" id="pilot-panel" hidden>
+        <summary class="gov-accordion-summary">Shadow exercise · feedback and results</summary>
+        <div class="gov-accordion-body">
+          <p>Staff entry only. Ask permission first. Leave out names, phone numbers and locations.</p>
+          <form id="pilot-form">
+            <label>Group<select required name="group" class="form-control"><option value="">Choose</option><option>shadow</option><option>comparison</option></select></label>
+            <label>Language<select required name="language" class="form-control"><option value="">Choose</option><option>en</option><option>bn</option><option>hi</option><option>bho</option><option>mai</option></select></label>
+            <label>Understood the message?<select required name="understood" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
+            <label>Action taken<select required name="action" class="form-control"><option value="">Choose</option><option value="none">None</option><option value="checked_bulletin">Checked bulletin</option><option value="contacted_staff">Contacted staff</option><option value="shared">Shared</option><option value="other">Other</option></select></label>
+            <label>Would accept another message after a false alarm?<select required name="tolerates_false_alarm" class="form-control"><option value="">Choose</option><option value="true">Yes</option><option value="false">No</option></select></label>
+            <button class="btn-gov-primary" type="submit">Record feedback</button>
+          </form>
+          <p role="status" id="pilot-save"></p>
+          <div id="pilot-results" aria-live="polite"></div>
         </div>
       </details>
 
@@ -458,8 +555,8 @@
         <div class="gov-accordion-body">
           <div class="form-row-two">
             <div class="form-row">
-              <label for="tpl-edit-review" class="form-label">Review Status</label>
-              <select id="tpl-edit-review" class="form-control">
+              <label for="tpl-edit-review" class="form-label">Review status (saving creates a draft)</label>
+              <select id="tpl-edit-review" disabled class="form-control">
                 <option value="draft">Draft (needs native-speaker review)</option>
                 <option value="native_reviewed">Native-speaker reviewed</option>
               </select>
@@ -722,6 +819,6 @@
 
   <!-- Frontend Logic -->
   <script src="/static/js/learn_data.js?v=v2" defer></script>
-  <script src="/static/js/app.js?v=v2" defer></script>
+  <script src="/static/js/app.js?v=v3map" defer></script>
 </body>
 </html>

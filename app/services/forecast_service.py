@@ -9,6 +9,7 @@ Enforces all core hydrological rules:
 
 import json
 import logging
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -18,7 +19,7 @@ import pandas as pd
 
 from app.services.open_meteo_client import OpenMeteoClient
 from app.services.station_service import StationService
-from ml.config import DATA_END_DATE, REPLAY_MIN_DATE, UPSTREAM_CELLS
+from ml.config import MAX_FORECAST_AGE_HOURS, DATA_END_DATE, REPLAY_MIN_DATE, UPSTREAM_CELLS
 from ml.features import (
     enforce_quantile_order,
     extract_features_at_date,
@@ -435,8 +436,11 @@ class ForecastService:
             },
             "official_bulletin": {
                 "label": f"Official CWC & {state_dept}",
-                "status_text": "No automated physical gauge feed linked yet — open official portal directly for stage & warning levels.",
+                "status_text": "Check the official portals for gauge heights and warnings. JalSanket does not automatically receive gauge readings.",
                 "links": [
+                    ({"name": "West Bengal Irrigation & Waterways", "url": "https://wbiwd.gov.in/"}
+                     if "Bengal" in state else
+                     {"name": "Bihar FMISC flood bulletins", "url": "https://www.fmiscwrdbihar.gov.in/fmis/Default.aspx"}),
                     {"name": "CWC Flood Forecasting Portal", "url": "https://ffs.india-water.gov.in/"},
                     {"name": "IMD Mausam Heavy Rain Alerts", "url": "https://mausam.imd.gov.in/"},
                     {"name": "NDMA SACHET Common Alerts", "url": "https://sachet.ndma.gov.in/"},
@@ -517,15 +521,15 @@ class ForecastService:
             med = medians[i] if i < len(medians) and medians[i] is not None else (discharges[i] if i < len(discharges) else None)
             if med is None:
                 continue
-            p25 = p25s[i] if i < len(p25s) and p25s[i] is not None else med * 0.9
-            p75 = p75s[i] if i < len(p75s) and p75s[i] is not None else med * 1.1
+            p25 = p25s[i] if i < len(p25s) and p25s[i] is not None else None
+            p75 = p75s[i] if i < len(p75s) and p75s[i] is not None else None
             glofas_medians.append(float(med))
             r_fcst = rain_lookup.get(t_str)
             glofas_forecast.append({
                 "date": t_str,
                 "median_m3s": round(float(med), 2),
-                "p25_m3s": round(float(p25), 2),
-                "p75_m3s": round(float(p75), 2),
+                "p25_m3s": round(float(p25), 2) if p25 is not None else None,
+                "p75_m3s": round(float(p75), 2) if p75 is not None else None,
                 "rain_forecast_mm": round(float(r_fcst), 1) if r_fcst is not None else 0.0
             })
             
@@ -607,9 +611,21 @@ class ForecastService:
         )
 
         is_seeded_archive = flood_res.get("source") == "seeded_archive"
-        is_live_data = flood_res.get("source") in ("live_api", "cache", "stale_cache")
+        if is_seeded_archive:
+            sources_comparison["glofas"].update(
+                label="GloFAS historical reanalysis",
+                data_kind="Archived modelled discharge for the days after the replay date.",
+            )
+            sources_comparison["jalsanket"]["label"] = "JalSanket historical model run"
         data_as_of = times[today_idx]
-        feed_mode = "seeded_archive" if is_seeded_archive else ("stale_cache" if flood_res.get("is_stale") else "live")
+        limit = float(os.getenv("MAX_FORECAST_AGE_HOURS", str(MAX_FORECAST_AGE_HOURS)))
+        is_live_data = bool(jalsanket_forecast) and data_as_of == datetime.now(timezone.utc).date().isoformat() and all(
+            src.get("source") in ("live_api", "cache") and not src.get("is_stale") and not src.get("error")
+            and 0 <= float(src.get("cache_age_seconds") or 0) < limit * 3600 for src in (rain_res, flood_res)
+        )
+        if not is_live_data:
+            logger.warning("Forecast unavailable for %s. Historical display only, dated %s", station_id, data_as_of)
+        feed_mode = "seeded_archive" if is_seeded_archive else ("live" if is_live_data else "stale_cache")
         disclaimer_text = (
             f"Historical local archive seed (data ending {flood_res.get('archive_end_date') or data_as_of}; NOT current live observations). "
             if is_seeded_archive
@@ -620,6 +636,7 @@ class ForecastService:
             "mode": "live",
             "feed_mode": feed_mode,
             "is_live_data": is_live_data,
+            "forecast_status": "available" if is_live_data else "forecast unavailable",
             "data_as_of": data_as_of,
             "station": station,
             "current_time_utc": datetime.now(timezone.utc).isoformat(),

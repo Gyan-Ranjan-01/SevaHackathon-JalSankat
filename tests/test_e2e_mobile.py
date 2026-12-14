@@ -19,18 +19,22 @@ def _find_free_port() -> int:
 
 
 @contextmanager
-def run_local_server(tmp_path):
+def run_local_server(tmp_path, demo=False):
     port = _find_free_port()
     env = os.environ.copy()
     env["JALSANKET_DB_PATH"] = str(tmp_path / "e2e.db")
     env["SUPERADMIN_WHITELIST_EMAILS"] = "super@jalsanket.local"
     env["ADMIN_WHITELIST_EMAILS"] = "admin@jalsanket.local"
+    env["JALSANKET_DEMO_MODE"] = "true"
     env["DEMO_STATIC_OTP"] = "123456"
     env["TWILIO_ENABLED"] = "false"
     env["MSG91_ENABLED"] = "false"
 
+    env["DEMO_PORT"] = str(port)
+    env["TEMP"] = env["TMP"] = str(tmp_path)
+    cmd = ["app.demo"] if demo else ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+        [sys.executable, "-m", *cmd],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -54,16 +58,25 @@ def run_local_server(tmp_path):
         proc.wait(timeout=5)
 
 
-def test_mobile_user_journeys_and_offline_fallback(tmp_path):
-    with run_local_server(tmp_path) as base_url:
+@pytest.mark.parametrize("width", [390, 360])
+def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
+    with run_local_server(tmp_path, demo=width == 360) as base_url:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            context = browser.new_context(viewport={"width": 390, "height": 844})
+            context = browser.new_context(viewport={"width": width, "height": 844})
             page = context.new_page()
+            if width == 360:
+                session = context.new_cdp_session(page)
+                session.send("Network.enable")
+                session.send("Network.emulateNetworkConditions", {
+                    "offline": False, "latency": 200, "downloadThroughput": 180000, "uploadThroughput": 80000,
+                })
+            external = []
+            page.on("request", lambda req: external.append(req.url) if not req.url.startswith(base_url + "/") else None)
             console_errors = []
             page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
 
-            page.goto(base_url, wait_until="domcontentloaded")
+            page.goto(base_url + "/demo", wait_until="domcontentloaded")
             page.wait_for_selector(".station-pick-card", timeout=10000)
 
             # 0. Zero serious/critical axe WCAG accessibility violations on 390px mobile
@@ -76,6 +89,10 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path):
 
             # 1. Verify status view, Darakeswar lower-confidence note & no horizontal overflow on 390px phone
             expect(page.locator("#low-confidence-advisory")).to_be_visible(timeout=8000)
+            expect(page.locator("#sources-side-by-side-panel h2")).to_have_text("River forecasts and official bulletins")
+            expect(page.locator("#live-feed-notice-text")).to_contain_text("Offline demonstration")
+            expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis")
+            expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible()
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert overflow is False, "Mobile 390px viewport has horizontal overflow"
 
@@ -98,9 +115,18 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path):
             page.click("#btn-run-replay")
             expect(page.locator("#chart-main-title")).to_contain_text("2024-09-16", timeout=10000)
 
+            expect(page.locator("#hydrograph-canvas")).to_have_attribute("role", "img")
+            page.click("#map-details summary")
+            expect(page.locator("#leaflet-map .map-river-label")).to_have_count(4)
+            expect(page.locator("#leaflet-map .leaflet-geography-pane path").first).to_be_attached()
+            expect(page.locator("#map-streets")).to_be_hidden()
+            page.click("#btn-map-zoom-selected")
+            expect(page.locator("#leaflet-map .leaflet-popup")).to_be_visible()
+            page.click("#btn-map-fit-all")
+
             # 5. Superadmin OTP sign-in, preview & simulated dispatch
             page.click("#btn-auth-modal")
-            page.fill("#auth-email-input", "super@jalsanket.local")
+            page.fill("#auth-email-input", "superadmin@jalsanket.local" if width == 360 else "super@jalsanket.local")
             page.click("#btn-request-otp")
             page.wait_for_selector("#auth-otp-input", state="visible")
             page.fill("#auth-otp-input", "123456")
@@ -110,12 +136,22 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path):
             page.click('[data-tab="composer-screen"]')
             expect(page.locator("#composer-rendered-body")).not_to_be_empty(timeout=8000)
             expect(page.locator("#composer-rendered-body")).not_to_contain_text("Loading alert message", timeout=8000)
+            expect(page.locator("#noticeboard-card-text")).not_to_contain_text("Loading composed message", timeout=8000)
             page.click("#delivery-channel-details summary")
             page.click("#btn-send-simulated")
             page.wait_for_selector("#send-status-msg", state="visible", timeout=8000)
             assert "MOCK-" in page.locator("#send-status-msg").inner_text()
+            page.click("#review-panel summary")
+            page.fill("#drill-source", "Historical archive exercise")
+            page.click("#drill-preview")
+            expect(page.locator("#drill-texts p")).to_have_count(5)
+            page.click("#drill-save")
+            expect(page.locator("#drill-drafts")).to_contain_text("PENDING_APPROVAL")
+            page.click("#pilot-panel summary")
+            expect(page.locator("#pilot-results")).to_contain_text("Simulations only")
 
             # Check zero unexpected console errors during all online journeys
+            assert not external
             assert not console_errors, f"Unexpected online console errors: {console_errors}"
 
             # 6. Offline/network-failure fallback triggers network banner gracefully

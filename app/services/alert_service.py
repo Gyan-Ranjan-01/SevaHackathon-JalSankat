@@ -122,6 +122,23 @@ class AlertService:
                 )
         return out
 
+    def review(self, level: str, language: str, text: str, reviewer: str) -> Dict[str, Any]:
+        with self._get_db().connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            item = next((t for t in self.list_templates() if t["level"] == level and t["language"] == language), None)
+            if not item or item["text"] != text:
+                raise ValueError("Template changed. Export the current text for review.")
+            if item["review_status"] != "draft" or (item["edited_by"] or "").casefold() == reviewer.casefold():
+                raise ValueError("An independent reviewer must review a draft")
+            conn.execute(
+                """INSERT INTO template_versions
+                (level, language, status_banner, body_template, voice_template, review_status, edited_by, created_at)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (level, language, "Native review recorded", text, text, "native_reviewed", reviewer,
+                 datetime.now(timezone.utc).isoformat()),
+            )
+        return {"review_status": "native_reviewed", "reviewer": reviewer}
+
     def update_template(
         self,
         level: str,

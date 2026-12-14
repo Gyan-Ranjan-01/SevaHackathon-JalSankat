@@ -22,3 +22,6 @@ docs/PILOT_FIELD_GUIDE.md
 docs/PRIVACY.md
 docs/RUNBOOK.md
 .venv/
+data/gauge_cache/
+video/
+youtube-output/

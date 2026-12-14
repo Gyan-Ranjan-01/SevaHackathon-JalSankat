@@ -26,7 +26,7 @@ jobs:
 
       - name: Static checks (flake8 & mypy)
         run: |
-          flake8 app ml --max-line-length=135 --ignore=E501,W503,W291,W293,E226
+          flake8 app ml tests scripts --max-line-length=135 --ignore=E501,W503,W291,W293
           mypy app --ignore-missing-imports
 
       - name: Verify generated docs match model_metrics.json
@@ -43,3 +43,11 @@ jobs:
 
       - name: Build Docker image smoke check
         run: docker build -t jalsanket:ci .
+
+      - name: Scan built container for fixed high and critical vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: jalsanket:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

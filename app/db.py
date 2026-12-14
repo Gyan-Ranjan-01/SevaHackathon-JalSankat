@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
+from app.phones import protect
+
 logger = logging.getLogger("jalsanket.db")
 
 DEFAULT_DB_PATH = os.getenv("JALSANKET_DB_PATH", "data/jalsanket.db")
@@ -180,6 +182,124 @@ MIGRATIONS: List[tuple[int, List[str]]] = [
             """,
         ],
     ),
+    (
+        4,
+        [
+            """
+            CREATE TABLE IF NOT EXISTS lgd_villages (
+                id TEXT PRIMARY KEY,
+                lgd_code TEXT NOT NULL,
+                state TEXT NOT NULL,
+                district TEXT NOT NULL,
+                block TEXT NOT NULL,
+                gram_panchayat TEXT NOT NULL,
+                village TEXT NOT NULL,
+                lat REAL,
+                lon REAL,
+                station_id TEXT NOT NULL,
+                link_type TEXT NOT NULL DEFAULT 'assigned',
+                assigned_by TEXT NOT NULL,
+                assigned_at TEXT NOT NULL,
+                source_status TEXT NOT NULL DEFAULT 'starter_placeholder_awaiting_lgd_export'
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS cap_alerts (
+                identifier TEXT PRIMARY KEY,
+                source TEXT NOT NULL,
+                sent_utc TEXT NOT NULL,
+                expires_utc TEXT,
+                event TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                area_desc TEXT NOT NULL,
+                link TEXT,
+                ingested_utc TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS alert_policies (
+                version INTEGER PRIMARY KEY AUTOINCREMENT,
+                policy_json TEXT NOT NULL,
+                updated_by TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                note TEXT
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS alert_drafts (
+                draft_id TEXT PRIMARY KEY,
+                station_id TEXT NOT NULL,
+                village TEXT NOT NULL,
+                river TEXT NOT NULL,
+                level TEXT NOT NULL,
+                window_str TEXT NOT NULL,
+                rendered_by_lang_json TEXT NOT NULL,
+                previews_viewed_json TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
+                approvals_required INTEGER NOT NULL DEFAULT 1,
+                approvers_json TEXT NOT NULL DEFAULT '[]',
+                created_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                escalated INTEGER NOT NULL DEFAULT 0,
+                dedupe_key TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS approval_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp_utc TEXT NOT NULL,
+                draft_id TEXT NOT NULL,
+                actor_email TEXT NOT NULL,
+                actor_role TEXT NOT NULL,
+                action TEXT NOT NULL,
+                reason TEXT,
+                sources_snapshot_json TEXT NOT NULL DEFAULT '{}'
+            )
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS trg_audit_no_update
+            BEFORE UPDATE ON approval_audit_log
+            BEGIN
+                SELECT RAISE(ABORT, 'approval_audit_log rows are immutable');
+            END
+            """,
+            """
+            CREATE TRIGGER IF NOT EXISTS trg_audit_no_delete
+            BEFORE DELETE ON approval_audit_log
+            BEGIN
+                SELECT RAISE(ABORT, 'approval_audit_log rows cannot be deleted');
+            END
+            """,
+        ],
+    ),
+    (5, [
+        """CREATE TABLE resident_consent (
+            tag TEXT PRIMARY KEY, phone BLOB NOT NULL, village_id TEXT NOT NULL REFERENCES lgd_villages(id),
+            language TEXT NOT NULL, source TEXT NOT NULL, consent BLOB NOT NULL, recorded_at TEXT NOT NULL
+        )""",
+    ]),
+    (6, [
+        """CREATE TABLE threshold_proposals (
+            station TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL,
+            proposer TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (station, kind)
+        )""",
+    ]),
+    (7, [
+        """CREATE TABLE pilot_events (
+            message_id TEXT NOT NULL, kind TEXT NOT NULL, occurred TEXT NOT NULL, PRIMARY KEY(message_id,kind)
+        )""",
+        """CREATE TABLE pilot_feedback (
+            language TEXT NOT NULL, understood INTEGER NOT NULL, action TEXT NOT NULL,
+            tolerates INTEGER NOT NULL, cohort TEXT NOT NULL
+        )""",
+    ]),
+    (8, [
+        """CREATE TABLE IF NOT EXISTS shadow_outbox (
+            message_key TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'pending',
+            attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0, receipt TEXT
+        ) WITHOUT ROWID""",
+    ]),
 ]
 
 
@@ -190,6 +310,8 @@ class Database:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
+        if os.getenv("JALSANKET_PHONE_KEY"):
+            self.migrate_plaintext_phones()
 
     @contextmanager
     def connect(self) -> Generator[sqlite3.Connection, None, None]:
@@ -238,6 +360,8 @@ class Database:
     ) -> Dict[str, int]:
         """One-time non-destructive import from legacy runtime JSON files if DB tables are empty."""
         imported = {"subscribers": 0, "alerts_log": 0, "forecast_snapshots": 0}
+        if os.getenv("JALSANKET_ISOLATED_DEMO") == "1":
+            return imported
         with self.connect() as conn:
             if subscribers_json and subscribers_json.exists():
                 cnt = conn.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0]
@@ -255,7 +379,7 @@ class Database:
                                     (
                                         r.get("id"),
                                         r.get("name", "Operator Contact"),
-                                        r.get("phone"),
+                                        protect(r.get("phone", ""), "directory"),
                                         r.get("station_id"),
                                         r.get("village"),
                                         r.get("language", "hi"),
@@ -288,7 +412,7 @@ class Database:
                                         r.get("message_id"),
                                         r.get("provider", "MockProvider (Simulated)"),
                                         r.get("timestamp", datetime.now(timezone.utc).isoformat()),
-                                        r.get("recipient", ""),
+                                        protect(r.get("recipient", ""), "log"),
                                         r.get("village", ""),
                                         r.get("station_id", ""),
                                         r.get("level", ""),
@@ -358,6 +482,37 @@ class Database:
         except Exception:
             return False
 
+    def migrate_plaintext_phones(self) -> Dict[str, int]:
+        """Encrypt any unencrypted legacy phone rows once JALSANKET_PHONE_KEY is configured."""
+        from app.phones import has_phone_key
+
+        counts = {"subscribers_encrypted": 0, "alerts_log_encrypted": 0}
+        if not has_phone_key():
+            return counts
+        with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            sub_rows = conn.execute(
+                "SELECT id, phone FROM subscribers WHERE phone != '' AND phone NOT LIKE 'siv1:%'"
+            ).fetchall()
+            for r in sub_rows:
+                enc = protect(r["phone"], "directory")
+                conflict = conn.execute(
+                    "SELECT id FROM subscribers WHERE phone = ? AND id != ?",
+                    (enc, r["id"]),
+                ).fetchone()
+                if not conflict:
+                    conn.execute("UPDATE subscribers SET phone = ? WHERE id = ?", (enc, r["id"]))
+                    counts["subscribers_encrypted"] += 1
+
+            log_rows = conn.execute(
+                "SELECT id, recipient FROM alerts_log WHERE recipient != '' AND recipient NOT LIKE 'siv1:%'"
+            ).fetchall()
+            for r in log_rows:
+                enc = protect(r["recipient"], "log")
+                conn.execute("UPDATE alerts_log SET recipient = ? WHERE id = ?", (enc, r["id"]))
+                counts["alerts_log_encrypted"] += 1
+        return counts
+
     def export_all(self, out_path: Path) -> Path:
         """Export all database tables cleanly as JSON for backup/audit."""
         tables = [
@@ -370,6 +525,16 @@ class Database:
             "observed_readings",
             "prospective_scores",
             "official_thresholds_curves",
+            "lgd_villages",
+            "cap_alerts",
+            "alert_policies",
+            "alert_drafts",
+            "approval_audit_log",
+            "resident_consent",
+            "threshold_proposals",
+            "pilot_events",
+            "pilot_feedback",
+            "shadow_outbox",
         ]
         payload: Dict[str, Any] = {
             "exported_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -379,6 +544,10 @@ class Database:
         with self.connect() as conn:
             for tbl in tables:
                 rows = [dict(r) for r in conn.execute(f"SELECT * FROM {tbl}").fetchall()]
+                if tbl == "resident_consent":
+                    for row in rows:
+                        for field in ("phone", "consent"):
+                            row[field] = row[field].decode("ascii")
                 payload["tables"][tbl] = rows
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -403,6 +572,7 @@ def main() -> None:
     p_exp.add_argument("--out", default="data/jalsanket_export.json")
     p_bak = sub.add_parser("backup", help="Create binary SQLite backup copy")
     p_bak.add_argument("--out", default="data/jalsanket_backup.db")
+    sub.add_parser("encrypt-phones", help="Encrypt any existing plaintext phone rows when JALSANKET_PHONE_KEY is set")
     args = parser.parse_args()
     db = get_default_db()
     if args.cmd == "export":
@@ -411,6 +581,9 @@ def main() -> None:
     elif args.cmd == "backup":
         res = db.backup_sqlite(Path(args.out))
         print(f"Backed up SQLite database to {res}")
+    elif args.cmd == "encrypt-phones":
+        counts = db.migrate_plaintext_phones()
+        print(f"Encrypted legacy plaintext phone rows: {counts}")
 
 
 if __name__ == "__main__":
