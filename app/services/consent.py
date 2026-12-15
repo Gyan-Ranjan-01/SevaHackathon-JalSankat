@@ -18,8 +18,21 @@ class ConsentRegistry:
         key = os.environ.get("JALSANKET_PHONE_KEY")
         if not key:
             raise ValueError("Configure JALSANKET_PHONE_KEY before registration")
-        self.cipher = Fernet(key.encode())
+        try:
+            self.cipher = Fernet(key.encode())
+        except Exception as exc:
+            raise ValueError("Invalid JALSANKET_PHONE_KEY format") from exc
         self.index_key = hmac.digest(key.encode(), b"consent lookup", hashlib.sha256)
+
+    def _tag(self, raw_phone: str) -> str:
+        phone = SubscriberService.normalize_phone(raw_phone)
+        return hmac.digest(self.index_key, phone.encode(), "sha256").hex()
+
+    def is_suppressed(self, raw_phone: str) -> bool:
+        tag = self._tag(raw_phone)
+        with self.db.connect() as con:
+            row = con.execute("SELECT 1 FROM consent_suppressions WHERE tag=?", (tag,)).fetchone()
+            return row is not None
 
     def register(self, source: str, text: str) -> int:
         if source not in ("whatsapp", "missed_call", "panchayat"):
@@ -35,6 +48,13 @@ class ConsentRegistry:
                 command = (row.get("command") or "").strip().upper()
                 if command == "STOP":
                     con.execute("DELETE FROM resident_consent WHERE tag=?", (tag,))
+                    con.execute(
+                        "INSERT OR REPLACE INTO consent_suppressions(tag, source, suppressed_at_utc) VALUES (?,?,?)",
+                        (tag, source, now),
+                    )
+                    from app.phones import protect
+                    protected = protect(phone, "directory")
+                    con.execute("UPDATE subscribers SET opted_out=1 WHERE phone=?", (protected,))
                     count += 1
                     continue
                 language = row.get("language")
@@ -47,6 +67,7 @@ class ConsentRegistry:
                 ).fetchone()
                 if not village:
                     raise ValueError("Choose an imported village and assigned station")
+                con.execute("DELETE FROM consent_suppressions WHERE tag=?", (tag,))
                 con.execute(
                     "INSERT OR REPLACE INTO resident_consent(tag, phone, village_id, language, source, consent, recorded_at) "
                     "VALUES (?,?,?,?,?,?,?)",

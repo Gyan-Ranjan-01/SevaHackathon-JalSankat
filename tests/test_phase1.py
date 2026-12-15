@@ -83,6 +83,9 @@ def test_prospective_track_record_scores_against_outcomes(tmp_path):
     assert tr["baselines"]["jalsanket"]["watch_hits"] == 2
     assert tr["baselines"]["glofas"]["watch_misses"] == 2
     assert tr["baselines"]["persistence"]["watch_misses"] == 2
+    assert tr["physical_observed_count"] == 6
+    assert tr["by_ground_truth"]["physical_observed"]["baselines"]["jalsanket"]["watch_hits"] == 2
+    assert tr["by_ground_truth"]["glofas_reanalysis"]["sample_count"] == 0
 
 
 def test_rating_curve_required_before_unit_conversion(tmp_path):

@@ -300,6 +300,18 @@ MIGRATIONS: List[tuple[int, List[str]]] = [
             attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0, receipt TEXT
         ) WITHOUT ROWID""",
     ]),
+    (9, [
+        """CREATE TABLE IF NOT EXISTS revoked_sessions (
+            jti TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL,
+            revoked_at_utc TEXT NOT NULL
+        )""",
+        """CREATE TABLE IF NOT EXISTS consent_suppressions (
+            tag TEXT PRIMARY KEY,
+            source TEXT NOT NULL,
+            suppressed_at_utc TEXT NOT NULL
+        )""",
+    ]),
 ]
 
 
@@ -535,6 +547,8 @@ class Database:
             "pilot_events",
             "pilot_feedback",
             "shadow_outbox",
+            "revoked_sessions",
+            "consent_suppressions",
         ]
         payload: Dict[str, Any] = {
             "exported_at_utc": datetime.now(timezone.utc).isoformat(),

@@ -217,3 +217,31 @@ def test_vercel_headers_include_hardening_defaults():
     assert headers_map.get("X-Content-Type-Options") == "nosniff"
     assert headers_map.get("Permissions-Policy") == "geolocation=(), camera=(), microphone=()"
     assert headers_map.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+
+
+def test_role_promotion_and_persistent_revocation_hardening(monkeypatch, tmp_path):
+    monkeypatch.setenv("AUTH_SECRET_KEY", "unit-test-secret-32bytes-minimum-key")
+    monkeypatch.setenv("ADMIN_WHITELIST_EMAILS", "promo@jalsanket.local")
+    monkeypatch.delenv("SUPERADMIN_WHITELIST_EMAILS", raising=False)
+
+    db_file = tmp_path / "auth_rev.db"
+    auth1 = AuthService(db=Database(db_file))
+
+    with pytest.raises(ValueError):
+        auth1.create_session_token("promo@jalsanket.local", role="invalid")
+
+    # 1. Forged/unsigned token revocation does not pollute memory or DB
+    auth1.revoke_token("eyJqdGkiOiJmYWtlIn0.bad_sig")
+    assert auth1._revoked_jtis == {}
+
+    # 2. Role promotion invalidates prior admin token (forces re-authentication)
+    admin_tok = auth1.create_session_token("promo@jalsanket.local", role="admin")
+    assert auth1.verify_token(admin_tok)["role"] == "admin"
+    monkeypatch.setenv("SUPERADMIN_WHITELIST_EMAILS", "promo@jalsanket.local")
+    assert auth1.verify_token(admin_tok) is None
+
+    # 3. Revoked token remains revoked across a fresh AuthService(db=...) instance
+    super_tok = auth1.create_session_token("promo@jalsanket.local", role="superadmin")
+    auth1.revoke_token(super_tok)
+    auth2 = AuthService(db=Database(db_file))
+    assert auth2.verify_token(super_tok) is None

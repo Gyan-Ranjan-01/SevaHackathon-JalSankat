@@ -15,10 +15,15 @@ import logging
 import os
 import secrets
 import smtplib
+import threading
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from email.message import EmailMessage
-from typing import Any, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+
+if TYPE_CHECKING:
+    from app.db import Database
 
 logger = logging.getLogger("jalsanket.auth")
 
@@ -60,7 +65,7 @@ def is_demo_mode() -> bool:
 class AuthService:
     """Manages email whitelist RBAC, rate-limited OTP challenges, and signed operator sessions."""
 
-    def __init__(self) -> None:
+    def __init__(self, db: Optional["Database"] = None) -> None:
         env_secret = os.getenv("AUTH_SECRET_KEY", "").strip()
         if not env_secret or env_secret == "change-me-to-a-long-random-secret":
             if is_production_env():
@@ -72,7 +77,9 @@ class AuthService:
                 "using ephemeral per-process secret for local session signing."
             )
             env_secret = secrets.token_hex(32)
+        self.db = db
         self._secret = env_secret.encode("utf-8")
+        self._lock = threading.Lock()
         self._otp_challenges: Dict[str, Dict[str, Any]] = {}
         self._rate_buckets: Dict[str, List[float]] = defaultdict(list)
         self._revoked_jtis: Dict[str, float] = {}
@@ -115,15 +122,17 @@ class AuthService:
 
     def _check_rate_limit(self, key: str, limit: int, window: int = RATE_WINDOW_SECONDS) -> None:
         now = time.time()
-        hits = [ts for ts in self._rate_buckets[key] if (now - ts) < window]
-        if len(hits) >= limit:
+        with self._lock:
+            hits = [ts for ts in self._rate_buckets[key] if (now - ts) < window]
+            if len(hits) >= limit:
+                self._rate_buckets[key] = hits
+                raise RateLimitError("Too many authentication requests. Please wait before trying again.")
+            hits.append(now)
             self._rate_buckets[key] = hits
-            raise RateLimitError("Too many authentication requests. Please wait before trying again.")
-        hits.append(now)
-        self._rate_buckets[key] = hits
 
     def reset_rate_limits(self) -> None:
-        self._rate_buckets.clear()
+        with self._lock:
+            self._rate_buckets.clear()
 
     def _hash_otp(self, email: str, otp: str, salt: str) -> str:
         msg = f"{email}:{otp}:{salt}".encode("utf-8")
@@ -183,13 +192,14 @@ class AuthService:
             otp = f"{secrets.randbelow(1_000_000):06d}"
 
         salt = secrets.token_hex(8)
-        self._otp_challenges[normalized] = {
-            "hash": self._hash_otp(normalized, otp, salt),
-            "salt": salt,
-            "role": role,
-            "expires_at": time.time() + OTP_TTL_SECONDS,
-            "attempts": 0,
-        }
+        with self._lock:
+            self._otp_challenges[normalized] = {
+                "hash": self._hash_otp(normalized, otp, salt),
+                "salt": salt,
+                "role": role,
+                "expires_at": time.time() + OTP_TTL_SECONDS,
+                "attempts": 0,
+            }
 
         smtp_sent = False
         try:
@@ -210,7 +220,8 @@ class AuthService:
             }
 
         if is_production_env() and os.getenv("ALLOW_DEV_CONSOLE_OTP", "false").lower() != "true":
-            self._otp_challenges.pop(normalized, None)
+            with self._lock:
+                self._otp_challenges.pop(normalized, None)
             raise RuntimeError(
                 "SMTP_HOST is not configured in production; cannot deliver operator OTP safely."
             )
@@ -250,25 +261,29 @@ class AuthService:
         if not role:
             raise PermissionError("Email address is not on the authorized operator whitelist.")
 
-        challenge = self._otp_challenges.get(normalized)
-        if not challenge:
-            raise ValueError("No active verification challenge found. Request a new code.")
+        with self._lock:
+            challenge = self._otp_challenges.get(normalized)
+            if not challenge:
+                raise ValueError("No active verification challenge found. Request a new code.")
 
-        if time.time() > challenge["expires_at"]:
+            if time.time() > challenge["expires_at"]:
+                self._otp_challenges.pop(normalized, None)
+                raise ValueError("Verification code expired. Please request a new code.")
+
+            if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
+                self._otp_challenges.pop(normalized, None)
+                raise PermissionError("Too many invalid attempts. Request a new code.")
+
+            challenge["attempts"] += 1
+            expected_hash = challenge["hash"]
+            actual_hash = self._hash_otp(normalized, otp.strip(), challenge["salt"])
+            if not hmac.compare_digest(expected_hash, actual_hash):
+                if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
+                    self._otp_challenges.pop(normalized, None)
+                    raise ValueError("Invalid verification code. Too many invalid attempts; request a new code.")
+                raise ValueError("Invalid verification code.")
+
             self._otp_challenges.pop(normalized, None)
-            raise ValueError("Verification code expired. Please request a new code.")
-
-        if challenge["attempts"] >= MAX_OTP_ATTEMPTS:
-            self._otp_challenges.pop(normalized, None)
-            raise PermissionError("Too many invalid attempts. Request a new code.")
-
-        challenge["attempts"] += 1
-        expected_hash = challenge["hash"]
-        actual_hash = self._hash_otp(normalized, otp.strip(), challenge["salt"])
-        if not hmac.compare_digest(expected_hash, actual_hash):
-            raise ValueError("Invalid verification code.")
-
-        self._otp_challenges.pop(normalized, None)
         # Always enforce current whitelist role at verify time (prevents role fixation)
         assigned_role = role
         token = self.create_session_token(normalized, role=assigned_role)
@@ -284,6 +299,8 @@ class AuthService:
         }
 
     def create_session_token(self, email: str, role: str = "admin") -> str:
+        if role not in ("admin", "superadmin"):
+            raise ValueError("Invalid operator role")
         payload = {
             "email": email.strip().lower(),
             "role": role,
@@ -295,23 +312,7 @@ class AuthService:
         sig = hmac.new(self._secret, payload_b64.encode("ascii"), hashlib.sha256).digest()
         return f"{payload_b64}.{_b64url_encode(sig)}"
 
-    def revoke_token(self, token: Optional[str]) -> None:
-        """Invalidate a session token's jti immediately (session fixation / logout defense)."""
-        if not token or "." not in token:
-            return
-        try:
-            payload_b64, _ = token.split(".", 1)
-            payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
-            jti = str(payload.get("jti", ""))
-            exp = float(payload.get("exp", time.time() + SESSION_TTL_SECONDS))
-            if jti:
-                self._revoked_jtis[jti] = exp
-                now = time.time()
-                self._revoked_jtis = {k: v for k, v in self._revoked_jtis.items() if v > now}
-        except Exception:
-            pass
-
-    def verify_token(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
+    def _decode_verified_payload(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
         if not token or "." not in token:
             return None
         try:
@@ -323,20 +324,77 @@ class AuthService:
             if not hmac.compare_digest(expected_sig, actual_sig):
                 return None
             payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+            if not isinstance(payload, dict):
+                return None
+            return payload
+        except Exception:
+            return None
+
+    def _is_jti_revoked(self, jti: str) -> bool:
+        now = time.time()
+        with self._lock:
+            exp = self._revoked_jtis.get(jti)
+            if exp is not None:
+                if exp > now:
+                    return True
+                self._revoked_jtis.pop(jti, None)
+        if self.db is not None:
+            with self.db.connect() as conn:
+                row = conn.execute(
+                    "SELECT expires_at FROM revoked_sessions WHERE jti=?", (jti,)
+                ).fetchone()
+                if row:
+                    if float(row["expires_at"]) > now:
+                        with self._lock:
+                            self._revoked_jtis[jti] = float(row["expires_at"])
+                        return True
+                    conn.execute("DELETE FROM revoked_sessions WHERE jti=?", (jti,))
+        return False
+
+    def revoke_token(self, token: Optional[str]) -> None:
+        """Verify token signature first, then persist jti revocation (session fixation / logout defense)."""
+        payload = self._decode_verified_payload(token)
+        if not payload:
+            return
+        jti = str(payload.get("jti", "")).strip()
+        if not jti:
+            return
+        try:
+            exp = int(float(payload.get("exp", time.time() + SESSION_TTL_SECONDS)))
+        except (TypeError, ValueError):
+            exp = int(time.time() + SESSION_TTL_SECONDS)
+
+        now = int(time.time())
+        with self._lock:
+            self._revoked_jtis[jti] = float(exp)
+            self._revoked_jtis = {k: v for k, v in self._revoked_jtis.items() if v > now}
+        if self.db is not None:
+            with self.db.connect() as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO revoked_sessions(jti, expires_at, revoked_at_utc) VALUES (?,?,?)",
+                    (jti, exp, datetime.now(timezone.utc).isoformat()),
+                )
+                conn.execute("DELETE FROM revoked_sessions WHERE expires_at <= ?", (now,))
+
+    def verify_token(self, token: Optional[str]) -> Optional[Dict[str, Any]]:
+        payload = self._decode_verified_payload(token)
+        if not payload:
+            return None
+        try:
             if time.time() > float(payload.get("exp", 0)):
                 return None
-            jti = str(payload.get("jti", ""))
-            if jti and jti in self._revoked_jtis:
+            jti = str(payload.get("jti", "")).strip()
+            if not jti or self._is_jti_revoked(jti):
                 return None
-            email = str(payload.get("email", "")).lower()
+            email = str(payload.get("email", "")).strip().lower()
             allowed_role = self.get_role_for_email(email)
             if not allowed_role:
                 return None
-            token_role = str(payload.get("role", allowed_role)).lower()
-            if token_role not in ("admin", "superadmin"):
+            # Reject missing/malformed role claims and force re-auth on role promotion or demotion
+            token_role = payload.get("role")
+            if not isinstance(token_role, str) or token_role not in ("admin", "superadmin"):
                 return None
-            # Reject or downgrade any privilege claim above live whitelist role
-            if token_role == "superadmin" and allowed_role != "superadmin":
+            if token_role != allowed_role:
                 return None
             return {
                 "email": email,
