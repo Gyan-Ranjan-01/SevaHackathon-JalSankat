@@ -56,6 +56,7 @@ class VerificationService:
                 """
                 SELECT date, discharge_m3s, source FROM observed_readings
                 WHERE station_id = ? AND discharge_m3s IS NOT NULL
+                ORDER BY imported_at ASC, id ASC
                 """,
                 (station_id,),
             ).fetchall()
@@ -192,8 +193,31 @@ class VerificationService:
 
         return {"snapshots_checked": len(snaps), "scored_entries": scored_new}
 
+    @staticmethod
+    def _summarize_group(rows: list[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        summary: Dict[str, Dict[str, Any]] = {}
+        for src in ("jalsanket", "glofas", "persistence"):
+            sub = [r for r in rows if r["baseline_source"] == src]
+            n = len(sub)
+            watch_hits = sum(1 for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 1)
+            watch_misses = sum(1 for r in sub if r["predicted_exceed_watch"] == 0 and r["actual_exceed_watch"] == 1)
+            watch_fa = sum(1 for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 0)
+            mae = round(sum(r["abs_error_m3s"] for r in sub) / n, 2) if n else None
+            hit_leads = [r["horizon_days"] for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 1]
+            obs_events = watch_hits + watch_misses
+            summary[src] = {
+                "scored_forecasts": n,
+                "watch_hits": watch_hits,
+                "watch_misses": watch_misses,
+                "watch_false_alarms": watch_fa,
+                "watch_hit_rate": round(watch_hits / obs_events, 3) if obs_events > 0 else None,
+                "mean_lead_days": round(sum(hit_leads) / len(hit_leads), 2) if hit_leads else None,
+                "mae_m3s": mae,
+            }
+        return summary
+
     def get_track_record(self, station_id: Optional[str] = None) -> Dict[str, Any]:
-        """Run due scoring and summarize Track Record across JalSanket, GloFAS, and Persistence."""
+        """Run due scoring and summarize Track Record, separating physical gauge vs reanalysis."""
         self.score_due_snapshots()
         db = self._get_db()
         sql = "SELECT * FROM prospective_scores"
@@ -204,34 +228,30 @@ class VerificationService:
         with db.connect() as conn:
             rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
 
-        by_source: Dict[str, Dict[str, Any]] = {}
-        for src in ("jalsanket", "glofas", "persistence"):
-            sub = [r for r in rows if r["baseline_source"] == src]
-            n = len(sub)
-            watch_hits = sum(1 for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 1)
-            watch_misses = sum(1 for r in sub if r["predicted_exceed_watch"] == 0 and r["actual_exceed_watch"] == 1)
-            watch_fa = sum(1 for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 0)
-            mae = round(sum(r["abs_error_m3s"] for r in sub) / n, 2) if n else None
-            hit_leads = [r["horizon_days"] for r in sub if r["predicted_exceed_watch"] == 1 and r["actual_exceed_watch"] == 1]
-            obs_events = watch_hits + watch_misses
-            by_source[src] = {
-                "scored_forecasts": n,
-                "watch_hits": watch_hits,
-                "watch_misses": watch_misses,
-                "watch_false_alarms": watch_fa,
-                "watch_hit_rate": round(watch_hits / obs_events, 3) if obs_events > 0 else None,
-                "mean_lead_days": round(sum(hit_leads) / len(hit_leads), 2) if hit_leads else None,
-                "mae_m3s": mae,
-            }
+        by_source = self._summarize_group(rows)
+        physical_rows = [r for r in rows if str(r.get("actual_source", "")).startswith("observed:")]
+        reanalysis_rows = [r for r in rows if r.get("actual_source") == "glofas_reanalysis"]
 
         return {
             "station_id": station_id or "all",
             "total_scored_predictions": len(rows),
+            "physical_observed_count": len(physical_rows),
+            "glofas_reanalysis_count": len(reanalysis_rows),
             "baselines": by_source,
+            "by_ground_truth": {
+                "physical_observed": {
+                    "sample_count": len(physical_rows),
+                    "baselines": self._summarize_group(physical_rows),
+                },
+                "glofas_reanalysis": {
+                    "sample_count": len(reanalysis_rows),
+                    "baselines": self._summarize_group(reanalysis_rows),
+                },
+            },
             "recent_records": rows[-20:][::-1],
             "note": (
                 "Prospective live snapshots are scored automatically against GloFAS reanalysis and imported CWC/state "
-                "observations once target dates pass."
+                "observations once target dates pass (physical observed and reanalysis scores are reported separately)."
                 if rows
                 else "No due snapshots have outcome dates yet. As daily snapshots mature past target dates (or when observed CSVs are imported), scores populate automatically."
             ),

@@ -5,13 +5,18 @@ CSV import/export, opt-out handling, and phone deduplication. Never pre-populate
 """
 
 import csv
+import hashlib
+import hmac
 import io
 import logging
+import os
 import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from cryptography.fernet import Fernet
 
 from app.db import Database
 from app.phones import protect, reveal
@@ -19,6 +24,18 @@ from app.phones import protect, reveal
 logger = logging.getLogger("jalsanket.subscribers")
 
 PHONE_REGEX = re.compile(r"^\+[1-9]\d{7,14}$")
+
+
+def _consent_tag_if_configured(normalized_phone: str) -> Optional[str]:
+    key = os.environ.get("JALSANKET_PHONE_KEY", "").strip()
+    if not key:
+        return None
+    try:
+        Fernet(key.encode())
+    except Exception as exc:
+        raise ValueError("Invalid JALSANKET_PHONE_KEY configuration") from exc
+    index_key = hmac.digest(key.encode(), b"consent lookup", hashlib.sha256)
+    return hmac.digest(index_key, normalized_phone.encode(), "sha256").hex()
 
 
 class SubscriberService:
@@ -60,28 +77,59 @@ class SubscriberService:
             )
         return cleaned
 
+    @staticmethod
+    def _row_to_dict(row: Any, suppressed: bool = False) -> Dict[str, Any]:
+        opted_out_val = bool(row["opted_out"]) or suppressed
+        return {
+            "id": row["id"],
+            "name": row["name"],
+            "phone": reveal(row["phone"], "directory"),
+            "station_id": row["station_id"],
+            "village": row["village"],
+            "language": row["language"],
+            "role_title": row["role_title"],
+            "opted_out": opted_out_val,
+            "suppressed": suppressed,
+            "created_at": row["created_at"],
+        }
+
+    def _suppressed_tags(self, conn: Any) -> set[str]:
+        rows = conn.execute("SELECT tag FROM consent_suppressions").fetchall()
+        return {r["tag"] for r in rows}
+
+    def is_phone_suppressed(self, raw_phone: str) -> bool:
+        norm = self.normalize_phone(raw_phone)
+        tag = _consent_tag_if_configured(norm)
+        if not tag:
+            return False
+        db = self._active_db()
+        with db.connect() as conn:
+            row = conn.execute("SELECT 1 FROM consent_suppressions WHERE tag = ?", (tag,)).fetchone()
+            return row is not None
+
     def list_subscribers(self, include_opted_out: bool = True) -> List[Dict[str, Any]]:
         db = self._active_db()
         with db.connect() as conn:
+            suppressed_tags = self._suppressed_tags(conn)
             q = "SELECT * FROM subscribers "
             if not include_opted_out:
                 q += "WHERE opted_out = 0 "
             q += "ORDER BY created_at DESC"
             rows = conn.execute(q).fetchall()
-        return [
-            {
-                "id": r["id"],
-                "name": r["name"],
-                "phone": reveal(r["phone"], "directory"),
-                "station_id": r["station_id"],
-                "village": r["village"],
-                "language": r["language"],
-                "role_title": r["role_title"],
-                "opted_out": bool(r["opted_out"]),
-                "created_at": r["created_at"],
-            }
-            for r in rows
-        ]
+        items: List[Dict[str, Any]] = []
+        for r in rows:
+            plain_phone = reveal(r["phone"], "directory")
+            sup = False
+            if suppressed_tags and plain_phone:
+                try:
+                    tag = _consent_tag_if_configured(self.normalize_phone(plain_phone))
+                    sup = bool(tag and tag in suppressed_tags)
+                except ValueError:
+                    sup = False
+            if not include_opted_out and sup:
+                continue
+            items.append(self._row_to_dict(r, suppressed=sup))
+        return items
 
     def add_subscriber(
         self,
@@ -93,7 +141,9 @@ class SubscriberService:
         role_title: str = "Field Officer / Test Contact",
         allow_update_existing: bool = False,
     ) -> Dict[str, Any]:
-        norm_phone = protect(self.normalize_phone(phone), "directory")
+        norm_plain = self.normalize_phone(phone)
+        suppressed = self.is_phone_suppressed(norm_plain)
+        norm_phone = protect(norm_plain, "directory")
         db = self._active_db()
         now_utc = datetime.now(timezone.utc).isoformat()
         with db.connect() as conn:
@@ -119,24 +169,14 @@ class SubscriberService:
                     ),
                 )
                 row = conn.execute("SELECT * FROM subscribers WHERE phone = ?", (norm_phone,)).fetchone()
-                return {
-                    "id": row["id"],
-                    "name": row["name"],
-                    "phone": reveal(row["phone"], "directory"),
-                    "station_id": row["station_id"],
-                    "village": row["village"],
-                    "language": row["language"],
-                    "role_title": row["role_title"],
-                    "opted_out": bool(row["opted_out"]),
-                    "created_at": row["created_at"],
-                }
+                return self._row_to_dict(row, suppressed=suppressed)
 
             sub_id = f"SUB-{uuid.uuid4().hex[:8].upper()}"
             conn.execute(
                 """
                 INSERT INTO subscribers
                 (id, name, phone, station_id, village, language, role_title, opted_out, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sub_id,
@@ -146,44 +186,30 @@ class SubscriberService:
                     village.strip(),
                     language.strip().lower(),
                     role_title.strip() or "Field Officer / Test Contact",
+                    1 if suppressed else 0,
                     now_utc,
                 ),
             )
+            row = conn.execute("SELECT * FROM subscribers WHERE id = ?", (sub_id,)).fetchone()
 
         logger.info("Added subscriber %s (%s) for %s", sub_id, village, station_id)
-        return {
-            "id": sub_id,
-            "name": name.strip() or "Operator Contact",
-            "phone": reveal(norm_phone, "directory"),
-            "station_id": station_id.strip(),
-            "village": village.strip(),
-            "language": language.strip().lower(),
-            "role_title": role_title.strip() or "Field Officer / Test Contact",
-            "opted_out": False,
-            "created_at": now_utc,
-        }
+        return self._row_to_dict(row, suppressed=suppressed)
 
     def set_opt_out(self, sub_id: str, opted_out: bool) -> Optional[Dict[str, Any]]:
         db = self._active_db()
         with db.connect() as conn:
-            cur = conn.execute(
-                "UPDATE subscribers SET opted_out = ? WHERE id = ?",
-                (1 if opted_out else 0, sub_id),
-            )
-            if cur.rowcount == 0:
+            existing = conn.execute("SELECT * FROM subscribers WHERE id = ?", (sub_id,)).fetchone()
+            if not existing:
                 return None
+            suppressed = self.is_phone_suppressed(reveal(existing["phone"], "directory"))
+            # Durable STOP suppression cannot be cleared via subscriber directory toggle
+            final_opt_out = True if suppressed else opted_out
+            conn.execute(
+                "UPDATE subscribers SET opted_out = ? WHERE id = ?",
+                (1 if final_opt_out else 0, sub_id),
+            )
             row = conn.execute("SELECT * FROM subscribers WHERE id = ?", (sub_id,)).fetchone()
-            return {
-                "id": row["id"],
-                "name": row["name"],
-                "phone": reveal(row["phone"], "directory"),
-                "station_id": row["station_id"],
-                "village": row["village"],
-                "language": row["language"],
-                "role_title": row["role_title"],
-                "opted_out": bool(row["opted_out"]),
-                "created_at": row["created_at"],
-            }
+            return self._row_to_dict(row, suppressed=suppressed)
 
     def delete_subscriber(self, sub_id: str) -> bool:
         db = self._active_db()
@@ -206,6 +232,7 @@ class SubscriberService:
         writer = csv.DictWriter(
             buf,
             fieldnames=["id", "name", "phone", "station_id", "village", "language", "role_title", "opted_out", "created_at"],
+            extrasaction="ignore",
         )
         writer.writeheader()
         for row in self.list_subscribers():

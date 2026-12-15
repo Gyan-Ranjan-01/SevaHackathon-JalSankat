@@ -63,3 +63,16 @@ def test_join_stop_and_encryption(tmp_path, monkeypatch):
     registry.register("whatsapp", header + "+919876543210,STOP")
     with db.connect() as c:
         assert not c.execute("SELECT * FROM resident_consent").fetchall()
+    assert registry.is_suppressed("+919876543210") is True
+
+    # Durable STOP suppression persists across delete, re-add, and opt-out toggles in directory
+    from app.services.subscriber_service import SubscriberService
+    subs = SubscriberService(db=db)
+    added = subs.add_subscriber("Resident", "+919876543210", "station", "v", "hi")
+    assert added["opted_out"] is True and added["suppressed"] is True
+    assert not subs.list_subscribers(include_opted_out=False)
+    toggled = subs.set_opt_out(added["id"], False)
+    assert toggled["opted_out"] is True and toggled["suppressed"] is True
+    subs.delete_subscriber(added["id"])
+    readded = subs.add_subscriber("Resident Again", "9876543210", "station", "v", "hi")
+    assert readded["opted_out"] is True and readded["suppressed"] is True
