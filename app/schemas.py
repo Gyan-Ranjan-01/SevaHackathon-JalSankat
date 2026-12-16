@@ -26,7 +26,7 @@ class AuthOTPRequest(BaseModel):
 
 class AuthOTPVerifyRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=254, description="Whitelisted operator email address")
-    otp: str = Field(..., min_length=6, max_length=6, description="6-digit verification code")
+    otp: str = Field(..., min_length=4, max_length=6, description="4-to-6-digit verification code")
 
 
 class AlertPreviewRequest(BaseModel):

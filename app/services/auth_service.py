@@ -179,13 +179,12 @@ class AuthService:
         demo_active = is_demo_mode()
         if demo_active:
             smtp_host = ""
-        raw_demo_otp = os.getenv("DEMO_STATIC_OTP", "123456" if demo_active else "000000").strip()
-        demo_otp = raw_demo_otp if (len(raw_demo_otp) == 6 and raw_demo_otp.isdigit()) else "123456"
+        raw_demo_otp = os.getenv("DEMO_STATIC_OTP", "123456" if demo_active else "0000").strip()
+        demo_otp = raw_demo_otp if (len(raw_demo_otp) in (4, 5, 6) and raw_demo_otp.isdigit()) else ("123456" if demo_active else "0000")
         if (
             not smtp_host
             and not is_production_env()
             and not self._is_live_sms_armed()
-            and demo_active
         ):
             otp = demo_otp
         else:

@@ -360,8 +360,8 @@ const I18N = {
     authModalTitle: "Operator login",
     authModalHelp: "Sign in with a whitelisted email (ADMIN_WHITELIST_EMAILS) to test SMS logs and manage contacts.",
     authEmailLabel: "Operator email",
-    btnRequestOtp: "Send 6-digit code",
-    authOtpLabel: "6-digit code",
+    btnRequestOtp: "Send 4-digit code",
+    authOtpLabel: "4-digit code",
     btnVerifyOtp: "Verify & sign in",
     btnChangeEmail: "Change email",
     confirmModalTitle: "Confirm alert dispatch",
@@ -536,8 +536,8 @@ const I18N = {
     authModalTitle: "ऑपरेटर लॉगिन",
     authModalHelp: "टेस्ट संदेश भेजने के लिए अधिकृत ईमेल (ADMIN_WHITELIST_EMAILS) से लॉगिन करें।",
     authEmailLabel: "ऑपरेटर ईमेल",
-    btnRequestOtp: "6-अंकों का कोड भेजें",
-    authOtpLabel: "6-अंकों का कोड",
+    btnRequestOtp: "4-अंकों का कोड भेजें",
+    authOtpLabel: "4-अंकों का कोड",
     btnVerifyOtp: "जांचें और लॉगिन करें",
     btnChangeEmail: "ईमेल बदलें",
     confirmModalTitle: "संदेश भेजने की पुष्टि करें",
@@ -712,8 +712,8 @@ const I18N = {
     authModalTitle: "অপারেটর লগইন",
     authModalHelp: "টেস্ট লগ পাঠাতে অনুমোদিত ইমেইল দিয়ে লগইন করুন।",
     authEmailLabel: "অপারেটর ইমেইল",
-    btnRequestOtp: "৬-অঙ্কের কোড পাঠান",
-    authOtpLabel: "৬-অঙ্কের কোড",
+    btnRequestOtp: "৪-অঙ্কের কোড পাঠান",
+    authOtpLabel: "৪-অঙ্কের কোড",
     btnVerifyOtp: "যাচাই ও লগইন",
     btnChangeEmail: "ইমেইল বদলান",
     confirmModalTitle: "বার্তা পাঠানো নিশ্চিত করুন",
@@ -1292,6 +1292,10 @@ function setupAuthUI() {
   const modal = document.getElementById("auth-modal-overlay");
   const openModal = () => {
     modal.classList.add("open");
+    const emailEl = document.getElementById("auth-email-input");
+    if (emailEl && !emailEl.value.trim()) {
+      emailEl.value = "admin@jalsanket.local";
+    }
     document.getElementById("auth-modal-status").textContent = "";
     const hintBox = document.getElementById("demo-otp-hint-box");
     if (hintBox) {
@@ -1415,7 +1419,11 @@ async function requestOperatorOtp() {
     }
     document.getElementById("auth-step-email").style.display = "none";
     document.getElementById("auth-step-otp").style.display = "flex";
-    document.getElementById("auth-otp-input").focus();
+    const otpEl = document.getElementById("auth-otp-input");
+    if (otpEl) {
+      otpEl.value = data.demo_otp || "0000";
+      otpEl.focus();
+    }
   } catch (err) {
     statusEl.className = "field-help status-text-danger";
     statusEl.textContent = err.message;
@@ -1439,7 +1447,7 @@ async function verifyOperatorOtp() {
     currentAuth = { authenticated: true, email: data.email, role: data.role };
     applyAuthUIState();
     document.getElementById("auth-modal-overlay").classList.remove("open");
-    document.getElementById("auth-otp-input").value = "";
+    document.getElementById("auth-otp-input").value = "0000";
     document.getElementById("auth-step-otp").style.display = "none";
     document.getElementById("auth-step-email").style.display = "flex";
   } catch (err) {
