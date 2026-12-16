@@ -7,6 +7,7 @@ Enforces all core hydrological rules:
 - Rationale and crossing window generation
 """
 
+import concurrent.futures
 import json
 import logging
 import os
@@ -460,12 +461,26 @@ class ForecastService:
         lon = station["snapped_lon"]
         thresholds = station.get("thresholds", {})
         
-        # 1. Fetch live flood discharge
-        flood_res = self.client.fetch_live_flood(lat, lon, past_days=30, forecast_days=7)
+        # 1 & 2 (+ optional upstream cell). Fetch live flood, rainfall & upstream in parallel
+        up_cfg = UPSTREAM_CELLS.get(station_id)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            f_flood = pool.submit(self.client.fetch_live_flood, lat, lon, 30, 7)
+            f_rain = pool.submit(self.client.fetch_live_rainfall, lat, lon, 30, 7)
+            f_up = (
+                pool.submit(self.client.fetch_live_flood, float(up_cfg["lat"]), float(up_cfg["lon"]), 30, 1)
+                if up_cfg and not self.client._is_offline_demo_mode()
+                else None
+            )
+            flood_res = f_flood.result()
+            rain_res = f_rain.result()
+            up_res = None
+            if f_up is not None and not flood_res.get("is_seeded"):
+                try:
+                    up_res = f_up.result()
+                except Exception:
+                    up_res = None
+
         flood_data = flood_res["data"].get("daily", {})
-        
-        # 2. Fetch live rainfall
-        rain_res = self.client.fetch_live_rainfall(lat, lon, past_days=30, forecast_days=7)
         rain_data = rain_res["data"].get("daily", {})
         
         times = flood_data.get("time", [])
@@ -537,16 +552,11 @@ class ForecastService:
         valid_hist = [h for h in hist_series if h["discharge_m3s"] is not None]
         # Optional live upstream channel discharge (graceful fallback to target discharge)
         up_lookup: Dict[str, float] = {}
-        up_cfg = UPSTREAM_CELLS.get(station_id)
-        if up_cfg and not flood_res.get("is_seeded"):
-            try:
-                up_res = self.client.fetch_live_flood(float(up_cfg["lat"]), float(up_cfg["lon"]), past_days=30, forecast_days=1)
-                up_daily = up_res.get("data", {}).get("daily", {})
-                for ut, uq in zip(up_daily.get("time", []), up_daily.get("river_discharge", [])):
-                    if uq is not None:
-                        up_lookup[ut] = float(uq)
-            except Exception:
-                up_lookup = {}
+        if up_res is not None:
+            up_daily = up_res.get("data", {}).get("daily", {})
+            for ut, uq in zip(up_daily.get("time", []), up_daily.get("river_discharge", [])):
+                if uq is not None:
+                    up_lookup[ut] = float(uq)
 
         df_recent = pd.DataFrame({
             "date": [h["date"] for h in valid_hist],

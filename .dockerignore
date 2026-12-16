@@ -6,7 +6,6 @@ __pycache__/
 *.py[cod]
 *.db
 *.db-*
-data/gauge_cache/
 data/alerts_log.json
 data/subscribers.json
 data/forecast_snapshots.json
