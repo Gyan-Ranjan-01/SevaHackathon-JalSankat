@@ -2216,6 +2216,7 @@ function updateAlertSummary(data) {
   }
 
   renderSourcesSideBySide(data);
+  renderYesterdayComparison(data);
 
   const tipsUl = document.getElementById("action-checklist-ul");
   if (tipsUl) {
@@ -3500,6 +3501,88 @@ async function loadClaimsSummary() {
     `;
   } catch (_e) {
     box.textContent = "Headline metrics from docs/CLAIMS.md (offline cached view).";
+  }
+}
+
+function renderYesterdayComparison(data) {
+  const panel = document.getElementById("recent-accuracy-panel");
+  const heading = document.getElementById("recent-accuracy-heading");
+  const grid = document.getElementById("recent-accuracy-grid");
+  const noteEl = document.getElementById("recent-accuracy-note");
+  const snapBtn = document.getElementById("btn-load-latest-snapshot");
+  if (!panel || !grid) return;
+
+  const yc = data?.yesterday_comparison;
+  if (!yc || data?.mode === "replay") {
+    panel.style.display = "none";
+    return;
+  }
+  panel.style.display = "block";
+
+  if (heading) {
+    heading.textContent = currentUiLang === "hi"
+      ? "कल का अनुमान बनाम आज का वास्तविक और कल का पूर्वानुमान"
+      : (currentUiLang === "bn"
+        ? "গতকালের পূর্বাভাস বনাম আজকের বাস্তব ও আগামীকাল"
+        : "Yesterday's prediction vs. Today's actual & Tomorrow");
+  }
+
+  const errSign = yc.error_m3s > 0 ? "+" : "";
+  const pctStr = yc.abs_error_pct != null ? ` (${yc.abs_error_pct}%)` : "";
+  const bandClass = yc.within_p10_p90 ? "severity-normal" : "severity-watch";
+  const bandLabel = yc.within_p10_p90
+    ? (currentUiLang === "hi" ? "p10–p90 सीमा के भीतर" : (currentUiLang === "bn" ? "p10–p90 সীমার মধ্যে" : "Inside p10–p90 band"))
+    : (currentUiLang === "hi" ? "p10–p90 सीमा के बाहर" : (currentUiLang === "bn" ? "p10–p90 সীমার বাইরে" : "Outside p10–p90 band"));
+
+  const tmr = yc.tomorrow_forecast;
+  const lblYest = currentUiLang === "hi" ? "कल का अनुमान" : (currentUiLang === "bn" ? "গতকালের পূর্বাভাস" : "Yesterday's forecast");
+  const lblToday = currentUiLang === "hi" ? "आज का वास्तविक (GloFAS)" : (currentUiLang === "bn" ? "আজকের বাস্তব (GloFAS)" : "Today's GloFAS actual");
+  const lblTmr = currentUiLang === "hi" ? "कल के लिए अनुमान" : (currentUiLang === "bn" ? "আগামীকালের পূর্বাভাস" : "Forecast for tomorrow");
+
+  grid.innerHTML = `
+    <div class="source-compare-card">
+      <h3>${escapeHtml(lblYest)} (${escapeHtml(yc.yesterday_date)} → ${escapeHtml(yc.target_date)})</h3>
+      <div style="font-size:18px;font-weight:700;color:var(--color-heading);">${escapeHtml(String(yc.yesterday_predicted_m3s))} m³/s</div>
+      <div class="field-help" style="margin:0;">p10–p90: ${escapeHtml(String(yc.yesterday_p10_m3s ?? "-"))}–${escapeHtml(String(yc.yesterday_p90_m3s ?? "-"))} m³/s</div>
+    </div>
+    <div class="source-compare-card">
+      <h3>${escapeHtml(lblToday)} (${escapeHtml(yc.target_date)})</h3>
+      <div style="font-size:18px;font-weight:700;color:var(--color-heading);">${escapeHtml(String(yc.today_actual_m3s))} m³/s</div>
+      <div><span class="severity-tag ${bandClass}">${escapeHtml(errSign + yc.error_m3s + " m³/s" + pctStr)} · ${escapeHtml(bandLabel)}</span></div>
+    </div>
+    <div class="source-compare-card">
+      <h3>${escapeHtml(lblTmr)}${tmr ? ` (${escapeHtml(tmr.date)})` : ""}</h3>
+      <div style="font-size:18px;font-weight:700;color:var(--color-heading);">${tmr ? escapeHtml(String(tmr.discharge_median_m3s)) + " m³/s" : "-"}</div>
+      <div class="field-help" style="margin:0;">${tmr ? `p10–p90: ${escapeHtml(String(tmr.p10_m3s ?? "-"))}–${escapeHtml(String(tmr.p90_m3s ?? "-"))} m³/s · GloFAS: ${escapeHtml(String(tmr.glofas_median_m3s ?? "-"))} m³/s` : ""}</div>
+    </div>
+  `;
+
+  if (noteEl) {
+    noteEl.textContent = currentUiLang === "hi"
+      ? `${yc.yesterday_date} तक के डेटा से ${yc.target_date} का कैज़ुअल अनुमान बनाम GloFAS मॉडल वास्तविक मान (भौतिक CWC गेज नहीं)।`
+      : (currentUiLang === "bn"
+        ? `${yc.yesterday_date} পর্যন্ত তথ্য থেকে ${yc.target_date}-এর অনুমান ও GloFAS বাস্তব প্রবাহ (সরাসরি CWC গেজ নয়)।`
+        : `Causal 1-day check (${yc.yesterday_date} data -> ${yc.target_date} GloFAS modelled actual; not physical CWC gauge readings).`);
+  }
+
+  if (snapBtn && data.station?.id) {
+    snapBtn.hidden = true;
+    getFallbackSnapshot().then((fb) => {
+      const fbStation = fb?.live?.[data.station.id];
+      const fbDate = fbStation?.data_as_of;
+      if (fbStation && fbStation.yesterday_comparison && fbDate && data.data_as_of && fbDate > data.data_as_of) {
+        snapBtn.textContent = `View ${fbDate} live snapshot`;
+        snapBtn.hidden = false;
+        snapBtn.onclick = () => {
+          cacheStationSummary(data.station.id, fbStation);
+          renderStationCardsList();
+          updateAlertSummary(fbStation);
+          render3DayOutlook(fbStation);
+          renderActionIntelligence(fbStation);
+          renderHydrograph(fbStation);
+        };
+      }
+    }).catch(() => {});
   }
 }
 
