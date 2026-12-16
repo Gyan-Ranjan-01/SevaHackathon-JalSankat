@@ -86,7 +86,7 @@ async function getFallbackSnapshot() {
 }
 
 async function fetchJsonWithFallback(url, fallbackBuilder, timeoutMs = null) {
-  const effectiveTimeout = timeoutMs ?? (fallbackBuilder ? 4500 : 15000);
+  const effectiveTimeout = timeoutMs ?? (fallbackBuilder ? 15000 : 20000);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), effectiveTimeout);
   try {

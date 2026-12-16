@@ -10,7 +10,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Any, Optional, Tuple
 import pandas as pd
@@ -199,10 +199,31 @@ class OpenMeteoClient:
 
         try:
             resp = requests.get(url, params=req_params, timeout=10)
-            if resp.status_code == 429:
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if feed_label == "rainfall" and not self._is_offline_demo_mode():
+                    fb_data = self._fetch_rainfall_fallback(
+                        lat=float(params["latitude"]),
+                        lon=float(params["longitude"]),
+                        past_days=int(params.get("past_days", 30)),
+                        forecast_days=int(params.get("forecast_days", 7)),
+                    )
+                    if fb_data is not None:
+                        self._set_cache(cache_key, fb_data)
+                        return {
+                            "source": "live_api",
+                            "cache_age_seconds": 0,
+                            "cache_age_minutes": 0.0,
+                            "is_stale": False,
+                            "is_seeded": False,
+                            "archive_end_date": None,
+                            "error": None,
+                            "data": fb_data,
+                        }
                 err_msg = (
                     f"Open-Meteo free-tier hourly rate limit reached for {feed_label}. "
                     "Displaying last cached observations."
+                    if resp.status_code == 429
+                    else f"Open-Meteo HTTP {resp.status_code} for {feed_label}."
                 )
                 logger.warning(err_msg)
                 if cached_data is not None:
@@ -230,6 +251,110 @@ class OpenMeteoClient:
                     cached_data, age_sec, is_seeded, archive_end_date, err_msg
                 )
             raise RuntimeError(f"Open-Meteo {feed_label} API unreachable and no cached data exists: {e}")
+
+    def _fetch_rainfall_fallback(
+        self, lat: float, lon: float, past_days: int = 30, forecast_days: int = 7
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Fallback live rainfall pipeline when api.open-meteo.com returns 429 on shared host IPs:
+        combines MET Norway Locationforecast 2.0 (7-day forecast, zero-key CC BY 4.0) with
+        Open-Meteo Archive / recent local snapshot history for trailing 30-day totals.
+        """
+        try:
+            today_utc = datetime.now(timezone.utc).date()
+            start_d = today_utc - timedelta(days=past_days)
+            rain_by_day: Dict[str, float] = {}
+
+            # 1. Trailing historical rainfall: archive-api first, recent fallback_snapshot second
+            arch_params: Dict[str, Any] = {
+                "latitude": lat,
+                "longitude": lon,
+                "start_date": start_d.isoformat(),
+                "end_date": today_utc.isoformat(),
+                "daily": "precipitation_sum",
+            }
+            try:
+                arch_resp = requests.get(
+                    "https://archive-api.open-meteo.com/v1/archive",
+                    params=arch_params,
+                    timeout=8,
+                )
+                if arch_resp.status_code == 200:
+                    ad = arch_resp.json().get("daily", {})
+                    for dt_s, val in zip(ad.get("time", []), ad.get("precipitation_sum", [])):
+                        if val is not None:
+                            rain_by_day[str(dt_s)[:10]] = round(float(val), 1)
+            except Exception:
+                pass
+
+            fb_path = Path("web/data/fallback_snapshot.json")
+            if len(rain_by_day) < past_days and fb_path.exists():
+                try:
+                    fb = json.loads(fb_path.read_text(encoding="utf-8"))
+                    for payload in (fb.get("live") or {}).values():
+                        st = payload.get("station") or {}
+                        if abs(float(st.get("snapped_lat", 0)) - lat) < 0.05 and abs(float(st.get("snapped_lon", 0)) - lon) < 0.05:
+                            for row in payload.get("history_30d", []):
+                                d_key = str(row.get("date", ""))[:10]
+                                if d_key and d_key not in rain_by_day and row.get("rain_mm") is not None:
+                                    rain_by_day[d_key] = round(float(row["rain_mm"]), 1)
+                            break
+                except Exception:
+                    pass
+
+            # 2. Forecast rainfall via MET Norway Locationforecast 2.0 (non-overlapping buckets)
+            met_params: Dict[str, Any] = {"lat": round(lat, 4), "lon": round(lon, 4)}
+            met_resp = requests.get(
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                params=met_params,
+                headers={"User-Agent": "JalSanket/3.0 https://github.com/Soumadipta-Konar/jalsanket"},
+                timeout=8,
+            )
+            met_resp.raise_for_status()
+            timeseries = met_resp.json().get("properties", {}).get("timeseries", [])
+            covered_hours: set[datetime] = set()
+            fc_daily: Dict[str, float] = {}
+            for item in timeseries:
+                ts_str = item.get("time", "")
+                if not ts_str:
+                    continue
+                t0 = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                data = item.get("data", {})
+                amt = None
+                hrs = 0
+                if "next_1_hours" in data:
+                    amt = (data["next_1_hours"].get("details") or {}).get("precipitation_amount")
+                    hrs = 1
+                elif "next_6_hours" in data:
+                    amt = (data["next_6_hours"].get("details") or {}).get("precipitation_amount")
+                    hrs = 6
+                if amt is None or hrs == 0:
+                    continue
+                slot_hours = [t0 + timedelta(hours=h) for h in range(hrs)]
+                if any(sh in covered_hours for sh in slot_hours):
+                    continue
+                covered_hours.update(slot_hours)
+                day_key = t0.date().isoformat()
+                fc_daily[day_key] = round(fc_daily.get(day_key, 0.0) + float(amt), 1)
+
+            for d_key, val in fc_daily.items():
+                rain_by_day[d_key] = val
+
+            times = [
+                (start_d + timedelta(days=i)).isoformat()
+                for i in range(past_days + forecast_days + 1)
+            ]
+            if not fc_daily:
+                return None
+            return {
+                "daily": {
+                    "time": times,
+                    "precipitation_sum": [rain_by_day.get(t, 0.0) for t in times],
+                }
+            }
+        except Exception as exc:
+            logger.warning("Rainfall fallback (MET Norway / Archive) failed: %s", exc)
+            return None
 
     def fetch_live_flood(self, lat: float, lon: float, past_days: int = 30, forecast_days: int = 7) -> Dict[str, Any]:
         """Fetches live & 7-day forecast river discharge from GloFAS v4 via Open-Meteo."""

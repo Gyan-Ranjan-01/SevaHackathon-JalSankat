@@ -373,3 +373,48 @@ def test_yesterday_comparison_contract_on_live_forecast(monkeypatch):
     assert isinstance(yc["within_p10_p90"], bool)
     assert yc["tomorrow_forecast"] is not None
     assert yc["tomorrow_forecast"]["date"] > yc["target_date"]
+
+
+def test_rainfall_429_falls_back_to_archive_and_met_no():
+    from datetime import datetime, timedelta, timezone
+    from unittest.mock import MagicMock, patch
+    from app.services.open_meteo_client import OpenMeteoClient
+
+    om = OpenMeteoClient(cache_ttl=1800)
+    om._cache.clear()
+    today = datetime.now(timezone.utc).date()
+
+    def fake_get(url, **kwargs):
+        resp = MagicMock()
+        if "api.open-meteo.com" in url:
+            resp.status_code = 429
+            return resp
+        if "archive-api.open-meteo.com" in url:
+            resp.status_code = 200
+            resp.json.return_value = {
+                "daily": {
+                    "time": [(today - timedelta(days=i)).isoformat() for i in range(30, -1, -1)],
+                    "precipitation_sum": [1.5] * 31,
+                }
+            }
+            return resp
+        if "api.met.no" in url:
+            resp.status_code = 200
+            resp.raise_for_status = MagicMock()
+            ts = [
+                {
+                    "time": f"{(today + timedelta(days=d)).isoformat()}T06:00:00Z",
+                    "data": {"next_6_hours": {"details": {"precipitation_amount": 2.4}}},
+                }
+                for d in range(0, 8)
+            ]
+            resp.json.return_value = {"properties": {"timeseries": ts}}
+            return resp
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    with patch("app.services.open_meteo_client.requests.get", side_effect=fake_get):
+        out = om.fetch_live_rainfall(22.925, 87.725, past_days=30, forecast_days=7)
+    assert out["source"] == "live_api"
+    assert out["is_stale"] is False
+    assert len(out["data"]["daily"]["time"]) == 38
+    assert out["data"]["daily"]["precipitation_sum"][-1] == 2.4
