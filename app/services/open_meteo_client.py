@@ -54,10 +54,10 @@ class OpenMeteoClient:
                     continue
 
                 df = pd.read_csv(csv_path)
-                if len(df) < 37:
+                if len(df) < 38:
                     continue
 
-                df_slice = df.iloc[-37:].copy()
+                df_slice = df.iloc[-38:].copy()
                 times = [str(d) for d in df_slice["date"].tolist()]
                 discharges = [round(float(v), 2) for v in df_slice["river_discharge"].tolist()]
                 rains = [round(float(v), 1) for v in df_slice["precipitation_sum"].tolist()]

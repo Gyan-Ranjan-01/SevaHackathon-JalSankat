@@ -359,3 +359,17 @@ def test_forecast_snapshots_endpoint_and_recording(monkeypatch, tmp_path):
     body = resp.json()
     assert body["count"] == 1
     assert body["snapshots"][0]["station_id"] == "kosi_kursela"
+
+
+def test_yesterday_comparison_contract_on_live_forecast(monkeypatch):
+    monkeypatch.setenv("JALSANKET_DEMO_MODE", "true")
+    resp = client.get("/api/station/kosi_kursela/live")
+    assert resp.status_code == 200
+    yc = resp.json().get("yesterday_comparison")
+    assert yc is not None
+    assert yc["yesterday_date"] < yc["target_date"]
+    assert yc["yesterday_predicted_m3s"] > 0
+    assert yc["today_actual_m3s"] > 0
+    assert isinstance(yc["within_p10_p90"], bool)
+    assert yc["tomorrow_forecast"] is not None
+    assert yc["tomorrow_forecast"]["date"] > yc["target_date"]

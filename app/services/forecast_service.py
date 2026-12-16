@@ -567,6 +567,14 @@ class ForecastService:
         except Exception as e:
             logger.warning(f"Could not compute ML inference for {station_id}: {e}")
             jalsanket_medians = glofas_medians[:3]
+
+        yesterday_comparison = self._compute_yesterday_comparison(
+            station_id=station_id,
+            df_recent=df_recent,
+            valid_hist=valid_hist,
+            jalsanket_forecast=jalsanket_forecast,
+            glofas_forecast=glofas_forecast,
+        )
             
         # Current discharge
         curr_q = (valid_hist[-1]["discharge_m3s"] or 0.0) if valid_hist else 0.0
@@ -660,8 +668,84 @@ class ForecastService:
             "thresholds": thresholds,
             "history_30d": hist_series,
             "glofas_7d_forecast": glofas_forecast,
-            "jalsanket_ml_3d_forecast": jalsanket_forecast
+            "jalsanket_ml_3d_forecast": jalsanket_forecast,
+            "yesterday_comparison": yesterday_comparison,
         }
+
+    def _compute_yesterday_comparison(
+        self,
+        station_id: str,
+        df_recent: pd.DataFrame,
+        valid_hist: List[Dict[str, Any]],
+        jalsanket_forecast: List[Dict[str, Any]],
+        glofas_forecast: List[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Compute causal 1-day prediction issued as of yesterday (<= valid_hist[-2])
+        versus today's actual GloFAS discharge (valid_hist[-1]), paired with
+        today's t+1d forecast for tomorrow.
+        """
+        if len(valid_hist) < 16 or len(df_recent) < 16:
+            return None
+        try:
+            yest_entry = valid_hist[-2]
+            today_entry = valid_hist[-1]
+            yest_date = str(yest_entry["date"])[:10]
+            today_date = str(today_entry["date"])[:10]
+            today_actual = float(today_entry["discharge_m3s"])
+            yest_q = float(yest_entry["discharge_m3s"])
+
+            df_yest = df_recent.iloc[:-1].copy()
+            feat_yest = extract_features_at_date(df_yest, pd.Timestamp(yest_date))
+            yest_preds, _ = self._predict_3d_from_features(
+                station_id,
+                feat_yest,
+                yest_q,
+                pd.Timestamp(yest_date),
+                pred_key="discharge_median_m3s",
+            )
+            if not yest_preds:
+                return None
+            day1 = yest_preds[0]
+            pred_q = float(day1["discharge_median_m3s"])
+            p10_q = day1.get("p10_m3s")
+            p90_q = day1.get("p90_m3s")
+            err = round(pred_q - today_actual, 2)
+            abs_pct = round(abs(err) / today_actual * 100.0, 1) if today_actual > 0 else None
+            within_band = (
+                bool(float(p10_q) <= today_actual <= float(p90_q))
+                if (p10_q is not None and p90_q is not None)
+                else None
+            )
+
+            tmr_js = jalsanket_forecast[0] if jalsanket_forecast else None
+            tmr_gl = glofas_forecast[0] if glofas_forecast else None
+            tomorrow_obj = None
+            if tmr_js:
+                tomorrow_obj = {
+                    "date": tmr_js["date"],
+                    "discharge_median_m3s": tmr_js["discharge_median_m3s"],
+                    "p10_m3s": tmr_js.get("p10_m3s"),
+                    "p90_m3s": tmr_js.get("p90_m3s"),
+                    "glofas_median_m3s": tmr_gl.get("median_m3s") if tmr_gl else None,
+                }
+
+            return {
+                "yesterday_date": yest_date,
+                "target_date": today_date,
+                "yesterday_predicted_m3s": round(pred_q, 2),
+                "yesterday_p10_m3s": round(float(p10_q), 2) if p10_q is not None else None,
+                "yesterday_p90_m3s": round(float(p90_q), 2) if p90_q is not None else None,
+                "today_actual_m3s": round(today_actual, 2),
+                "error_m3s": err,
+                "abs_error_pct": abs_pct,
+                "within_p10_p90": within_band,
+                "actual_source": "GloFAS v4 modelled discharge",
+                "tomorrow_forecast": tomorrow_obj,
+            }
+        except Exception as exc:
+            logger.debug("Skipping yesterday_comparison for %s: %s", station_id, exc)
+            return None
 
     def get_replay_forecast(self, station_id: str, asof_date: str) -> Dict[str, Any]:
         """

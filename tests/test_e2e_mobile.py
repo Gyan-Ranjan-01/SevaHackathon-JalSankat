@@ -94,7 +94,12 @@ def test_mobile_user_journeys_and_offline_fallback(tmp_path, width):
             expect(page.locator("#outlook-3day-grid")).to_contain_text("Replay day 1", timeout=8000)
             expect(page.locator("#mini-basin-strip svg")).to_be_visible(timeout=8000)
             expect(page.locator(".station-pick-card .mini-bar-strip").first).to_be_visible(timeout=8000)
+            expect(page.locator("#recent-accuracy-panel")).to_be_visible(timeout=8000)
+            expect(page.locator("#recent-accuracy-grid")).to_contain_text("m³/s", timeout=8000)
             expect(page.locator("#sources-side-grid")).to_contain_text("GloFAS historical reanalysis", timeout=8000)
+            expect(page.locator("#btn-load-latest-snapshot")).to_be_visible(timeout=8000)
+            page.click("#btn-load-latest-snapshot")
+            expect(page.locator("#recent-accuracy-grid")).to_contain_text("2026-12-17", timeout=8000)
             expect(page.locator('#sources-side-grid a[href="https://wbiwd.gov.in/"]')).to_be_visible(timeout=8000)
             overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert overflow is False, "Mobile viewport has horizontal overflow"
